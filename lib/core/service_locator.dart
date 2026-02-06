@@ -1,0 +1,33 @@
+import 'package:gustagua_core/gustagua_core.dart';
+
+/// Contenedor de servicios y dependencias para GPG Web.
+///
+/// Singleton que maneja la inicialización de servicios.
+/// A diferencia de GPG Mobile, no hay storage local ni colas offline.
+class ServiceLocator {
+  ServiceLocator._();
+
+  static final ServiceLocator _instance = ServiceLocator._();
+  static ServiceLocator get instance => _instance;
+
+  bool _initialized = false;
+
+  /// Inicializa los servicios core.
+  Future<void> initialize() async {
+    if (_initialized) return;
+
+    // Configurar Supabase según el entorno
+    // Web usa supabaseUrlWeb (localhost) en lugar de supabaseUrl (10.0.2.2)
+    SupabaseClientConfig.configure(
+      url: EnvironmentConfig.supabaseUrlWeb,
+      anonKey: EnvironmentConfig.supabaseAnonKey,
+    );
+
+    await SupabaseClientConfig.initialize();
+
+    _initialized = true;
+  }
+
+  /// Cliente de Supabase.
+  SupabaseClientConfig get supabase => SupabaseClientConfig();
+}

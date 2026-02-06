@@ -1,0 +1,97 @@
+import 'package:gustagua_core/gustagua_core.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../core/logger.dart';
+
+/// Reporte con datos relacionados resueltos (evita joins cross-schema).
+class ReporteConDatos {
+  ReporteConDatos({
+    required this.reporte,
+    this.piscinaNombre,
+    this.cuentaNombre,
+    this.pileteroNombre,
+    this.mediciones = const [],
+    this.tareas = const [],
+    this.imagenes = const [],
+    this.items = const [],
+  });
+
+  final Reporte reporte;
+  final String? piscinaNombre;
+  final String? cuentaNombre;
+  final String? pileteroNombre;
+  final List<Map<String, dynamic>> mediciones;
+  final List<Map<String, dynamic>> tareas;
+  final List<Map<String, dynamic>> imagenes;
+  final List<Map<String, dynamic>> items;
+}
+
+/// Helper para resolver relaciones cross-schema.
+///
+/// PostgREST no puede hacer joins automáticos entre schemas diferentes.
+/// Este helper proporciona métodos para resolver:
+/// - pileteria.piscinas.cuenta_id → clients.cuentas
+/// - pileteria.reportes.piletero_id → worker.profiles
+/// - pileteria.reporte_items.item_id → stock.items
+class CrossSchemaResolver {
+  CrossSchemaResolver(this._client);
+
+  final SupabaseClient _client;
+
+  /// Resuelve nombres de pileteros por IDs.
+  Future<Map<String, String>> resolveProfiles(Set<String> pileteroIds) async {
+    if (pileteroIds.isEmpty) return {};
+
+    VpgLogger.query('profiles', schema: 'worker', filters: {'ids': pileteroIds.length});
+    final profilesResponse = await _client
+        .schema('worker')
+        .from('profiles')
+        .select('id, nombre, apellido')
+        .inFilter('id', pileteroIds.toList());
+    VpgLogger.queryResult('profiles', (profilesResponse as List).length);
+
+    final profilesMap = <String, String>{};
+    for (final p in profilesResponse as List) {
+      final nombre = p['nombre'] as String? ?? '';
+      final apellido = p['apellido'] as String? ?? '';
+      profilesMap[p['id'] as String] = '$nombre $apellido'.trim();
+    }
+    return profilesMap;
+  }
+
+  /// Resuelve nombres de cuentas por IDs.
+  Future<Map<String, String>> resolveCuentas(Set<String> cuentaIds) async {
+    if (cuentaIds.isEmpty) return {};
+
+    VpgLogger.query('cuentas', schema: 'clients', filters: {'ids': cuentaIds.length});
+    final cuentasResponse = await _client
+        .schema('clients')
+        .from('cuentas')
+        .select('id, nombre')
+        .inFilter('id', cuentaIds.toList());
+    VpgLogger.queryResult('cuentas', (cuentasResponse as List).length);
+
+    final cuentasMap = <String, String>{};
+    for (final c in cuentasResponse as List) {
+      cuentasMap[c['id'] as String] = c['nombre'] as String;
+    }
+    return cuentasMap;
+  }
+
+  /// Resuelve nombres de items de stock por IDs.
+  Future<Map<int, String>> resolveStockItems(List<int> itemIds) async {
+    if (itemIds.isEmpty) return {};
+
+    final stockItems = await _client
+        .schema('stock')
+        .from('items')
+        .select('id, nombre')
+        .inFilter('id', itemIds);
+
+    final itemsMap = <int, String>{};
+    for (final item in stockItems as List) {
+      itemsMap[item['id'] as int] = item['nombre'] as String;
+    }
+    return itemsMap;
+  }
+}

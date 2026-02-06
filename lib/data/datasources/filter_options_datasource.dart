@@ -1,0 +1,40 @@
+import 'package:gustagua_core/gustagua_core.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../core/logger.dart';
+
+/// Datasource para obtener opciones de filtros.
+///
+/// Maneja queries a schemas externos (clients, worker) para
+/// poblar dropdowns de filtros en la UI.
+class FilterOptionsDatasource {
+  SupabaseClient get _client => SupabaseClientConfig.client;
+
+  /// Obtiene lista de hoteles (cuentas tipo empresa con servicio pileteria).
+  Future<List<Map<String, dynamic>>> getHotelesParaFiltro() async {
+    VpgLogger.query('cuentas', schema: 'clients', filters: {'tipo': 'empresa'});
+    final response = await _client
+        .schema('clients')
+        .from('cuentas')
+        .select('id, nombre')
+        .eq('tipo', 'empresa')
+        .contains('servicios_contratados', ['pileteria'])
+        .eq('activo', true)
+        .order('nombre');
+    VpgLogger.queryResult('cuentas', (response as List).length);
+    return (response as List).cast<Map<String, dynamic>>();
+  }
+
+  /// Obtiene lista de pileteros activos.
+  Future<List<Map<String, dynamic>>> getPileterosParaFiltro() async {
+    VpgLogger.query('profiles', schema: 'worker');
+    final response = await _client
+        .schema('worker')
+        .from('profiles')
+        .select('id, nombre, apellido')
+        .eq('activo', true)
+        .order('nombre');
+    VpgLogger.queryResult('profiles', (response as List).length);
+    return (response as List).cast<Map<String, dynamic>>();
+  }
+}

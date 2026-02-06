@@ -1,11 +1,11 @@
 {
-    "name": "gpg_web",
-    "short_name": "gpg_web",
+    "name": "GPG Web - Gestor Piletería",
+    "short_name": "GPG Web",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#00ACC1",
+    "theme_color": "#00ACC1",
+    "description": "Gestor de Piletería Gustagua - Panel de supervisión y gestión",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

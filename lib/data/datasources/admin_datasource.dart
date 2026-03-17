@@ -843,4 +843,151 @@ class AdminDatasource {
         })
         .eq('tarea_piscina_id', tareaPiscinaId);
   }
+
+  // ============================================================
+  // COPIA Y BULK OPERATIONS (Propuesta C)
+  // ============================================================
+
+  /// Copia configuración de una piscina a otra.
+  /// Permite elegir qué copiar: tareas, frecuencias, alertas.
+  Future<void> copyPiscinaConfig({
+    required int fromPiscinaId,
+    required int toPiscinaId,
+    bool copyTareas = true,
+    bool copyFrecuencias = true,
+    bool copyAlertas = true,
+  }) async {
+    // 1. Obtener tareas de piscina origen
+    final sourceTareas = await getTareasPiscina(fromPiscinaId);
+
+    // 2. Si copyTareas, eliminar tareas actuales del destino
+    if (copyTareas) {
+      final currentTareas = await getTareasPiscina(toPiscinaId);
+      for (final t in currentTareas) {
+        await removeTareaFromPiscina(toPiscinaId, t['tarea_id'] as int);
+      }
+    }
+
+    // 3. Obtener alert configs de origen si es necesario
+    List<Map<String, dynamic>> sourceAlertConfigs = [];
+    if (copyAlertas && sourceTareas.isNotEmpty) {
+      final tareaPiscinaIds = sourceTareas.map((t) => t['id'] as int).toList();
+      try {
+        sourceAlertConfigs = await getAlertConfigsForPiscina(tareaPiscinaIds);
+      } catch (_) {}
+    }
+
+    // Mapear alert configs por tarea_piscina_id
+    final alertMap = <int, Map<String, dynamic>>{};
+    for (final ac in sourceAlertConfigs) {
+      alertMap[ac['tarea_piscina_id'] as int] = ac;
+    }
+
+    // 4. Copiar tareas con frecuencia según flags
+    for (final tarea in sourceTareas) {
+      final tareaId = tarea['tarea_id'] as int;
+      final inserted = await assignTareaToPiscina(
+        toPiscinaId,
+        tareaId,
+        obligatorio: tarea['obligatorio'] as bool? ?? false,
+        tipoFrecuencia:
+            copyFrecuencias ? tarea['tipo_frecuencia'] as String? : null,
+        diasSemana: copyFrecuencias
+            ? (tarea['dias_semana'] as List?)?.cast<int>()
+            : null,
+        intervalo: copyFrecuencias ? tarea['intervalo'] as int? : null,
+        diaDelMes: copyFrecuencias ? tarea['dia_del_mes'] as int? : null,
+        prioridad: copyFrecuencias ? tarea['prioridad'] as int? : null,
+      );
+
+      // 5. Copiar alertas si corresponde
+      if (copyAlertas) {
+        final originalConfig = alertMap[tarea['id'] as int];
+        if (originalConfig != null &&
+            originalConfig['alert_preset_id'] != null) {
+          try {
+            await applyAlertPresetToTareaPiscina(
+              inserted['id'] as int,
+              originalConfig['alert_preset_id'] as int,
+            );
+          } catch (_) {}
+        }
+      }
+    }
+  }
+
+  /// Crea un preset a partir de la configuración actual de una piscina.
+  Future<Map<String, dynamic>> createPresetFromPiscina({
+    required int piscinaId,
+    required String nombre,
+    String? descripcion,
+  }) async {
+    // 1. Crear el preset
+    final preset = await createPreset({
+      'nombre': nombre,
+      'descripcion': descripcion,
+    });
+    final presetId = preset['id'] as int;
+
+    // 2. Obtener tareas de la piscina con alertas
+    final tareas = await getTareasPiscina(piscinaId);
+    final tareaPiscinaIds = tareas.map((t) => t['id'] as int).toList();
+
+    List<Map<String, dynamic>> alertConfigs = [];
+    if (tareaPiscinaIds.isNotEmpty) {
+      try {
+        alertConfigs = await getAlertConfigsForPiscina(tareaPiscinaIds);
+      } catch (_) {}
+    }
+
+    // Mapear alert configs por tarea_piscina_id
+    final alertMap = <int, Map<String, dynamic>>{};
+    for (final ac in alertConfigs) {
+      alertMap[ac['tarea_piscina_id'] as int] = ac;
+    }
+
+    // 3. Crear items del preset
+    final items = tareas.map((t) {
+      final alertConfig = alertMap[t['id'] as int];
+      return {
+        'tarea_id': t['tarea_id'],
+        'obligatorio': t['obligatorio'],
+        'tipo_frecuencia': t['tipo_frecuencia'],
+        'dias_semana': t['dias_semana'],
+        'intervalo': t['intervalo'],
+        'dia_del_mes': t['dia_del_mes'],
+        'prioridad': t['prioridad'],
+        'alert_preset_id': alertConfig?['alert_preset_id'],
+      };
+    }).toList();
+
+    await setPresetItems(presetId, items);
+
+    return preset;
+  }
+
+  /// Aplica la misma frecuencia a múltiples tareas de una piscina.
+  Future<void> bulkUpdateTareasFrecuencia({
+    required int piscinaId,
+    required List<int> tareaIds,
+    required String tipoFrecuencia,
+    List<int>? diasSemana,
+    int? intervalo,
+    int? diaDelMes,
+    int? prioridad,
+  }) async {
+    for (final tareaId in tareaIds) {
+      await updateTareaPiscina(
+        piscinaId,
+        tareaId,
+        {
+          'tipo_frecuencia': tipoFrecuencia,
+          'dias_semana': diasSemana,
+          'intervalo': intervalo,
+          'dia_del_mes': diaDelMes,
+          'prioridad': prioridad,
+        },
+      );
+    }
+  }
 }

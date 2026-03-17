@@ -1,15 +1,16 @@
-// ignore_for_file: use_build_context_synchronously
+﻿// ignore_for_file: use_build_context_synchronously, unused_element, unused_element_parameter
 
 import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 
 import '../../../../data/datasources/admin_datasource.dart';
+import '../views/piscina_config/piscina_config_view.dart';
 import '../widgets/admin_scaffold.dart';
 import '../widgets/task_frequency_editor.dart';
 import '../widgets/task_alert_config_editor.dart';
 
-/// Sección de gestión de piscinas.
+/// Secci├│n de gesti├│n de piscinas.
 class PiscinasSection extends StatefulWidget {
   const PiscinasSection({super.key});
 
@@ -25,6 +26,7 @@ class _PiscinasSectionState extends State<PiscinasSection> {
   List<Map<String, dynamic>> _propiedades = [];
   List<Map<String, dynamic>> _tareas = [];
   List<Map<String, dynamic>> _presets = [];
+  List<Map<String, dynamic>> _alertPresets = [];
   bool _isLoading = true;
   String _searchQuery = '';
 
@@ -43,6 +45,7 @@ class _PiscinasSectionState extends State<PiscinasSection> {
         _datasource.getPropiedades(),
         _datasource.getTareas(),
         _datasource.getPresets(),
+        _datasource.getAlertPresets(),
       ]);
       if (mounted) {
         setState(() {
@@ -51,6 +54,7 @@ class _PiscinasSectionState extends State<PiscinasSection> {
           _propiedades = results[2] as List<Map<String, dynamic>>;
           _tareas = results[3] as List<Map<String, dynamic>>;
           _presets = results[4] as List<Map<String, dynamic>>;
+          _alertPresets = results[5] as List<Map<String, dynamic>>;
           _isLoading = false;
         });
       }
@@ -62,6 +66,23 @@ class _PiscinasSectionState extends State<PiscinasSection> {
         );
       }
     }
+  }
+
+  /// Navega a la página de configuración de piscina (nueva UI con tabs).
+  void _navigateToConfig(Piscina piscina) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PiscinaConfigView(
+          piscina: piscina,
+          propiedades: _propiedades,
+          tareas: _tareas,
+          presets: _presets,
+          alertPresets: _alertPresets,
+          allPiscinas: _items,
+        ),
+      ),
+    ).then((_) => _loadData());
   }
 
   List<Piscina> get _filteredItems {
@@ -137,7 +158,7 @@ class _PiscinasSectionState extends State<PiscinasSection> {
                       controller: superficieController,
                       decoration: const InputDecoration(
                         labelText: 'Superficie',
-                        suffixText: 'm²',
+                        suffixText: 'm2',
                       ),
                       keyboardType: TextInputType.number,
                     ),
@@ -147,7 +168,7 @@ class _PiscinasSectionState extends State<PiscinasSection> {
               const SizedBox(height: 16),
               TextField(
                 controller: descripcionController,
-                decoration: const InputDecoration(labelText: 'Descripción'),
+                decoration: const InputDecoration(labelText: 'Descripcion'),
                 maxLines: 2,
               ),
               const SizedBox(height: 16),
@@ -199,7 +220,7 @@ class _PiscinasSectionState extends State<PiscinasSection> {
     );
   }
 
-  /// Diálogo para configurar propiedades y tareas de una piscina.
+  /// Di├ílogo para configurar propiedades y tareas de una piscina.
   Future<void> _showConfigDialog(Piscina piscina) async {
     // Cargar datos actuales
     final currentProps = await _datasource.getPropiedadesPiscina(piscina.id);
@@ -312,7 +333,7 @@ class _PiscinasSectionState extends State<PiscinasSection> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // ── Panel izquierdo: propiedades + tareas ──
+                        // ÔöÇÔöÇ Panel izquierdo: propiedades + tareas ÔöÇÔöÇ
                         Expanded(
                           flex: selectedTareaForConfig != null ? 5 : 10,
                           child: Column(
@@ -391,7 +412,7 @@ class _PiscinasSectionState extends State<PiscinasSection> {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      '★ = Obligatoria · Selecciona una tarea para configurar frecuencia',
+                                      '* = Obligatoria - Selecciona una tarea para configurar frecuencia',
                                       style: theme.textTheme.bodySmall?.copyWith(
                                         color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                                       ),
@@ -507,7 +528,7 @@ class _PiscinasSectionState extends State<PiscinasSection> {
                           ),
                         ),
                         
-                        // ── Panel derecho: detalle de frecuencia/alertas ──
+                        // ÔöÇÔöÇ Panel derecho: detalle de frecuencia/alertas ÔöÇÔöÇ
                         if (selectedTareaForConfig != null) ...[
                           VerticalDivider(width: 1, color: theme.colorScheme.outlineVariant),
                           Expanded(
@@ -611,7 +632,7 @@ class _PiscinasSectionState extends State<PiscinasSection> {
                               if (mounted) {
                                 Navigator.of(context).pop();
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Configuración guardada')),
+                                  const SnackBar(content: Text('Configuracion guardada')),
                                 );
                               }
                             } catch (e) {
@@ -640,7 +661,7 @@ class _PiscinasSectionState extends State<PiscinasSection> {
     final confirmed = await showDeleteConfirmDialog(
       context,
       itemName: item.nombre,
-      message: 'Se eliminarán los reportes y datos asociados.',
+      message: 'Se eliminaran los reportes y datos asociados.',
     );
     if (!confirmed) return;
 
@@ -690,11 +711,11 @@ class _PiscinasSectionState extends State<PiscinasSection> {
             ),
           'cliente' => Text(_getCuentaNombre(item.cuentaId)),
           'litros' => Text(item.litros != null ? '${item.litros} L' : '-'),
-          'superficie' => Text(item.superficieM2 != null ? '${item.superficieM2} m²' : '-'),
+          'superficie' => Text(item.superficieM2 != null ? '${item.superficieM2} m2' : '-'),
           'config' => IconButton(
               icon: const Icon(Icons.settings_outlined, size: 20),
               tooltip: 'Configurar propiedades y tareas',
-              onPressed: () => _showConfigDialog(item),
+              onPressed: () => _navigateToConfig(item),
             ),
           'activo' => Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -723,7 +744,7 @@ class _PiscinasSectionState extends State<PiscinasSection> {
   }
 }
 
-/// Sección de propiedades colapsable en el diálogo de configuración.
+/// Secci├│n de propiedades colapsable en el di├ílogo de configuraci├│n.
 class _PropertiesExpansion extends StatelessWidget {
   const _PropertiesExpansion({
     required this.isExpanded,
@@ -805,7 +826,7 @@ class _PropertiesExpansion extends StatelessWidget {
   }
 }
 
-/// Panel derecho del diálogo de configuración.
+/// Panel derecho del di├ílogo de configuraci├│n.
 /// Muestra la frecuencia y alertas de la tarea seleccionada.
 class _TaskConfigDetailPanel extends StatelessWidget {
   const _TaskConfigDetailPanel({
@@ -882,7 +903,7 @@ class _TaskConfigDetailPanel extends StatelessWidget {
   }
 }
 
-/// Panel expandido dentro del diálogo de configuración de piscina.
+/// Panel expandido dentro del di├ílogo de configuraci├│n de piscina.
 /// Muestra frecuencia y alertas para una tarea asignada.
 class _TaskConfigPanel extends StatelessWidget {
   const _TaskConfigPanel({
@@ -905,7 +926,7 @@ class _TaskConfigPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final tipoStr = frecuenciaData['tipo_frecuencia'] as String?;
     var parsedTipo = tipoStr != null ? TipoFrecuencia.fromString(tipoStr) : TipoFrecuencia.diaria;
-    // Migrar bisemanal deprecado → cada_x_semanas con intervalo 2
+    // Migrar bisemanal deprecado ÔåÆ cada_x_semanas con intervalo 2
     var currentIntervalo = frecuenciaData['intervalo'] as int? ?? 1;
     if (parsedTipo == TipoFrecuencia.bisemanal) {
       parsedTipo = TipoFrecuencia.cadaXSemanas;
@@ -915,7 +936,7 @@ class _TaskConfigPanel extends StatelessWidget {
     final currentDiasSemana = (frecuenciaData['dias_semana'] as List?)?.cast<int>() ?? [];
     final currentDiaDelMes = frecuenciaData['dia_del_mes'] as int?;
     final rawPrioridad = frecuenciaData['prioridad'] as int?;
-    // Prioridad válida: 1-5, cualquier otro valor (0, null) = sin prioridad
+    // Prioridad v├ílida: 1-5, cualquier otro valor (0, null) = sin prioridad
     final currentPrioridad = (rawPrioridad != null && rawPrioridad >= 1 && rawPrioridad <= 5)
         ? rawPrioridad
         : null;
@@ -1016,7 +1037,7 @@ class _TaskConfigPanel extends StatelessWidget {
             )
           else if (frecuenciaData['alert_preset_id'] == null)
             Text(
-              'Guarda la configuración primero para editar alertas manuales.',
+              'Guarda la configuracion primero para editar alertas manuales.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 fontStyle: FontStyle.italic,
                 color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),

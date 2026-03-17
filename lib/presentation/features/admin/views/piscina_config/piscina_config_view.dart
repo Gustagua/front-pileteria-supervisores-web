@@ -17,6 +17,7 @@ class PiscinaConfigView extends StatefulWidget {
   const PiscinaConfigView({
     super.key,
     required this.piscina,
+    required this.clienteNombre,
     required this.propiedades,
     required this.tareas,
     required this.presets,
@@ -25,6 +26,7 @@ class PiscinaConfigView extends StatefulWidget {
   });
 
   final Piscina piscina;
+  final String clienteNombre;
   final List<Map<String, dynamic>> propiedades;
   final List<Map<String, dynamic>> tareas;
   final List<Map<String, dynamic>> presets;
@@ -53,6 +55,12 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
   // Estado de carga
   bool _isLoading = true;
   bool _isSaving = false;
+  bool _hasUnsavedChanges = false;
+
+  // Datos básicos editables
+  late String _nombre;
+  int? _litros;
+  int? _superficieM2;
 
   // Selección múltiple para bulk actions
   Set<int> _selectedForBulk = {};
@@ -60,6 +68,9 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
   @override
   void initState() {
     super.initState();
+    _nombre = widget.piscina.nombre;
+    _litros = widget.piscina.litros;
+    _superficieM2 = widget.piscina.superficieM2;
     _tabController = TabController(length: 2, vsync: this);
     _loadCurrentConfig();
   }
@@ -119,6 +130,7 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
           _alertData[ac['tarea_piscina_id'] as int] = ac;
         }
 
+        _hasUnsavedChanges = false;
         _isLoading = false;
       });
     } catch (e) {
@@ -131,10 +143,19 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
     }
   }
 
-  Future<void> _saveConfig() async {
+  Future<bool> _saveConfig({bool popAfterSave = true}) async {
     setState(() => _isSaving = true);
 
     try {
+      await _datasource.updatePiscina(
+        widget.piscina.id,
+        {
+          'nombre': _nombre.trim(),
+          'litros': _litros,
+          'superficie_m2': _superficieM2,
+        },
+      );
+
       // Guardar propiedades
       await _datasource.setPropiedadesPiscina(
         widget.piscina.id,
@@ -200,23 +221,68 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
       }
 
       if (mounted) {
+        setState(() => _hasUnsavedChanges = false);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Configuración guardada'),
             backgroundColor: Colors.green,
           ),
         );
-        Navigator.pop(context, true);
+        if (popAfterSave) {
+          Navigator.pop(context, true);
+        }
       }
+      return true;
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error guardando: $e')),
         );
       }
+      return false;
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+
+  Future<bool> _confirmExitIfNeeded() async {
+    if (!_hasUnsavedChanges || _isSaving) return true;
+
+    final action = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hay cambios sin guardar'),
+        content: const Text(
+          '¿Querés guardar antes de salir de la configuración?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop('cancel'),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop('discard'),
+            child: const Text('Salir sin guardar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop('save'),
+            child: const Text('Guardar y salir'),
+          ),
+        ],
+      ),
+    );
+
+    if (action == 'discard') return true;
+    if (action == 'save') {
+      return _saveConfig(popAfterSave: false);
+    }
+    return false;
+  }
+
+  Future<void> _handleBackNavigation() async {
+    final canExit = await _confirmExitIfNeeded();
+    if (!mounted || !canExit) return;
+    Navigator.pop(context, true);
   }
 
   void _onEditTarea(int tareaId) {
@@ -229,6 +295,7 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
 
   void _onAddTarea(int tareaId) {
     setState(() {
+      _hasUnsavedChanges = true;
       _selectedTareaIds.add(tareaId);
       // Frecuencia por defecto
       _frecuenciaData[tareaId] = {
@@ -240,6 +307,7 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
 
   void _onRemoveTarea(int tareaId) {
     setState(() {
+      _hasUnsavedChanges = true;
       _selectedTareaIds.remove(tareaId);
       _obligatorioIds.remove(tareaId);
       _frecuenciaData.remove(tareaId);
@@ -252,6 +320,7 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
 
   void _onToggleObligatoria(int tareaId) {
     setState(() {
+      _hasUnsavedChanges = true;
       if (_obligatorioIds.contains(tareaId)) {
         _obligatorioIds.remove(tareaId);
       } else {
@@ -262,6 +331,7 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
 
   void _onFrecuenciaChanged(int tareaId, Map<String, dynamic> data) {
     setState(() {
+      _hasUnsavedChanges = true;
       _frecuenciaData[tareaId] = {
         ...?_frecuenciaData[tareaId],
         ...data,
@@ -274,6 +344,7 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
     final presetItems = preset['task_preset_items'] as List? ?? [];
 
     setState(() {
+      _hasUnsavedChanges = true;
       _selectedTareaIds =
           presetItems.map((i) => i['tarea_id'] as int).toSet();
       _obligatorioIds = presetItems
@@ -320,6 +391,19 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
     });
   }
 
+  void _onBasicDataChanged({
+    required String nombre,
+    required int? litros,
+    required int? superficieM2,
+  }) {
+    setState(() {
+      _nombre = nombre;
+      _litros = litros;
+      _superficieM2 = superficieM2;
+      _hasUnsavedChanges = true;
+    });
+  }
+
   Future<void> _handleMenuAction(String action) async {
     switch (action) {
       case 'copy':
@@ -361,6 +445,7 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
         if (result != null) {
           // Aplicar la frecuencia a todas las tareas seleccionadas
           setState(() {
+            _hasUnsavedChanges = true;
             for (final tareaId in _selectedForBulk) {
               _frecuenciaData[tareaId] = {
                 ...?_frecuenciaData[tareaId],
@@ -392,21 +477,47 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleBackNavigation();
+      },
+      child: Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
+          onPressed: _handleBackNavigation,
         ),
+        foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
+        actionsIconTheme: const IconThemeData(color: Colors.white),
         title: Row(
           children: [
             const Icon(Icons.settings, size: 20),
             const SizedBox(width: 8),
-            Text('Configurar: ${widget.piscina.nombre}'),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Configurar: $_nombre'),
+                  Text(
+                    'Cliente: ${widget.clienteNombre}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.85),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
         bottom: TabBar(
           controller: _tabController,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white.withValues(alpha: 0.75),
+          indicatorColor: Colors.white,
           tabs: const [
             Tab(text: 'General', icon: Icon(Icons.info_outline, size: 18)),
             Tab(text: 'Tareas', icon: Icon(Icons.checklist, size: 18)),
@@ -463,7 +574,7 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: FilledButton.icon(
-              onPressed: _isSaving ? null : _saveConfig,
+              onPressed: _isSaving ? null : () => _saveConfig(),
               icon: _isSaving
                   ? const SizedBox(
                       width: 16,
@@ -490,11 +601,17 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
                     children: [
                       // Tab General
                       TabGeneral(
-                        piscina: widget.piscina,
+                        nombre: _nombre,
+                        litros: _litros,
+                        superficieM2: _superficieM2,
+                        clienteNombre: widget.clienteNombre,
+                        activo: widget.piscina.activo,
                         propiedades: widget.propiedades,
                         selectedPropIds: _selectedPropIds,
+                        onBasicChanged: _onBasicDataChanged,
                         onPropChanged: (id, selected) {
                           setState(() {
+                            _hasUnsavedChanges = true;
                             if (selected) {
                               _selectedPropIds.add(id);
                             } else {
@@ -548,6 +665,7 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
                 ],
               ],
             ),
+      ),
     );
   }
 }

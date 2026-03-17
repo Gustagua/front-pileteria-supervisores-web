@@ -1,22 +1,97 @@
 import 'package:flutter/material.dart';
-import 'package:gustagua_core/gustagua_core.dart';
+import 'package:flutter/services.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 
 /// Tab de información general de la piscina.
 /// Muestra datos básicos y selector de propiedades.
-class TabGeneral extends StatelessWidget {
+class TabGeneral extends StatefulWidget {
   const TabGeneral({
     super.key,
-    required this.piscina,
+    required this.nombre,
+    required this.litros,
+    required this.superficieM2,
+    required this.clienteNombre,
+    required this.activo,
     required this.propiedades,
     required this.selectedPropIds,
+    required this.onBasicChanged,
     required this.onPropChanged,
   });
 
-  final Piscina piscina;
+  final String nombre;
+  final int? litros;
+  final int? superficieM2;
+  final String clienteNombre;
+  final bool activo;
   final List<Map<String, dynamic>> propiedades;
   final Set<int> selectedPropIds;
+  final void Function({
+    required String nombre,
+    required int? litros,
+    required int? superficieM2,
+  }) onBasicChanged;
   final void Function(int id, bool selected) onPropChanged;
+
+  @override
+  State<TabGeneral> createState() => _TabGeneralState();
+}
+
+class _TabGeneralState extends State<TabGeneral> {
+  late final TextEditingController _nombreController;
+  late final TextEditingController _litrosController;
+  late final TextEditingController _superficieController;
+
+  @override
+  void initState() {
+    super.initState();
+    _nombreController = TextEditingController(text: widget.nombre);
+    _litrosController = TextEditingController(
+      text: widget.litros?.toString() ?? '',
+    );
+    _superficieController = TextEditingController(
+      text: widget.superficieM2?.toString() ?? '',
+    );
+
+    _nombreController.addListener(_emitChanges);
+    _litrosController.addListener(_emitChanges);
+    _superficieController.addListener(_emitChanges);
+  }
+
+  @override
+  void didUpdateWidget(covariant TabGeneral oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.nombre != widget.nombre &&
+        _nombreController.text != widget.nombre) {
+      _nombreController.text = widget.nombre;
+    }
+
+    final litrosText = widget.litros?.toString() ?? '';
+    if (oldWidget.litros != widget.litros && _litrosController.text != litrosText) {
+      _litrosController.text = litrosText;
+    }
+
+    final superficieText = widget.superficieM2?.toString() ?? '';
+    if (oldWidget.superficieM2 != widget.superficieM2 &&
+        _superficieController.text != superficieText) {
+      _superficieController.text = superficieText;
+    }
+  }
+
+  void _emitChanges() {
+    widget.onBasicChanged(
+      nombre: _nombreController.text,
+      litros: int.tryParse(_litrosController.text),
+      superficieM2: int.tryParse(_superficieController.text),
+    );
+  }
+
+  @override
+  void dispose() {
+    _nombreController.dispose();
+    _litrosController.dispose();
+    _superficieController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,16 +106,23 @@ class TabGeneral extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Card de información básica
-              _InfoCard(piscina: piscina, theme: theme),
+              _InfoCard(
+                theme: theme,
+                nombreController: _nombreController,
+                litrosController: _litrosController,
+                superficieController: _superficieController,
+                clienteNombre: widget.clienteNombre,
+                activo: widget.activo,
+              ),
 
               const SizedBox(height: 32),
 
               // Sección de propiedades
               _PropertiesSection(
                 theme: theme,
-                propiedades: propiedades,
-                selectedPropIds: selectedPropIds,
-                onPropChanged: onPropChanged,
+                propiedades: widget.propiedades,
+                selectedPropIds: widget.selectedPropIds,
+                onPropChanged: widget.onPropChanged,
               ),
             ],
           ),
@@ -52,12 +134,20 @@ class TabGeneral extends StatelessWidget {
 
 class _InfoCard extends StatelessWidget {
   const _InfoCard({
-    required this.piscina,
     required this.theme,
+    required this.nombreController,
+    required this.litrosController,
+    required this.superficieController,
+    required this.clienteNombre,
+    required this.activo,
   });
 
-  final Piscina piscina;
   final ThemeData theme;
+  final TextEditingController nombreController;
+  final TextEditingController litrosController;
+  final TextEditingController superficieController;
+  final String clienteNombre;
+  final bool activo;
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +167,7 @@ class _InfoCard extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    piscina.nombre,
+                    'Datos de la piscina',
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -89,15 +179,15 @@ class _InfoCard extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: piscina.activo
+                    color: activo
                         ? Colors.green.withValues(alpha: 0.15)
                         : Colors.grey.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    piscina.activo ? 'Activa' : 'Inactiva',
+                    activo ? 'Activa' : 'Inactiva',
                     style: TextStyle(
-                      color: piscina.activo ? Colors.green : Colors.grey,
+                      color: activo ? Colors.green : Colors.grey,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -107,99 +197,58 @@ class _InfoCard extends StatelessWidget {
             const SizedBox(height: 24),
             const Divider(),
             const SizedBox(height: 16),
+            TextField(
+              controller: nombreController,
+              decoration: const InputDecoration(
+                labelText: 'Nombre',
+                prefixIcon: Icon(Icons.edit_outlined),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              readOnly: true,
+              initialValue: clienteNombre,
+              decoration: InputDecoration(
+                labelText: 'Cliente',
+                prefixIcon: const Icon(Icons.apartment_outlined),
+                filled: true,
+                fillColor:
+                    theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+              ),
+            ),
+            const SizedBox(height: 16),
             Row(
               children: [
                 Expanded(
-                  child: _InfoTile(
-                    icon: Icons.water_drop_outlined,
-                    label: 'Volumen',
-                    value: piscina.litros != null
-                        ? '${_formatNumber(piscina.litros!)} L'
-                        : 'No especificado',
-                    theme: theme,
+                  child: TextField(
+                    controller: litrosController,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(
+                      labelText: 'Volumen',
+                      suffixText: 'L',
+                      prefixIcon: Icon(Icons.water_drop_outlined),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 24),
                 Expanded(
-                  child: _InfoTile(
-                    icon: Icons.square_foot_outlined,
-                    label: 'Superficie',
-                    value: piscina.superficieM2 != null
-                        ? '${piscina.superficieM2} m²'
-                        : 'No especificado',
-                    theme: theme,
+                  child: TextField(
+                    controller: superficieController,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(
+                      labelText: 'Superficie',
+                      suffixText: 'm²',
+                      prefixIcon: Icon(Icons.square_foot_outlined),
+                    ),
                   ),
                 ),
               ],
             ),
-            if (piscina.descripcion != null && piscina.descripcion!.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              const Divider(),
-              const SizedBox(height: 16),
-              _InfoTile(
-                icon: Icons.notes_outlined,
-                label: 'Descripción',
-                value: piscina.descripcion!,
-                theme: theme,
-              ),
-            ],
           ],
         ),
       ),
-    );
-  }
-
-  String _formatNumber(int number) {
-    return number.toString().replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (Match m) => '${m[1]}.',
-        );
-  }
-}
-
-class _InfoTile extends StatelessWidget {
-  const _InfoTile({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.theme,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final ThemeData theme;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(
-          icon,
-          size: 20,
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                value,
-                style: theme.textTheme.bodyLarge,
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

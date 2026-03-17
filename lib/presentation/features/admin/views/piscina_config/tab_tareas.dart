@@ -194,10 +194,12 @@ class _Header extends StatelessWidget {
               );
             }).toList(),
             onSelected: onAddTarea,
-            child: FilledButton.icon(
-              onPressed: tareasDisponibles.isEmpty ? null : () {},
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Agregar'),
+            child: IgnorePointer(
+              child: FilledButton.icon(
+                onPressed: tareasDisponibles.isEmpty ? null : () {},
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Agregar'),
+              ),
             ),
           ),
         ],

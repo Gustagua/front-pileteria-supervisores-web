@@ -17,7 +17,9 @@ class HotelDatasource {
   Future<List<HotelConEstado>> getHotelesConEstado({DateTime? fecha}) async {
     final stopwatch = Stopwatch()..start();
     fecha ??= DateTime.now();
-    VpgLogger.query('cuentas', schema: 'clients', filters: {'tipo': 'empresa', 'fecha': fecha.toIso8601String()});
+    VpgLogger.query('cuentas',
+        schema: 'clients',
+        filters: {'tipo': 'empresa', 'fecha': fecha.toIso8601String()});
 
     // Cargar rangos de mediciones si no están en cache
     if (_rangosPorTipo == null) {
@@ -28,12 +30,13 @@ class HotelDatasource {
     final cuentasResponse = await _client
         .schema('clients')
         .from('cuentas')
-        .select('id, nombre')
+        .select('id, nombre, activo')
         .eq('tipo', 'empresa')
         .contains('servicios_contratados', ['pileteria'])
         .eq('activo', true)
         .order('nombre');
-    VpgLogger.queryResult('cuentas', (cuentasResponse as List).length);
+    var cuentas = (cuentasResponse as List).cast<Map<String, dynamic>>();
+    VpgLogger.queryResult('cuentas', cuentas.length);
 
     // Obtener piscinas activas
     VpgLogger.query('piscinas', schema: 'pileteria', filters: {'activo': true});
@@ -50,10 +53,12 @@ class HotelDatasource {
         .schema('pileteria')
         .from('propiedades_piscina')
         .select('piscina_id, propiedades(codigo)');
-    VpgLogger.queryResult('propiedades_piscina', (propiedadesResponse as List).length);
+    VpgLogger.queryResult(
+        'propiedades_piscina', (propiedadesResponse as List).length);
 
     // Obtener reportes del día
-    VpgLogger.query('reportes', schema: 'pileteria', filters: {'fecha': fecha.toIso8601String()});
+    VpgLogger.query('reportes',
+        schema: 'pileteria', filters: {'fecha': fecha.toIso8601String()});
     final inicioDelDia = DateTime(fecha.year, fecha.month, fecha.day);
     final finDelDia = inicioDelDia.add(const Duration(days: 1));
 
@@ -74,7 +79,8 @@ class HotelDatasource {
     final propiedadesPorPiscina = <int, List<String>>{};
     for (final prop in propiedadesResponse as List) {
       final piscinaId = prop['piscina_id'] as int;
-      final codigo = (prop['propiedades'] as Map<String, dynamic>?)?['codigo'] as String?;
+      final codigo =
+          (prop['propiedades'] as Map<String, dynamic>?)?['codigo'] as String?;
       if (codigo != null) {
         propiedadesPorPiscina.putIfAbsent(piscinaId, () => []).add(codigo);
       }
@@ -106,16 +112,55 @@ class HotelDatasource {
       piscinasPorCuenta.putIfAbsent(cuentaId, () => []).add(piscinaConEstado);
     }
 
+    // Fallback: si el filtro por servicio no trajo cuentas, usar las cuentas de piscinas.
+    // Esto evita dejar la grilla vacia cuando no hay reportes/completados para el dia.
+    if (cuentas.isEmpty && piscinasPorCuenta.isNotEmpty) {
+      final cuentaIdsConPiscinas = piscinasPorCuenta.keys.toList();
+      VpgLogger.query(
+        'cuentas',
+        schema: 'clients',
+        filters: {
+          'fallback_por_piscinas': true,
+          'cuentas': cuentaIdsConPiscinas.length
+        },
+      );
+      final cuentasFallbackResponse = await _client
+          .schema('clients')
+          .from('cuentas')
+          .select('id, nombre, activo')
+          .inFilter('id', cuentaIdsConPiscinas)
+          .order('nombre');
+      cuentas = (cuentasFallbackResponse as List).cast<Map<String, dynamic>>();
+      VpgLogger.queryResult('cuentas_fallback', cuentas.length);
+    }
+
+    final cuentasActivas =
+        cuentas.where((cuenta) => (cuenta['activo'] as bool?) ?? true).toList();
+
+    final cuentasPorId = <String, String>{
+      for (final cuenta in cuentasActivas)
+        (cuenta['id'] as String): (cuenta['nombre'] as String),
+    };
+
+    // Solo mostrar hoteles de cuentas activas.
+    final cuentaIds = cuentasPorId.keys.toList();
+
+    cuentaIds.sort((a, b) {
+      final nombreA = (cuentasPorId[a] ?? a).toLowerCase();
+      final nombreB = (cuentasPorId[b] ?? b).toLowerCase();
+      return nombreA.compareTo(nombreB);
+    });
+
     // Construir hoteles con estado
-    final hoteles = (cuentasResponse as List).map((cuenta) {
-      final cuentaId = cuenta['id'] as String;
+    final hoteles = cuentaIds.map((cuentaId) {
+      final nombre = cuentasPorId[cuentaId]!;
       return HotelConEstado(
         id: cuentaId,
-        nombre: cuenta['nombre'] as String,
+        nombre: nombre,
         piscinas: piscinasPorCuenta[cuentaId] ?? [],
       );
     }).toList();
-    
+
     stopwatch.stop();
     VpgLogger.info('getHotelesConEstado completado', ctx: {
       'hoteles': hoteles.length,
@@ -133,7 +178,8 @@ class HotelDatasource {
     double? ph;
     double? cloro;
     String? primeraImagenUrl;
-    ({bool critico, bool atencion}) estadoMediciones = (critico: false, atencion: false);
+    ({bool critico, bool atencion}) estadoMediciones =
+        (critico: false, atencion: false);
 
     if (reporte != null) {
       // Mapear estado del reporte
@@ -203,10 +249,8 @@ class HotelDatasource {
   /// Carga los rangos de mediciones desde la base de datos.
   Future<void> _cargarRangosMediciones() async {
     VpgLogger.query('medicion_tipos', schema: 'pileteria');
-    final response = await _client
-        .schema('pileteria')
-        .from('medicion_tipos')
-        .select('''
+    final response =
+        await _client.schema('pileteria').from('medicion_tipos').select('''
           id,
           rango_critico_bajo, rango_warning_bajo,
           rango_ideal_min, rango_ideal_max,
@@ -240,17 +284,19 @@ class HotelDatasource {
     for (final m in mediciones) {
       final tipoId = m['medicion_tipo_id'] as int?;
       final valor = (m['valor_decimal'] as num?)?.toDouble();
-      
+
       if (tipoId == null || valor == null) continue;
-      
+
       final rangos = _rangosPorTipo![tipoId];
       if (rangos == null) continue;
 
       final estado = MedicionEstadoUtils.calcularEstado(valor, rangos);
-      
-      if (estado == MedicionEstado.criticoBajo || estado == MedicionEstado.criticoAlto) {
+
+      if (estado == MedicionEstado.criticoBajo ||
+          estado == MedicionEstado.criticoAlto) {
         hayCritico = true;
-      } else if (estado == MedicionEstado.warningBajo || estado == MedicionEstado.warningAlto) {
+      } else if (estado == MedicionEstado.warningBajo ||
+          estado == MedicionEstado.warningAlto) {
         hayAtencion = true;
       }
     }
@@ -303,7 +349,8 @@ class HotelDatasource {
 
     for (final ingreso in response) {
       final tipo = ingreso['tipo'] as String?;
-      final timestamp = DateTime.tryParse(ingreso['timestamp'] as String? ?? '');
+      final timestamp =
+          DateTime.tryParse(ingreso['timestamp'] as String? ?? '');
       pileteroId ??= ingreso['piletero_id'] as String?;
 
       if (tipo == 'entrada' && entrada == null) {
@@ -360,9 +407,8 @@ class HotelDatasource {
         .eq('cuenta_id', cuentaId)
         .eq('activo', true);
 
-    final piscinaIds = (piscinasResponse as List)
-        .map((p) => p['id'] as int)
-        .toList();
+    final piscinaIds =
+        (piscinasResponse as List).map((p) => p['id'] as int).toList();
 
     if (piscinaIds.isEmpty) return [];
 
@@ -375,9 +421,8 @@ class HotelDatasource {
         .gte('realizado_en', inicioDelDia.toIso8601String())
         .lt('realizado_en', finDelDia.toIso8601String());
 
-    final reporteIds = (reportesResponse as List)
-        .map((r) => r['id'] as int)
-        .toList();
+    final reporteIds =
+        (reportesResponse as List).map((r) => r['id'] as int).toList();
 
     if (reporteIds.isEmpty) return [];
 
@@ -434,7 +479,8 @@ class HotelDatasource {
       return {
         'item_id': itemId,
         'cantidad': item['cantidad'],
-        'nombre': item['nombre_snapshot'] ?? stockItem?['nombre'] ?? 'Desconocido',
+        'nombre':
+            item['nombre_snapshot'] ?? stockItem?['nombre'] ?? 'Desconocido',
         'unidad': stockItem?['unidad'] ?? '',
       };
     }).toList();

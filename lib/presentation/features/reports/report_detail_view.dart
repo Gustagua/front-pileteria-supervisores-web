@@ -7,7 +7,7 @@ import '../../../data/datasources/report_datasource.dart';
 import '../../../core/logger.dart';
 
 /// Vista de detalle de un reporte.
-/// 
+///
 /// Layout de 2 columnas estilo legacy:
 /// - Izquierda: Carrusel de imágenes con zoom
 /// - Derecha: Info, mediciones, productos, observaciones
@@ -38,7 +38,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
   @override
   void initState() {
     super.initState();
-    VpgLogger.info('ReportDetailView initState para reporte ${widget.reporteId}');
+    VpgLogger.info(
+        'ReportDetailView initState para reporte ${widget.reporteId}');
     _loadReporte();
   }
 
@@ -62,7 +63,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
   Future<void> _loadReporte() async {
     setState(() => _isLoading = true);
     try {
-      final reporteData = await _reportDatasource.getReporteById(widget.reporteId);
+      final reporteData =
+          await _reportDatasource.getReporteById(widget.reporteId);
       VpgLogger.info('Reporte cargado: ${reporteData?.reporte.id}');
       if (mounted) {
         setState(() {
@@ -88,7 +90,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
     setState(() => _isMarking = true);
     try {
       await _reportDatasource.marcarRevisado(_reporteData!.reporte.id, user.id);
-      VpgLogger.info('Reporte ${_reporteData!.reporte.id} marcado como revisado');
+      VpgLogger.info(
+          'Reporte ${_reporteData!.reporte.id} marcado como revisado');
       await _loadReporte();
       widget.onReviewed?.call();
     } catch (e) {
@@ -117,11 +120,40 @@ class _ReportDetailViewState extends State<ReportDetailView> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Reporte #${widget.reporteId}'),
-        actions: [
-          if (_reporteData != null &&
-              reporte?.revisorId == null)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _reporteData == null
+              ? _buildNotFound(theme)
+              : _buildContent(theme),
+      bottomNavigationBar: _buildReviewActionBar(theme),
+    );
+  }
+
+  Widget? _buildReviewActionBar(ThemeData theme) {
+    if (_reporteData == null || reporte?.revisorId != null) {
+      return null;
+    }
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: theme.scaffoldBackgroundColor,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 4,
+              offset: const Offset(0, -2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            const Spacer(),
+            SizedBox(
+              width: 220,
               child: FilledButton.icon(
                 onPressed: _isMarking ? null : _marcarRevisado,
                 icon: _isMarking
@@ -137,13 +169,9 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                 label: const Text('Marcar revisado'),
               ),
             ),
-        ],
+          ],
+        ),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _reporteData == null
-              ? _buildNotFound(theme)
-              : _buildContent(theme),
     );
   }
 
@@ -242,7 +270,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                 child: MouseRegion(
                   cursor: SystemMouseCursors.zoomIn,
                   child: ClipRRect(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                    borderRadius:
+                        const BorderRadius.vertical(top: Radius.circular(12)),
                     child: AspectRatio(
                       aspectRatio: 16 / 10,
                       child: Image.network(
@@ -266,7 +295,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                           color: theme.colorScheme.surface,
                           child: Icon(Icons.broken_image,
                               size: 64,
-                              color: theme.colorScheme.onSurface.withValues(alpha: 0.4)),
+                              color: theme.colorScheme.onSurface
+                                  .withValues(alpha: 0.4)),
                         ),
                       ),
                     ),
@@ -284,7 +314,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                     color: Colors.black54,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.zoom_in, color: Colors.white, size: 20),
+                  child:
+                      const Icon(Icons.zoom_in, color: Colors.white, size: 20),
                 ),
               ),
 
@@ -293,7 +324,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                 top: 12,
                 left: 12,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
                     color: Colors.black54,
                     borderRadius: BorderRadius.circular(16),
@@ -346,8 +378,10 @@ class _ReportDetailViewState extends State<ReportDetailView> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
+                color: theme.colorScheme.surfaceContainerHighest
+                    .withValues(alpha: 0.5),
+                borderRadius:
+                    const BorderRadius.vertical(bottom: Radius.circular(12)),
               ),
               child: Column(
                 children: [
@@ -357,7 +391,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                     children: List.generate(imagenes.length, (index) {
                       final isActive = index == _selectedImageIndex;
                       return GestureDetector(
-                        onTap: () => setState(() => _selectedImageIndex = index),
+                        onTap: () =>
+                            setState(() => _selectedImageIndex = index),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
                           margin: const EdgeInsets.symmetric(horizontal: 4),
@@ -366,7 +401,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                           decoration: BoxDecoration(
                             color: isActive
                                 ? theme.colorScheme.primary
-                                : theme.colorScheme.onSurface.withValues(alpha: 0.3),
+                                : theme.colorScheme.onSurface
+                                    .withValues(alpha: 0.3),
                             borderRadius: BorderRadius.circular(4),
                           ),
                         ),
@@ -384,7 +420,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                         final isSelected = index == _selectedImageIndex;
                         final url = imagenes[index]['url'] as String? ?? '';
                         return GestureDetector(
-                          onTap: () => setState(() => _selectedImageIndex = index),
+                          onTap: () =>
+                              setState(() => _selectedImageIndex = index),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
                             width: 60,
@@ -400,7 +437,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                               boxShadow: isSelected
                                   ? [
                                       BoxShadow(
-                                        color: theme.colorScheme.primary.withValues(alpha: 0.3),
+                                        color: theme.colorScheme.primary
+                                            .withValues(alpha: 0.3),
                                         blurRadius: 8,
                                         spreadRadius: 1,
                                       ),
@@ -416,7 +454,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                                   fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) => Container(
                                     color: theme.colorScheme.surface,
-                                    child: const Icon(Icons.broken_image, size: 20),
+                                    child: const Icon(Icons.broken_image,
+                                        size: 20),
                                   ),
                                 ),
                               ),
@@ -544,7 +583,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                     Text(
                       _reporteData?.piscinaNombre ?? 'Pileta',
                       style: theme.textTheme.bodyLarge?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                        color:
+                            theme.colorScheme.onSurface.withValues(alpha: 0.7),
                       ),
                     ),
                   ],
@@ -556,14 +596,12 @@ class _ReportDetailViewState extends State<ReportDetailView> {
           const SizedBox(height: 20),
           Divider(color: theme.dividerColor),
           const SizedBox(height: 16),
-
           _buildInfoRow(theme, Icons.calendar_today, 'Fecha',
               dateFormat.format(reporte!.realizadoEn)),
           const SizedBox(height: 12),
           _buildInfoRow(theme, Icons.person, 'Piletero',
               _reporteData?.pileteroNombre ?? 'Sin asignar'),
           const SizedBox(height: 12),
-
           if (reporte!.revisorId != null) ...[
             _buildInfoRow(
               theme,
@@ -610,7 +648,9 @@ class _ReportDetailViewState extends State<ReportDetailView> {
   }) {
     return Row(
       children: [
-        Icon(icon, size: 20, color: color ?? theme.colorScheme.onSurface.withValues(alpha: 0.6)),
+        Icon(icon,
+            size: 20,
+            color: color ?? theme.colorScheme.onSurface.withValues(alpha: 0.6)),
         const SizedBox(width: 12),
         Text(
           '$label:',
@@ -766,8 +806,7 @@ class _ReportDetailViewState extends State<ReportDetailView> {
         _buildCompactCheck(theme, 'Barrefondo', barrefondo),
         const SizedBox(width: 12),
       ],
-      if (guarda != null)
-        _buildCompactCheck(theme, 'Guarda', guarda),
+      if (guarda != null) _buildCompactCheck(theme, 'Guarda', guarda),
     ];
   }
 
@@ -812,14 +851,18 @@ class _ReportDetailViewState extends State<ReportDetailView> {
       children: [
         Icon(
           value ? Icons.check_circle : Icons.cancel,
-          color: value ? Colors.green : theme.colorScheme.onSurface.withValues(alpha: 0.4),
+          color: value
+              ? Colors.green
+              : theme.colorScheme.onSurface.withValues(alpha: 0.4),
           size: 16,
         ),
         const SizedBox(width: 4),
         Text(
           label,
           style: theme.textTheme.bodySmall?.copyWith(
-            color: value ? Colors.green : theme.colorScheme.onSurface.withValues(alpha: 0.6),
+            color: value
+                ? Colors.green
+                : theme.colorScheme.onSurface.withValues(alpha: 0.6),
           ),
         ),
       ],
@@ -1019,7 +1062,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
         children: [
           Text(
             'Atajos de teclado:',
-            style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+            style: theme.textTheme.bodySmall
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           _buildShortcut(theme, 'Enter / →', 'Marcar y siguiente'),
@@ -1045,7 +1089,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
             ),
             child: Text(
               key,
-              style: theme.textTheme.labelSmall?.copyWith(fontFamily: 'monospace'),
+              style:
+                  theme.textTheme.labelSmall?.copyWith(fontFamily: 'monospace'),
             ),
           ),
           const SizedBox(width: 8),
@@ -1077,7 +1122,8 @@ class _ImageZoomDialog extends StatefulWidget {
 
 class _ImageZoomDialogState extends State<_ImageZoomDialog> {
   late int _currentIndex;
-  final TransformationController _transformController = TransformationController();
+  final TransformationController _transformController =
+      TransformationController();
 
   @override
   void initState() {
@@ -1127,7 +1173,8 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
                   );
                 },
                 errorBuilder: (_, __, ___) => const Center(
-                  child: Icon(Icons.broken_image, color: Colors.white54, size: 64),
+                  child:
+                      Icon(Icons.broken_image, color: Colors.white54, size: 64),
                 ),
               ),
             ),
@@ -1173,7 +1220,8 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
               child: Center(
                 child: _buildZoomNavButton(
                   icon: Icons.chevron_left,
-                  onTap: _currentIndex > 0 ? () => _goTo(_currentIndex - 1) : null,
+                  onTap:
+                      _currentIndex > 0 ? () => _goTo(_currentIndex - 1) : null,
                 ),
               ),
             ),

@@ -121,14 +121,6 @@ class TaskAlertConfigEditor extends StatelessWidget {
                 newReglas[index] = updated;
                 onChanged(reglas: newReglas, alertPresetId: null);
               },
-              onDelete: reglas.length > 1
-                  ? () {
-                      final newReglas =
-                          List<AlertEscalationRule>.from(reglas);
-                      newReglas.removeAt(index);
-                      onChanged(reglas: newReglas, alertPresetId: null);
-                    }
-                  : null,
             );
           }),
 
@@ -172,12 +164,10 @@ class _EscalationRuleRow extends StatelessWidget {
   const _EscalationRuleRow({
     required this.rule,
     required this.onChanged,
-    this.onDelete,
   });
 
   final AlertEscalationRule rule;
   final void Function(AlertEscalationRule) onChanged;
-  final VoidCallback? onDelete;
 
   AlertEscalationRule _copyWith({
     int? diasAtrasoMin,
@@ -258,13 +248,6 @@ class _EscalationRuleRow extends StatelessWidget {
                   ),
                 ],
                 const Spacer(),
-                if (onDelete != null)
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline, size: 18),
-                    onPressed: onDelete,
-                    tooltip: 'Eliminar regla',
-                    visualDensity: VisualDensity.compact,
-                  ),
               ],
             ),
 

@@ -384,11 +384,6 @@ class _TareasTable extends StatelessWidget {
                         tooltip: 'Editar frecuencia y alertas',
                         onPressed: () => onEditTarea(id),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline),
-                        tooltip: 'Quitar tarea',
-                        onPressed: () => onRemoveTarea(id),
-                      ),
                     ],
                   ),
                 ),

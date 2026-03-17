@@ -266,26 +266,6 @@ class _PiscinasSectionState extends State<PiscinasSection> {
     ).then((_) => _loadData());
   }
 
-  Future<void> _delete(Piscina item) async {
-    final confirmed = await showDeleteConfirmDialog(
-      context,
-      itemName: item.nombre,
-      message: 'Se eliminarán los reportes y datos asociados.',
-    );
-    if (!confirmed) return;
-
-    try {
-      await _datasource.deletePiscina(item.id);
-      _loadData();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error eliminando: $e')),
-        );
-      }
-    }
-  }
-
   String _getCuentaNombre(String? cuentaId) {
     if (cuentaId == null) return '-';
     final cuenta = _cuentas.where((c) => c.id == cuentaId).firstOrNull;
@@ -351,7 +331,6 @@ class _PiscinasSectionState extends State<PiscinasSection> {
       },
       onAdd: () => _showForm(),
       onEdit: (item) => _showForm(item),
-      onDelete: _delete,
     );
   }
 }

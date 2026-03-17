@@ -700,13 +700,6 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
       },
       onAdd: () => _showCreateForm(),
       onEdit: (item) => _showForm(item),
-      onDelete: (item) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No se pueden eliminar trabajadores, solo desactivar'),
-          ),
-        );
-      },
     );
   }
 }

@@ -165,26 +165,6 @@ class _ClientesSectionState extends State<ClientesSection> {
     };
   }
 
-  Future<void> _delete(Cuenta item) async {
-    final confirmed = await showDeleteConfirmDialog(
-      context,
-      itemName: item.nombre,
-      message: 'Se eliminarán también las piscinas y datos asociados.',
-    );
-    if (!confirmed) return;
-
-    try {
-      await _datasource.deleteCuenta(item.id);
-      _loadData();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error eliminando: $e')),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -251,7 +231,6 @@ class _ClientesSectionState extends State<ClientesSection> {
       },
       onAdd: () => _showForm(),
       onEdit: (item) => _showForm(item),
-      onDelete: _delete,
     );
   }
 }

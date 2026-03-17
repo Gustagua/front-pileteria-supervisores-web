@@ -113,26 +113,6 @@ class _TareasSectionState extends State<TareasSection> {
     );
   }
 
-  Future<void> _delete(Map<String, dynamic> item) async {
-    final confirmed = await showDeleteConfirmDialog(
-      context,
-      itemName: item['nombre'] ?? 'esta tarea',
-      message: 'Si la tarea está asignada a piscinas, también se eliminará de ellas.',
-    );
-    if (!confirmed) return;
-
-    try {
-      await _datasource.deleteTarea(item['id'] as int);
-      _loadData();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error eliminando: $e')),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -168,7 +148,6 @@ class _TareasSectionState extends State<TareasSection> {
       },
       onAdd: () => _showForm(),
       onEdit: (item) => _showForm(item),
-      onDelete: _delete,
     );
   }
 }

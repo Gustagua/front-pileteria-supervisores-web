@@ -245,25 +245,6 @@ class _PropiedadesSectionState extends State<PropiedadesSection> {
     );
   }
 
-  Future<void> _delete(Map<String, dynamic> item) async {
-    final confirmed = await showDeleteConfirmDialog(
-      context,
-      itemName: item['nombre'] ?? item['codigo'] ?? 'esta propiedad',
-    );
-    if (!confirmed) return;
-
-    try {
-      await _datasource.deletePropiedad(item['id'] as int);
-      _loadData();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error eliminando: $e')),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -308,7 +289,6 @@ class _PropiedadesSectionState extends State<PropiedadesSection> {
       },
       onAdd: () => _showForm(),
       onEdit: (item) => _showForm(item),
-      onDelete: _delete,
     );
   }
 }

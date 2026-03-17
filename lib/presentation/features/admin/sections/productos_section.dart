@@ -244,25 +244,6 @@ class _ProductosSectionState extends State<ProductosSection> {
     );
   }
 
-  Future<void> _delete(Map<String, dynamic> item) async {
-    final confirmed = await showDeleteConfirmDialog(
-      context,
-      itemName: item['nombre'] ?? 'este producto',
-    );
-    if (!confirmed) return;
-
-    try {
-      await _datasource.deleteProducto(item['id'] as int);
-      _loadData();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error eliminando: $e')),
-        );
-      }
-    }
-  }
-
   String _tipoLabel(String? tipo) {
     return switch (tipo) {
       'producto' => 'Producto',
@@ -342,7 +323,6 @@ class _ProductosSectionState extends State<ProductosSection> {
       },
       onAdd: () => _showForm(),
       onEdit: (item) => _showForm(item),
-      onDelete: _delete,
     );
   }
 }

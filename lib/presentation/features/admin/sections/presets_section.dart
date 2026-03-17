@@ -122,25 +122,6 @@ class _PresetsSectionState extends State<PresetsSection> {
     );
   }
 
-  Future<void> _delete(Map<String, dynamic> item) async {
-    final confirmed = await showDeleteConfirmDialog(
-      context,
-      itemName: item['nombre'] ?? 'este preset',
-    );
-    if (!confirmed) return;
-
-    try {
-      await _datasource.deletePreset(item['id'] as int);
-      _loadData();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error eliminando: $e')),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -198,7 +179,6 @@ class _PresetsSectionState extends State<PresetsSection> {
       },
       onAdd: () => _launchWizard(),
       onEdit: (item) => _launchWizard(item),
-      onDelete: _delete,
     );
   }
 }

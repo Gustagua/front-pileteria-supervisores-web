@@ -13,7 +13,6 @@ class AdminSectionScaffold<T> extends StatelessWidget {
     required this.cellBuilder,
     required this.onAdd,
     required this.onEdit,
-    required this.onDelete,
     this.isLoading = false,
     this.searchHint = 'Buscar...',
     this.onSearch,
@@ -30,7 +29,6 @@ class AdminSectionScaffold<T> extends StatelessWidget {
   final Widget Function(T item, AdminColumn column) cellBuilder;
   final VoidCallback onAdd;
   final void Function(T item) onEdit;
-  final void Function(T item) onDelete;
   final bool isLoading;
   final String searchHint;
   final void Function(String)? onSearch;
@@ -183,7 +181,7 @@ class AdminSectionScaffold<T> extends StatelessWidget {
                             ),
                           ),
                   ),
-                const SizedBox(width: 100), // Espacio para acciones
+                const SizedBox(width: 52), // Espacio para acciones
               ],
             ),
           ),
@@ -217,7 +215,7 @@ class AdminSectionScaffold<T> extends StatelessWidget {
               child: cellBuilder(item, col),
             ),
           SizedBox(
-            width: 100,
+            width: 52,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
@@ -225,15 +223,6 @@ class AdminSectionScaffold<T> extends StatelessWidget {
                   icon: const Icon(Icons.edit_outlined, size: 20),
                   onPressed: () => onEdit(item),
                   tooltip: 'Editar',
-                ),
-                IconButton(
-                  icon: Icon(
-                    Icons.delete_outline,
-                    size: 20,
-                    color: theme.colorScheme.error,
-                  ),
-                  onPressed: () => onDelete(item),
-                  tooltip: 'Eliminar',
                 ),
               ],
             ),
@@ -336,36 +325,3 @@ class AdminFormDialog extends StatelessWidget {
   }
 }
 
-/// Diálogo de confirmación para eliminación.
-Future<bool> showDeleteConfirmDialog(
-  BuildContext context, {
-  required String itemName,
-  String? message,
-}) async {
-  final result = await showDialog<bool>(
-    context: context,
-    builder: (context) {
-      final theme = Theme.of(context);
-      return AlertDialog(
-        title: const Text('Confirmar eliminación'),
-        content: Text(
-          message ?? '¿Estás seguro de que deseas eliminar "$itemName"?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor: theme.colorScheme.error,
-            ),
-            child: const Text('Eliminar'),
-          ),
-        ],
-      );
-    },
-  );
-  return result ?? false;
-}

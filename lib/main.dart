@@ -10,8 +10,8 @@ import 'presentation/features/auth/auth_wrapper.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Configurar entorno (cambiar para staging/production)
-  EnvironmentConfig.setEnvironment(GustaguaEnvironment.local);
+  // Entorno resuelto centralmente desde core (dart-define/build mode).
+  EnvironmentConfig.initializeFromBuild();
 
   // Inicializar servicios core
   await ServiceLocator.instance.initialize();

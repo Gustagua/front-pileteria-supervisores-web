@@ -3,6 +3,7 @@ import 'package:gustagua_core/gustagua_core.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 import 'package:provider/provider.dart';
 
+
 import '../../../core/theme_notifier.dart';
 import '../../../data/datasources/worker_datasource.dart';
 import '../admin/admin_view.dart';
@@ -52,11 +53,11 @@ class _MainShellViewState extends State<MainShellView>
         // Cargar perfil y roles en paralelo
         final profileFuture = _workerDatasource.getProfileById(user.id);
         final rolesFuture = _workerDatasource.getUserRoles(user.id);
-        
+
         final results = await Future.wait([profileFuture, rolesFuture]);
         _currentUser = results[0] as WorkerProfile?;
         _userRoles = results[1] as List<String>;
-        
+
         _hasAdminRole = _userRoles.contains('admin');
       } catch (e) {
         debugPrint('Error loading user profile: $e');
@@ -117,15 +118,18 @@ class _MainShellViewState extends State<MainShellView>
                   // Tabs compactos
                   _buildTabs(theme),
 
+                  const SizedBox(width: 12),
+
+                  // Badge de ambiente (solo no-production)
+                  _buildEnvironmentBadge(theme),
+
                   const Spacer(),
 
                   // Selector de tema
                   IconButton(
                     onPressed: themeNotifier.toggleTheme,
                     icon: Icon(
-                      themeNotifier.isDark
-                          ? Icons.light_mode
-                          : Icons.dark_mode,
+                      themeNotifier.isDark ? Icons.light_mode : Icons.dark_mode,
                       size: 20,
                     ),
                     tooltip: themeNotifier.isDark
@@ -198,7 +202,8 @@ class _MainShellViewState extends State<MainShellView>
           borderRadius: BorderRadius.circular(8),
         ),
         labelColor: Colors.white,
-        unselectedLabelColor: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+        unselectedLabelColor:
+            theme.colorScheme.onSurface.withValues(alpha: 0.7),
         labelStyle: theme.textTheme.bodyMedium?.copyWith(
           fontWeight: FontWeight.w600,
         ),
@@ -217,6 +222,62 @@ class _MainShellViewState extends State<MainShellView>
     );
   }
 
+  Widget _buildEnvironmentBadge(ThemeData theme) {
+    final env = EnvironmentConfig.current;
+
+    if (env == GustaguaEnvironment.production) {
+      return const SizedBox.shrink();
+    }
+
+    final label = switch (env) {
+      GustaguaEnvironment.local => 'LOCAL',
+      GustaguaEnvironment.staging => 'STAGING',
+      GustaguaEnvironment.production => '',
+    };
+
+    final backgroundColor = switch (env) {
+      GustaguaEnvironment.local =>
+        theme.colorScheme.errorContainer.withValues(alpha: 0.45),
+      GustaguaEnvironment.staging =>
+        theme.colorScheme.tertiaryContainer.withValues(alpha: 0.75),
+      GustaguaEnvironment.production => Colors.transparent,
+    };
+
+    final borderColor = switch (env) {
+      GustaguaEnvironment.local =>
+        theme.colorScheme.error.withValues(alpha: 0.45),
+      GustaguaEnvironment.staging =>
+        theme.colorScheme.tertiary.withValues(alpha: 0.45),
+      GustaguaEnvironment.production => Colors.transparent,
+    };
+
+    final textColor = switch (env) {
+      GustaguaEnvironment.local => theme.colorScheme.onErrorContainer,
+      GustaguaEnvironment.staging => theme.colorScheme.onTertiaryContainer,
+      GustaguaEnvironment.production => Colors.transparent,
+    };
+
+    return Tooltip(
+      message: 'Ambiente actual: ${label.toLowerCase()}',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: borderColor),
+        ),
+        child: Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: textColor,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.7,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildUserSection(ThemeData theme, bool isWide) {
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -224,8 +285,7 @@ class _MainShellViewState extends State<MainShellView>
         if (isWide && _currentUser != null) ...[
           CircleAvatar(
             radius: 16,
-            backgroundColor:
-                theme.colorScheme.primary.withValues(alpha: 0.1),
+            backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.1),
             child: Text(
               _currentUser!.nombre.isNotEmpty
                   ? _currentUser!.nombre[0].toUpperCase()

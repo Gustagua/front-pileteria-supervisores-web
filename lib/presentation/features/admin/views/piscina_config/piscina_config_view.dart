@@ -44,8 +44,8 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
   Set<int> _selectedPropIds = {};
   Set<int> _selectedTareaIds = {};
   Set<int> _obligatorioIds = {};
-  final Map<int, Map<String, dynamic>> _frecuenciaData = {};
-  final Map<int, Map<String, dynamic>> _alertData = {};
+  Map<int, Map<String, dynamic>> _frecuenciaData = {};
+  Map<int, Map<String, dynamic>> _alertData = {};
 
   // Estado del drawer
   int? _editingTareaId;

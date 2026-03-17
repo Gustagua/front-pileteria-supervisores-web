@@ -1,4 +1,4 @@
-﻿// ignore_for_file: use_build_context_synchronously, unused_element, unused_element_parameter
+﻿// ignore_for_file: use_build_context_synchronously
 
 import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
@@ -10,7 +10,7 @@ import '../widgets/admin_scaffold.dart';
 import '../widgets/task_frequency_editor.dart';
 import '../widgets/task_alert_config_editor.dart';
 
-/// Secci├│n de gesti├│n de piscinas.
+/// Sección de gestión de piscinas.
 class PiscinasSection extends StatefulWidget {
   const PiscinasSection({super.key});
 
@@ -66,23 +66,6 @@ class _PiscinasSectionState extends State<PiscinasSection> {
         );
       }
     }
-  }
-
-  /// Navega a la página de configuración de piscina (nueva UI con tabs).
-  void _navigateToConfig(Piscina piscina) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => PiscinaConfigView(
-          piscina: piscina,
-          propiedades: _propiedades,
-          tareas: _tareas,
-          presets: _presets,
-          alertPresets: _alertPresets,
-          allPiscinas: _items,
-        ),
-      ),
-    ).then((_) => _loadData());
   }
 
   List<Piscina> get _filteredItems {
@@ -158,7 +141,7 @@ class _PiscinasSectionState extends State<PiscinasSection> {
                       controller: superficieController,
                       decoration: const InputDecoration(
                         labelText: 'Superficie',
-                        suffixText: 'm2',
+                        suffixText: 'm²',
                       ),
                       keyboardType: TextInputType.number,
                     ),
@@ -168,7 +151,7 @@ class _PiscinasSectionState extends State<PiscinasSection> {
               const SizedBox(height: 16),
               TextField(
                 controller: descripcionController,
-                decoration: const InputDecoration(labelText: 'Descripcion'),
+                decoration: const InputDecoration(labelText: 'Descripción'),
                 maxLines: 2,
               ),
               const SizedBox(height: 16),
@@ -220,448 +203,28 @@ class _PiscinasSectionState extends State<PiscinasSection> {
     );
   }
 
-  /// Di├ílogo para configurar propiedades y tareas de una piscina.
-  Future<void> _showConfigDialog(Piscina piscina) async {
-    // Cargar datos actuales
-    final currentProps = await _datasource.getPropiedadesPiscina(piscina.id);
-    final currentTareas = await _datasource.getTareasPiscina(piscina.id);
-    
-    // Cargar alert presets
-    List<Map<String, dynamic>> alertPresets = [];
-    try {
-      alertPresets = await _datasource.getAlertPresets();
-    } catch (_) {}
-    
-    // Cargar alert configs para las tareas actuales
-    final tareaPiscinaIds = currentTareas
-        .map((t) => t['id'] as int)
-        .toList();
-    List<Map<String, dynamic>> alertConfigs = [];
-    if (tareaPiscinaIds.isNotEmpty) {
-      try {
-        alertConfigs = await _datasource.getAlertConfigsForPiscina(tareaPiscinaIds);
-      } catch (_) {}
-    }
-    
-    var selectedPropIds = currentProps
-        .map((p) => p['propiedad_id'] as int)
-        .toSet();
-    var selectedTareaIds = currentTareas
-        .map((t) => t['tarea_id'] as int)
-        .toSet();
-    var obligatorioIds = currentTareas
-        .where((t) => t['obligatorio'] == true)
-        .map((t) => t['tarea_id'] as int)
-        .toSet();
-    
-    // Estado de frecuencia por tarea_id
-    final frecuenciaData = <int, Map<String, dynamic>>{};
-    for (final t in currentTareas) {
-      frecuenciaData[t['tarea_id'] as int] = {
-        'tipo_frecuencia': t['tipo_frecuencia'],
-        'dias_semana': t['dias_semana'],
-        'intervalo': t['intervalo'] ?? 1,
-        'dia_del_mes': t['dia_del_mes'],
-        'prioridad': t['prioridad'],
-        'tarea_piscina_id': t['id'],
-      };
-    }
-    
-    // Estado de alertas por tarea_piscina_id
-    final alertData = <int, Map<String, dynamic>>{};
-    for (final ac in alertConfigs) {
-      alertData[ac['tarea_piscina_id'] as int] = ac;
-    }
-    
-    // Track de tarea seleccionada para el panel derecho (null = ninguna)
-    int? selectedTareaForConfig;
-    // Propiedades colapsadas por defecto
-    var propsExpanded = false;
-
-    if (!mounted) return;
-
-    await showDialog(
-      context: context,
-      useSafeArea: false,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          final theme = Theme.of(context);
-          final screenSize = MediaQuery.of(context).size;
-          
-          return Dialog(
-            insetPadding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: screenSize.width - 48,
-                maxHeight: screenSize.height - 48,
-              ),
-              child: Column(
-                children: [
-                  // Header
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(24, 20, 16, 16),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-                        ),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.settings, color: GustaguaColors.primaryCyan),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'Configurar: ${piscina.nombre}',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close),
-                          onPressed: () => Navigator.of(context).pop(),
-                          tooltip: 'Cerrar',
-                        ),
-                      ],
-                    ),
-                  ),
-                  
-                  // Body: dos paneles
-                  Expanded(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // ÔöÇÔöÇ Panel izquierdo: propiedades + tareas ÔöÇÔöÇ
-                        Expanded(
-                          flex: selectedTareaForConfig != null ? 5 : 10,
-                          child: Column(
-                            children: [
-                              Expanded(
-                                child: ListView(
-                                  padding: const EdgeInsets.all(20),
-                                  children: [
-                                    // Propiedades (colapsable)
-                                    _PropertiesExpansion(
-                                      isExpanded: propsExpanded,
-                                      propiedades: _propiedades,
-                                      selectedPropIds: selectedPropIds,
-                                      onToggle: () => setDialogState(
-                                        () => propsExpanded = !propsExpanded,
-                                      ),
-                                      onPropChanged: (id, selected) {
-                                        setDialogState(() {
-                                          if (selected) {
-                                            selectedPropIds.add(id);
-                                          } else {
-                                            selectedPropIds.remove(id);
-                                          }
-                                        });
-                                      },
-                                    ),
-                                    
-                                    const SizedBox(height: 16),
-                                    const Divider(height: 1),
-                                    const SizedBox(height: 16),
-                                    
-                                    // Header tareas
-                                    Row(
-                                      children: [
-                                        Text('Tareas', style: theme.textTheme.titleMedium),
-                                        const Spacer(),
-                                        if (_presets.isNotEmpty)
-                                          PopupMenuButton<int>(
-                                            child: const Chip(
-                                              avatar: Icon(Icons.tune, size: 18),
-                                              label: Text('Aplicar Preset'),
-                                            ),
-                                            itemBuilder: (context) => _presets.map((preset) {
-                                              return PopupMenuItem(
-                                                value: preset['id'] as int,
-                                                child: Text(preset['nombre'] ?? 'Preset'),
-                                              );
-                                            }).toList(),
-                                            onSelected: (presetId) {
-                                              final preset = _presets.firstWhere((p) => p['id'] == presetId);
-                                              final presetItems = preset['task_preset_items'] as List? ?? [];
-                                              setDialogState(() {
-                                                selectedTareaIds = presetItems
-                                                    .map((i) => i['tarea_id'] as int)
-                                                    .toSet();
-                                                obligatorioIds = presetItems
-                                                    .where((i) => i['obligatorio'] == true)
-                                                    .map((i) => i['tarea_id'] as int)
-                                                    .toSet();
-                                                frecuenciaData.clear();
-                                                for (final item in presetItems) {
-                                                  frecuenciaData[item['tarea_id'] as int] = {
-                                                    'tipo_frecuencia': item['tipo_frecuencia'],
-                                                    'dias_semana': item['dias_semana'],
-                                                    'intervalo': item['intervalo'] ?? 1,
-                                                    'dia_del_mes': item['dia_del_mes'],
-                                                    'prioridad': item['prioridad'],
-                                                    'alert_preset_id': item['alert_preset_id'],
-                                                  };
-                                                }
-                                                selectedTareaForConfig = null;
-                                              });
-                                            },
-                                          ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '* = Obligatoria - Selecciona una tarea para configurar frecuencia',
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    
-                                    // Lista de tareas
-                                    ..._tareas.map((t) {
-                                      final id = t['id'] as int;
-                                      final selected = selectedTareaIds.contains(id);
-                                      final obligatorio = obligatorioIds.contains(id);
-                                      final isConfigSelected = selectedTareaForConfig == id;
-                                      final freq = frecuenciaData[id] ?? {};
-                                      final tipoFreq = freq['tipo_frecuencia'] as String?;
-                                      
-                                      return Container(
-                                        margin: const EdgeInsets.only(bottom: 2),
-                                        decoration: isConfigSelected ? BoxDecoration(
-                                          color: GustaguaColors.primaryCyan.withValues(alpha: 0.08),
-                                          borderRadius: BorderRadius.circular(8),
-                                          border: Border.all(
-                                            color: GustaguaColors.primaryCyan.withValues(alpha: 0.3),
-                                          ),
-                                        ) : null,
-                                        child: CheckboxListTile(
-                                          value: selected,
-                                          onChanged: (v) {
-                                            setDialogState(() {
-                                              if (v == true) {
-                                                selectedTareaIds.add(id);
-                                              } else {
-                                                selectedTareaIds.remove(id);
-                                                obligatorioIds.remove(id);
-                                                frecuenciaData.remove(id);
-                                                if (selectedTareaForConfig == id) {
-                                                  selectedTareaForConfig = null;
-                                                }
-                                              }
-                                            });
-                                          },
-                                          title: Row(
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  t['nombre'] ?? '',
-                                                  style: isConfigSelected
-                                                      ? const TextStyle(fontWeight: FontWeight.w600)
-                                                      : null,
-                                                ),
-                                              ),
-                                              if (selected && tipoFreq != null)
-                                                Chip(
-                                                  label: Text(
-                                                    TipoFrecuencia.fromString(tipoFreq).label,
-                                                    style: const TextStyle(fontSize: 10),
-                                                  ),
-                                                  visualDensity: VisualDensity.compact,
-                                                  padding: EdgeInsets.zero,
-                                                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                                ),
-                                            ],
-                                          ),
-                                          subtitle: t['descripcion'] != null 
-                                              ? Text(t['descripcion'], maxLines: 1, overflow: TextOverflow.ellipsis)
-                                              : null,
-                                          secondary: selected
-                                              ? Row(
-                                                  mainAxisSize: MainAxisSize.min,
-                                                  children: [
-                                                    IconButton(
-                                                      icon: Icon(
-                                                        obligatorio ? Icons.star : Icons.star_border,
-                                                        color: obligatorio ? Colors.amber : Colors.grey,
-                                                        size: 20,
-                                                      ),
-                                                      tooltip: obligatorio ? 'Obligatoria' : 'Marcar obligatoria',
-                                                      onPressed: () {
-                                                        setDialogState(() {
-                                                          if (obligatorio) {
-                                                            obligatorioIds.remove(id);
-                                                          } else {
-                                                            obligatorioIds.add(id);
-                                                          }
-                                                        });
-                                                      },
-                                                    ),
-                                                    IconButton(
-                                                      icon: Icon(
-                                                        isConfigSelected ? Icons.chevron_right : Icons.tune,
-                                                        size: 20,
-                                                        color: isConfigSelected
-                                                            ? GustaguaColors.primaryCyan
-                                                            : null,
-                                                      ),
-                                                      tooltip: 'Configurar frecuencia y alertas',
-                                                      onPressed: () {
-                                                        setDialogState(() {
-                                                          selectedTareaForConfig =
-                                                              isConfigSelected ? null : id;
-                                                        });
-                                                      },
-                                                    ),
-                                                  ],
-                                                )
-                                              : null,
-                                        ),
-                                      );
-                                    }),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        
-                        // ÔöÇÔöÇ Panel derecho: detalle de frecuencia/alertas ÔöÇÔöÇ
-                        if (selectedTareaForConfig != null) ...[
-                          VerticalDivider(width: 1, color: theme.colorScheme.outlineVariant),
-                          Expanded(
-                            flex: 5,
-                            child: _TaskConfigDetailPanel(
-                              tareaId: selectedTareaForConfig!,
-                              tareaName: _tareas.firstWhere(
-                                (t) => t['id'] == selectedTareaForConfig,
-                                orElse: () => {'nombre': 'Tarea'},
-                              )['nombre'] as String? ?? 'Tarea',
-                              frecuenciaData: frecuenciaData[selectedTareaForConfig!] ?? {},
-                              alertData: alertData[
-                                (frecuenciaData[selectedTareaForConfig!] ?? {})['tarea_piscina_id'] as int?
-                              ],
-                              alertPresets: alertPresets,
-                              onFrecuenciaChanged: (data) {
-                                setDialogState(() {
-                                  final currentFreq = frecuenciaData[selectedTareaForConfig!] ?? {};
-                                  frecuenciaData[selectedTareaForConfig!] = {
-                                    ...currentFreq,
-                                    ...data,
-                                  };
-                                });
-                              },
-                              onAlertChanged: (data) {
-                                setDialogState(() {
-                                  final freq = frecuenciaData[selectedTareaForConfig!] ?? {};
-                                  final tpId = freq['tarea_piscina_id'] as int?;
-                                  if (tpId != null) {
-                                    alertData[tpId] = {
-                                      ...?alertData[tpId],
-                                      ...data,
-                                    };
-                                  }
-                                });
-                              },
-                              onClose: () {
-                                setDialogState(() => selectedTareaForConfig = null);
-                              },
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  
-                  // Footer
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        top: BorderSide(
-                          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-                        ),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TextButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          child: const Text('Cancelar'),
-                        ),
-                        const SizedBox(width: 12),
-                        FilledButton(
-                          onPressed: () async {
-                            try {
-                              await _datasource.setPropiedadesPiscina(
-                                piscina.id,
-                                selectedPropIds.toList(),
-                              );
-                              for (final t in currentTareas) {
-                                await _datasource.removeTareaFromPiscina(
-                                  piscina.id,
-                                  t['tarea_id'] as int,
-                                );
-                              }
-                              for (final tareaId in selectedTareaIds) {
-                                final freq = frecuenciaData[tareaId] ?? {};
-                                final inserted = await _datasource.assignTareaToPiscina(
-                                  piscina.id,
-                                  tareaId,
-                                  obligatorio: obligatorioIds.contains(tareaId),
-                                  tipoFrecuencia: freq['tipo_frecuencia'] as String?,
-                                  diasSemana: (freq['dias_semana'] as List?)?.cast<int>(),
-                                  intervalo: freq['intervalo'] as int?,
-                                  diaDelMes: freq['dia_del_mes'] as int?,
-                                  prioridad: freq['prioridad'] as int?,
-                                );
-                                final tpId = inserted['id'] as int?;
-                                final alertPresetId = freq['alert_preset_id'] as int?;
-                                if (tpId != null && alertPresetId != null) {
-                                  try {
-                                    await _datasource.applyAlertPresetToTareaPiscina(
-                                      tpId,
-                                      alertPresetId,
-                                    );
-                                  } catch (_) {}
-                                }
-                              }
-                              if (mounted) {
-                                Navigator.of(context).pop();
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Configuracion guardada')),
-                                );
-                              }
-                            } catch (e) {
-                              if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Error: $e')),
-                                );
-                              }
-                            }
-                          },
-                          child: const Text('Guardar'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+  /// Navega a la página de configuración de piscina (nueva UI con tabs).
+  void _navigateToConfig(Piscina piscina) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PiscinaConfigView(
+          piscina: piscina,
+          propiedades: _propiedades,
+          tareas: _tareas,
+          presets: _presets,
+          alertPresets: _alertPresets,
+          allPiscinas: _items,
+        ),
       ),
-    );
+    ).then((_) => _loadData());
   }
 
   Future<void> _delete(Piscina item) async {
     final confirmed = await showDeleteConfirmDialog(
       context,
       itemName: item.nombre,
-      message: 'Se eliminaran los reportes y datos asociados.',
+      message: 'Se eliminarán los reportes y datos asociados.',
     );
     if (!confirmed) return;
 
@@ -711,7 +274,7 @@ class _PiscinasSectionState extends State<PiscinasSection> {
             ),
           'cliente' => Text(_getCuentaNombre(item.cuentaId)),
           'litros' => Text(item.litros != null ? '${item.litros} L' : '-'),
-          'superficie' => Text(item.superficieM2 != null ? '${item.superficieM2} m2' : '-'),
+          'superficie' => Text(item.superficieM2 != null ? '${item.superficieM2} m²' : '-'),
           'config' => IconButton(
               icon: const Icon(Icons.settings_outlined, size: 20),
               tooltip: 'Configurar propiedades y tareas',
@@ -744,7 +307,7 @@ class _PiscinasSectionState extends State<PiscinasSection> {
   }
 }
 
-/// Secci├│n de propiedades colapsable en el di├ílogo de configuraci├│n.
+/// Sección de propiedades colapsable en el diálogo de configuración.
 class _PropertiesExpansion extends StatelessWidget {
   const _PropertiesExpansion({
     required this.isExpanded,
@@ -826,7 +389,7 @@ class _PropertiesExpansion extends StatelessWidget {
   }
 }
 
-/// Panel derecho del di├ílogo de configuraci├│n.
+/// Panel derecho del diálogo de configuración.
 /// Muestra la frecuencia y alertas de la tarea seleccionada.
 class _TaskConfigDetailPanel extends StatelessWidget {
   const _TaskConfigDetailPanel({
@@ -903,7 +466,7 @@ class _TaskConfigDetailPanel extends StatelessWidget {
   }
 }
 
-/// Panel expandido dentro del di├ílogo de configuraci├│n de piscina.
+/// Panel expandido dentro del diálogo de configuración de piscina.
 /// Muestra frecuencia y alertas para una tarea asignada.
 class _TaskConfigPanel extends StatelessWidget {
   const _TaskConfigPanel({
@@ -926,7 +489,7 @@ class _TaskConfigPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final tipoStr = frecuenciaData['tipo_frecuencia'] as String?;
     var parsedTipo = tipoStr != null ? TipoFrecuencia.fromString(tipoStr) : TipoFrecuencia.diaria;
-    // Migrar bisemanal deprecado ÔåÆ cada_x_semanas con intervalo 2
+    // Migrar bisemanal deprecado → cada_x_semanas con intervalo 2
     var currentIntervalo = frecuenciaData['intervalo'] as int? ?? 1;
     if (parsedTipo == TipoFrecuencia.bisemanal) {
       parsedTipo = TipoFrecuencia.cadaXSemanas;
@@ -936,7 +499,7 @@ class _TaskConfigPanel extends StatelessWidget {
     final currentDiasSemana = (frecuenciaData['dias_semana'] as List?)?.cast<int>() ?? [];
     final currentDiaDelMes = frecuenciaData['dia_del_mes'] as int?;
     final rawPrioridad = frecuenciaData['prioridad'] as int?;
-    // Prioridad v├ílida: 1-5, cualquier otro valor (0, null) = sin prioridad
+    // Prioridad válida: 1-5, cualquier otro valor (0, null) = sin prioridad
     final currentPrioridad = (rawPrioridad != null && rawPrioridad >= 1 && rawPrioridad <= 5)
         ? rawPrioridad
         : null;
@@ -1037,7 +600,7 @@ class _TaskConfigPanel extends StatelessWidget {
             )
           else if (frecuenciaData['alert_preset_id'] == null)
             Text(
-              'Guarda la configuracion primero para editar alertas manuales.',
+              'Guarda la configuración primero para editar alertas manuales.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 fontStyle: FontStyle.italic,
                 color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),

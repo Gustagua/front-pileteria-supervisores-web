@@ -91,8 +91,8 @@ class _PresetWizardViewState extends State<PresetWizardView> {
   // Estado compartido entre pasos
   String _nombre = '';
   String _descripcion = '';
-  final Map<int, bool> _selectedTareas = {}; // tareaId -> obligatorio
-  final Map<int, Map<String, dynamic>> _tareaFreqData = {}; // tareaId -> frecuencia
+  Map<int, bool> _selectedTareas = {}; // tareaId -> obligatorio
+  Map<int, Map<String, dynamic>> _tareaFreqData = {}; // tareaId -> frecuencia
 
   @override
   void initState() {

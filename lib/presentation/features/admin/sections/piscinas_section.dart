@@ -29,6 +29,8 @@ class _PiscinasSectionState extends State<PiscinasSection> {
   List<Map<String, dynamic>> _alertPresets = [];
   bool _isLoading = true;
   String _searchQuery = '';
+  String _sortColumnId = 'nombre';
+  bool _sortAscending = true;
 
   @override
   void initState() {
@@ -69,11 +71,54 @@ class _PiscinasSectionState extends State<PiscinasSection> {
   }
 
   List<Piscina> get _filteredItems {
-    if (_searchQuery.isEmpty) return _items;
-    final query = _searchQuery.toLowerCase();
-    return _items.where((item) {
-      return item.nombre.toLowerCase().contains(query);
-    }).toList();
+    final baseItems = _searchQuery.isEmpty
+        ? _items
+        : _items.where((item) {
+            final query = _searchQuery.toLowerCase();
+            return item.nombre.toLowerCase().contains(query);
+          }).toList();
+
+    final sortedItems = [...baseItems];
+    sortedItems.sort((a, b) {
+      int result;
+      switch (_sortColumnId) {
+        case 'nombre':
+          result = a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+        case 'cliente':
+          result = _getCuentaNombre(a.cuentaId)
+              .toLowerCase()
+              .compareTo(_getCuentaNombre(b.cuentaId).toLowerCase());
+        case 'litros':
+          result = (a.litros ?? -1).compareTo(b.litros ?? -1);
+        case 'superficie':
+          result = (a.superficieM2 ?? -1).compareTo(b.superficieM2 ?? -1);
+        case 'activo':
+          // Activas primero cuando es ascendente.
+          result = (a.activo ? 0 : 1).compareTo(b.activo ? 0 : 1);
+        default:
+          result = 0;
+      }
+
+      if (result == 0) {
+        // Desempate estable por nombre para evitar saltos visuales.
+        result = a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+      }
+
+      return _sortAscending ? result : -result;
+    });
+
+    return sortedItems;
+  }
+
+  void _handleSort(String columnId) {
+    setState(() {
+      if (_sortColumnId == columnId) {
+        _sortAscending = !_sortAscending;
+      } else {
+        _sortColumnId = columnId;
+        _sortAscending = true;
+      }
+    });
   }
 
   Future<void> _showForm([Piscina? item]) async {
@@ -210,6 +255,7 @@ class _PiscinasSectionState extends State<PiscinasSection> {
       MaterialPageRoute(
         builder: (_) => PiscinaConfigView(
           piscina: piscina,
+          clienteNombre: _getCuentaNombre(piscina.cuentaId),
           propiedades: _propiedades,
           tareas: _tareas,
           presets: _presets,
@@ -257,13 +303,16 @@ class _PiscinasSectionState extends State<PiscinasSection> {
       isLoading: _isLoading,
       onSearch: (query) => setState(() => _searchQuery = query),
       columns: const [
-        AdminColumn(id: 'nombre', label: 'Nombre', flex: 2),
-        AdminColumn(id: 'cliente', label: 'Cliente', flex: 2),
-        AdminColumn(id: 'litros', label: 'Litros', flex: 1),
-        AdminColumn(id: 'superficie', label: 'Superficie', flex: 1),
+        AdminColumn(id: 'nombre', label: 'Nombre', flex: 2, sortable: true),
+        AdminColumn(id: 'cliente', label: 'Cliente', flex: 2, sortable: true),
+        AdminColumn(id: 'litros', label: 'Litros', flex: 1, sortable: true),
+        AdminColumn(id: 'superficie', label: 'Superficie', flex: 1, sortable: true),
         AdminColumn(id: 'config', label: 'Config', flex: 1),
-        AdminColumn(id: 'activo', label: 'Estado', flex: 1),
+        AdminColumn(id: 'activo', label: 'Estado', flex: 1, sortable: true),
       ],
+      sortColumnId: _sortColumnId,
+      sortAscending: _sortAscending,
+      onSort: _handleSort,
       cellBuilder: (item, col) {
         return switch (col.id) {
           'nombre' => Text(

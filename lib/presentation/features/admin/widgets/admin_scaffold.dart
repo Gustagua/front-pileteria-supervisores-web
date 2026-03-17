@@ -18,6 +18,9 @@ class AdminSectionScaffold<T> extends StatelessWidget {
     this.searchHint = 'Buscar...',
     this.onSearch,
     this.actions,
+    this.sortColumnId,
+    this.sortAscending = true,
+    this.onSort,
   });
 
   final String title;
@@ -32,6 +35,9 @@ class AdminSectionScaffold<T> extends StatelessWidget {
   final String searchHint;
   final void Function(String)? onSearch;
   final List<Widget>? actions;
+  final String? sortColumnId;
+  final bool sortAscending;
+  final void Function(String columnId)? onSort;
 
   @override
   Widget build(BuildContext context) {
@@ -137,13 +143,45 @@ class AdminSectionScaffold<T> extends StatelessWidget {
                 for (final col in columns)
                   Expanded(
                     flex: col.flex,
-                    child: Text(
-                      col.label,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
-                      ),
-                    ),
+                    child: col.sortable && onSort != null
+                        ? InkWell(
+                            borderRadius: BorderRadius.circular(6),
+                            onTap: () => onSort!(col.id),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      col.label,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.labelLarge?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Icon(
+                                    sortColumnId == col.id
+                                        ? (sortAscending
+                                            ? Icons.arrow_drop_up
+                                            : Icons.arrow_drop_down)
+                                        : Icons.unfold_more,
+                                    size: 18,
+                                    color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : Text(
+                            col.label,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+                            ),
+                          ),
                   ),
                 const SizedBox(width: 100), // Espacio para acciones
               ],
@@ -212,11 +250,13 @@ class AdminColumn {
     required this.id,
     required this.label,
     this.flex = 1,
+    this.sortable = false,
   });
 
   final String id;
   final String label;
   final int flex;
+  final bool sortable;
 }
 
 /// Diálogo genérico para formularios de admin.

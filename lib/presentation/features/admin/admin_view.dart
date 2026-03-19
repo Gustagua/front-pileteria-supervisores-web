@@ -3,6 +3,7 @@ import 'package:gustagua_ui/gustagua_ui.dart';
 
 import 'sections/clientes_section.dart';
 import 'sections/mediciones_section.dart';
+import 'sections/notificaciones_section.dart';
 import 'sections/piscinas_section.dart';
 import 'sections/productos_section.dart';
 import 'sections/propiedades_section.dart';
@@ -61,6 +62,11 @@ class _AdminViewState extends State<AdminView> {
       icon: Icons.tune_outlined,
       label: 'Presets',
       widget: PresetsSection(),
+    ),
+    _AdminSection(
+      icon: Icons.notifications_outlined,
+      label: 'Notificaciones',
+      widget: NotificacionesSection(),
     ),
   ];
 

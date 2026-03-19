@@ -282,6 +282,8 @@ class _PiscinasSectionState extends State<PiscinasSection> {
       items: _filteredItems,
       isLoading: _isLoading,
       onSearch: (query) => setState(() => _searchQuery = query),
+      isActiveFilter: (item) => item.activo,
+      inactiveLabel: 'Piscinas inactivas',
       columns: const [
         AdminColumn(id: 'nombre', label: 'Nombre', flex: 2, sortable: true),
         AdminColumn(id: 'cliente', label: 'Cliente', flex: 2, sortable: true),

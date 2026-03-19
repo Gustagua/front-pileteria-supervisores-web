@@ -637,6 +637,8 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
       items: _filteredItems,
       isLoading: _isLoading,
       onSearch: (query) => setState(() => _searchQuery = query),
+      isActiveFilter: (item) => item.activo,
+      inactiveLabel: 'Trabajadores inactivos',
       columns: const [
         AdminColumn(id: 'nombre', label: 'Nombre', flex: 2),
         AdminColumn(id: 'telefono', label: 'Teléfono', flex: 1),

@@ -6,6 +6,10 @@ import '../../../../data/datasources/admin_datasource.dart';
 import '../widgets/admin_scaffold.dart';
 
 /// Sección de gestión de productos (items de stock).
+///
+/// NOTA: Catálogo simplificado temporalmente a 7 productos únicos (1 por tipo).
+/// Esto es temporal hasta la implementación del módulo de stock completo.
+/// Ver docs/STOCK_SIMPLIFICADO.md para más detalles.
 class ProductosSection extends StatefulWidget {
   const ProductosSection({super.key});
 
@@ -257,12 +261,50 @@ class _ProductosSectionState extends State<ProductosSection> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return AdminSectionScaffold<Map<String, dynamic>>(
+    return Column(
+      children: [
+        // Banner informativo: catálogo simplificado
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          margin: const EdgeInsets.only(bottom: 8),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: theme.colorScheme.primary.withValues(alpha: 0.3),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.info_outline,
+                size: 20,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Catálogo simplificado: 7 productos únicos (1 por tipo). '
+                  'Temporal hasta implementación del módulo de stock.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        // Scaffold principal
+        Expanded(
+          child: AdminSectionScaffold<Map<String, dynamic>>(
       title: 'Productos',
       icon: Icons.inventory_2_outlined,
       items: _filteredItems,
       isLoading: _isLoading,
       onSearch: (query) => setState(() => _searchQuery = query),
+      isActiveFilter: (item) => item['activo'] == true,
+      inactiveLabel: 'Productos inactivos',
       columns: const [
         AdminColumn(id: 'nombre', label: 'Nombre', flex: 2),
         AdminColumn(id: 'marca', label: 'Marca', flex: 1),
@@ -323,6 +365,9 @@ class _ProductosSectionState extends State<ProductosSection> {
       },
       onAdd: () => _showForm(),
       onEdit: (item) => _showForm(item),
+          ),
+        ),
+      ],
     );
   }
 }

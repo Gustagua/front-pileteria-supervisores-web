@@ -175,6 +175,8 @@ class _ClientesSectionState extends State<ClientesSection> {
       items: _filteredItems,
       isLoading: _isLoading,
       onSearch: (query) => setState(() => _searchQuery = query),
+      isActiveFilter: (item) => item.activo,
+      inactiveLabel: 'Clientes inactivos',
       columns: const [
         AdminColumn(id: 'nombre', label: 'Nombre', flex: 3),
         AdminColumn(id: 'tipo', label: 'Tipo', flex: 1),

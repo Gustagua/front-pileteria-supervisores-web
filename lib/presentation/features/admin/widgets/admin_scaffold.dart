@@ -20,6 +20,8 @@ class AdminSectionScaffold<T> extends StatelessWidget {
     this.sortColumnId,
     this.sortAscending = true,
     this.onSort,
+    this.isActiveFilter,
+    this.inactiveLabel = 'Inactivos',
   });
 
   final String title;
@@ -36,6 +38,11 @@ class AdminSectionScaffold<T> extends StatelessWidget {
   final String? sortColumnId;
   final bool sortAscending;
   final void Function(String columnId)? onSort;
+  /// Callback para determinar si un item está activo.
+  /// Si se proporciona, los items inactivos se mostrarán en un dropdown al final.
+  final bool Function(T item)? isActiveFilter;
+  /// Label para el dropdown de inactivos.
+  final String inactiveLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -126,6 +133,18 @@ class AdminSectionScaffold<T> extends StatelessWidget {
   }
 
   Widget _buildTable(ThemeData theme) {
+    // Separar items activos e inactivos si se proporciona el filtro
+    final List<T> activeItems;
+    final List<T> inactiveItems;
+
+    if (isActiveFilter != null) {
+      activeItems = items.where((item) => isActiveFilter!(item)).toList();
+      inactiveItems = items.where((item) => !isActiveFilter!(item)).toList();
+    } else {
+      activeItems = items;
+      inactiveItems = [];
+    }
+
     return AdaptiveCard(
       child: Column(
         children: [
@@ -187,15 +206,33 @@ class AdminSectionScaffold<T> extends StatelessWidget {
           ),
           // Filas
           Expanded(
-            child: ListView.separated(
-              itemCount: items.length,
-              separatorBuilder: (_, __) => Divider(
-                height: 1,
-                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
-              ),
+            child: ListView.builder(
+              itemCount: activeItems.length + (inactiveItems.isNotEmpty ? 1 : 0),
               itemBuilder: (context, index) {
-                final item = items[index];
-                return _buildRow(theme, item);
+                // Items activos
+                if (index < activeItems.length) {
+                  final item = activeItems[index];
+                  return Column(
+                    children: [
+                      _buildRow(theme, item),
+                      if (index < activeItems.length - 1 || inactiveItems.isNotEmpty)
+                        Divider(
+                          height: 1,
+                          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
+                        ),
+                    ],
+                  );
+                }
+
+                // Dropdown de inactivos
+                return _InactiveItemsDropdown<T>(
+                  theme: theme,
+                  inactiveLabel: inactiveLabel,
+                  inactiveItems: inactiveItems,
+                  columns: columns,
+                  cellBuilder: cellBuilder,
+                  onEdit: onEdit,
+                );
               },
             ),
           ),
@@ -246,6 +283,110 @@ class AdminColumn {
   final String label;
   final int flex;
   final bool sortable;
+}
+
+/// Widget para mostrar items inactivos en un dropdown colapsable.
+class _InactiveItemsDropdown<T> extends StatefulWidget {
+  const _InactiveItemsDropdown({
+    required this.theme,
+    required this.inactiveLabel,
+    required this.inactiveItems,
+    required this.columns,
+    required this.cellBuilder,
+    required this.onEdit,
+  });
+
+  final ThemeData theme;
+  final String inactiveLabel;
+  final List<T> inactiveItems;
+  final List<AdminColumn> columns;
+  final Widget Function(T item, AdminColumn column) cellBuilder;
+  final void Function(T item) onEdit;
+
+  @override
+  State<_InactiveItemsDropdown<T>> createState() => _InactiveItemsDropdownState<T>();
+}
+
+class _InactiveItemsDropdownState<T> extends State<_InactiveItemsDropdown<T>> {
+  bool _isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        // Header del dropdown
+        InkWell(
+          onTap: () => setState(() => _isExpanded = !_isExpanded),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: widget.theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  _isExpanded ? Icons.expand_less : Icons.expand_more,
+                  size: 20,
+                  color: widget.theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${widget.inactiveLabel} (${widget.inactiveItems.length})',
+                  style: widget.theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: widget.theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        // Items inactivos (colapsables)
+        if (_isExpanded)
+          ...widget.inactiveItems.asMap().entries.map((entry) {
+            final index = entry.key;
+            final item = entry.value;
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Row(
+                    children: [
+                      for (final col in widget.columns)
+                        Expanded(
+                          flex: col.flex,
+                          child: Opacity(
+                            opacity: 0.6,
+                            child: widget.cellBuilder(item, col),
+                          ),
+                        ),
+                      SizedBox(
+                        width: 52,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.edit_outlined, size: 20),
+                              onPressed: () => widget.onEdit(item),
+                              tooltip: 'Editar',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (index < widget.inactiveItems.length - 1)
+                  Divider(
+                    height: 1,
+                    color: widget.theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
+                  ),
+              ],
+            );
+          }),
+      ],
+    );
+  }
 }
 
 /// Diálogo genérico para formularios de admin.

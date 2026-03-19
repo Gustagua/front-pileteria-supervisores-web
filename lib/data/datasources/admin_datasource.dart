@@ -151,13 +151,22 @@ class AdminDatasource {
   }
 
   Future<WorkerProfile> updateWorker(String id, Map<String, dynamic> data) async {
-    final response = await _client
+    // Separamos update y select debido a un bug en supabase-dart donde
+    // .select() después de .update() no respeta el schema en algunas operaciones.
+    await _client
         .schema('worker')
         .from('profiles')
         .update(data)
-        .eq('id', id)
+        .eq('id', id);
+
+    // Obtener el resultado actualizado
+    final response = await _client
+        .schema('worker')
+        .from('profiles')
         .select()
+        .eq('id', id)
         .single();
+
     return WorkerProfile.fromJson(response);
   }
 

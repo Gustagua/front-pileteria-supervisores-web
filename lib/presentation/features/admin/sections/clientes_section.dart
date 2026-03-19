@@ -16,10 +16,12 @@ class ClientesSection extends StatefulWidget {
 
 class _ClientesSectionState extends State<ClientesSection> {
   final AdminDatasource _datasource = AdminDatasource();
-  
+
   List<Cuenta> _items = [];
   bool _isLoading = true;
   String _searchQuery = '';
+  String _sortColumnId = 'nombre';
+  bool _sortAscending = true;
 
   @override
   void initState() {
@@ -48,11 +50,44 @@ class _ClientesSectionState extends State<ClientesSection> {
   }
 
   List<Cuenta> get _filteredItems {
-    if (_searchQuery.isEmpty) return _items;
-    final query = _searchQuery.toLowerCase();
-    return _items.where((item) {
-      return item.nombre.toLowerCase().contains(query);
-    }).toList();
+    final baseItems = _searchQuery.isEmpty
+        ? _items
+        : _items.where((item) {
+            final query = _searchQuery.toLowerCase();
+            return item.nombre.toLowerCase().contains(query);
+          }).toList();
+
+    final sortedItems = [...baseItems];
+    sortedItems.sort((a, b) {
+      int result;
+      switch (_sortColumnId) {
+        case 'nombre':
+          result = a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+        case 'tipo':
+          result = a.tipo.name.compareTo(b.tipo.name);
+        case 'activo':
+          result = (a.activo ? 0 : 1).compareTo(b.activo ? 0 : 1);
+        default:
+          result = 0;
+      }
+      if (result == 0) {
+        result = a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+      }
+      return _sortAscending ? result : -result;
+    });
+
+    return sortedItems;
+  }
+
+  void _handleSort(String columnId) {
+    setState(() {
+      if (_sortColumnId == columnId) {
+        _sortAscending = !_sortAscending;
+      } else {
+        _sortColumnId = columnId;
+        _sortAscending = true;
+      }
+    });
   }
 
   Future<void> _showForm([Cuenta? item]) async {
@@ -178,11 +213,14 @@ class _ClientesSectionState extends State<ClientesSection> {
       isActiveFilter: (item) => item.activo,
       inactiveLabel: 'Clientes inactivos',
       columns: const [
-        AdminColumn(id: 'nombre', label: 'Nombre', flex: 3),
-        AdminColumn(id: 'tipo', label: 'Tipo', flex: 1),
+        AdminColumn(id: 'nombre', label: 'Nombre', flex: 3, sortable: true),
+        AdminColumn(id: 'tipo', label: 'Tipo', flex: 1, sortable: true),
         AdminColumn(id: 'servicios', label: 'Servicios', flex: 2),
-        AdminColumn(id: 'activo', label: 'Estado', flex: 1),
+        AdminColumn(id: 'activo', label: 'Estado', flex: 1, sortable: true),
       ],
+      sortColumnId: _sortColumnId,
+      sortAscending: _sortAscending,
+      onSort: _handleSort,
       cellBuilder: (item, col) {
         return switch (col.id) {
           'nombre' => Text(

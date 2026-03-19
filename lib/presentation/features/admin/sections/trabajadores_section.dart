@@ -16,12 +16,14 @@ class TrabajadoresSection extends StatefulWidget {
 
 class _TrabajadoresSectionState extends State<TrabajadoresSection> {
   final AdminDatasource _datasource = AdminDatasource();
-  
+
   List<WorkerProfile> _items = [];
   List<Cuenta> _cuentas = [];
   List<Map<String, dynamic>> _roles = [];
   bool _isLoading = true;
   String _searchQuery = '';
+  String _sortColumnId = 'nombre';
+  bool _sortAscending = true;
 
   @override
   void initState() {
@@ -56,13 +58,46 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
   }
 
   List<WorkerProfile> get _filteredItems {
-    if (_searchQuery.isEmpty) return _items;
-    final query = _searchQuery.toLowerCase();
-    return _items.where((item) {
-      final nombre = item.nombre.toLowerCase();
-      final apellido = item.apellido?.toLowerCase() ?? '';
-      return nombre.contains(query) || apellido.contains(query);
-    }).toList();
+    final baseItems = _searchQuery.isEmpty
+        ? _items
+        : _items.where((item) {
+            final query = _searchQuery.toLowerCase();
+            final nombre = item.nombre.toLowerCase();
+            final apellido = item.apellido?.toLowerCase() ?? '';
+            return nombre.contains(query) || apellido.contains(query);
+          }).toList();
+
+    final sortedItems = [...baseItems];
+    sortedItems.sort((a, b) {
+      int result;
+      switch (_sortColumnId) {
+        case 'nombre':
+          final nombreA = '${a.nombre} ${a.apellido ?? ''}'.trim().toLowerCase();
+          final nombreB = '${b.nombre} ${b.apellido ?? ''}'.trim().toLowerCase();
+          result = nombreA.compareTo(nombreB);
+        case 'activo':
+          result = (a.activo ? 0 : 1).compareTo(b.activo ? 0 : 1);
+        default:
+          result = 0;
+      }
+      if (result == 0) {
+        result = a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+      }
+      return _sortAscending ? result : -result;
+    });
+
+    return sortedItems;
+  }
+
+  void _handleSort(String columnId) {
+    setState(() {
+      if (_sortColumnId == columnId) {
+        _sortAscending = !_sortAscending;
+      } else {
+        _sortColumnId = columnId;
+        _sortAscending = true;
+      }
+    });
   }
 
   Future<void> _showForm(WorkerProfile item) async {
@@ -640,12 +675,15 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
       isActiveFilter: (item) => item.activo,
       inactiveLabel: 'Trabajadores inactivos',
       columns: const [
-        AdminColumn(id: 'nombre', label: 'Nombre', flex: 2),
+        AdminColumn(id: 'nombre', label: 'Nombre', flex: 2, sortable: true),
         AdminColumn(id: 'telefono', label: 'Teléfono', flex: 1),
         AdminColumn(id: 'roles', label: 'Roles', flex: 1),
         AdminColumn(id: 'cuentas', label: 'Clientes', flex: 1),
-        AdminColumn(id: 'activo', label: 'Estado', flex: 1),
+        AdminColumn(id: 'activo', label: 'Estado', flex: 1, sortable: true),
       ],
+      sortColumnId: _sortColumnId,
+      sortAscending: _sortAscending,
+      onSort: _handleSort,
       cellBuilder: (item, col) {
         return switch (col.id) {
           'nombre' => Column(

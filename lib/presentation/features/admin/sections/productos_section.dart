@@ -19,13 +19,15 @@ class ProductosSection extends StatefulWidget {
 
 class _ProductosSectionState extends State<ProductosSection> {
   final AdminDatasource _datasource = AdminDatasource();
-  
+
   List<Map<String, dynamic>> _items = [];
   List<Map<String, dynamic>> _marcas = [];
   List<Map<String, dynamic>> _unidades = [];
   List<Map<String, dynamic>> _categorias = [];
   bool _isLoading = true;
   String _searchQuery = '';
+  String _sortColumnId = 'nombre';
+  bool _sortAscending = true;
 
   @override
   void initState() {
@@ -62,20 +64,62 @@ class _ProductosSectionState extends State<ProductosSection> {
   }
 
   List<Map<String, dynamic>> get _filteredItems {
-    if (_searchQuery.isEmpty) return _items;
-    final query = _searchQuery.toLowerCase();
-    return _items.where((item) {
-      final nombre = (item['nombre'] as String? ?? '').toLowerCase();
-      // Buscar nombre de marca por ID
-      final marcaId = item['marca_id'];
-      final marca = marcaId != null 
-          ? _marcas.firstWhere(
-              (m) => m['id'] == marcaId,
-              orElse: () => {'nombre': ''},
-            )['nombre']?.toString().toLowerCase() ?? ''
-          : '';
-      return nombre.contains(query) || marca.contains(query);
-    }).toList();
+    final baseItems = _searchQuery.isEmpty
+        ? _items
+        : _items.where((item) {
+            final query = _searchQuery.toLowerCase();
+            final nombre = (item['nombre'] as String? ?? '').toLowerCase();
+            final marcaId = item['marca_id'];
+            final marca = marcaId != null
+                ? _marcas.firstWhere(
+                    (m) => m['id'] == marcaId,
+                    orElse: () => {'nombre': ''},
+                  )['nombre']?.toString().toLowerCase() ?? ''
+                : '';
+            return nombre.contains(query) || marca.contains(query);
+          }).toList();
+
+    final sortedItems = [...baseItems];
+    sortedItems.sort((a, b) {
+      int result;
+      switch (_sortColumnId) {
+        case 'nombre':
+          final nombreA = (a['nombre'] as String? ?? '').toLowerCase();
+          final nombreB = (b['nombre'] as String? ?? '').toLowerCase();
+          result = nombreA.compareTo(nombreB);
+        case 'marca':
+          final marcaA = (_getMarcaNombre(a['marca_id'] as int?) ?? '').toLowerCase();
+          final marcaB = (_getMarcaNombre(b['marca_id'] as int?) ?? '').toLowerCase();
+          result = marcaA.compareTo(marcaB);
+        case 'tipo':
+          final tipoA = (a['tipo'] as String? ?? '').toLowerCase();
+          final tipoB = (b['tipo'] as String? ?? '').toLowerCase();
+          result = tipoA.compareTo(tipoB);
+        case 'estado':
+          result = (a['activo'] == true ? 0 : 1).compareTo(b['activo'] == true ? 0 : 1);
+        default:
+          result = 0;
+      }
+      if (result == 0) {
+        final nombreA = (a['nombre'] as String? ?? '').toLowerCase();
+        final nombreB = (b['nombre'] as String? ?? '').toLowerCase();
+        result = nombreA.compareTo(nombreB);
+      }
+      return _sortAscending ? result : -result;
+    });
+
+    return sortedItems;
+  }
+
+  void _handleSort(String columnId) {
+    setState(() {
+      if (_sortColumnId == columnId) {
+        _sortAscending = !_sortAscending;
+      } else {
+        _sortColumnId = columnId;
+        _sortAscending = true;
+      }
+    });
   }
 
   String? _getMarcaNombre(int? marcaId) {
@@ -306,12 +350,15 @@ class _ProductosSectionState extends State<ProductosSection> {
       isActiveFilter: (item) => item['activo'] == true,
       inactiveLabel: 'Productos inactivos',
       columns: const [
-        AdminColumn(id: 'nombre', label: 'Nombre', flex: 2),
-        AdminColumn(id: 'marca', label: 'Marca', flex: 1),
-        AdminColumn(id: 'tipo', label: 'Tipo', flex: 1),
+        AdminColumn(id: 'nombre', label: 'Nombre', flex: 2, sortable: true),
+        AdminColumn(id: 'marca', label: 'Marca', flex: 1, sortable: true),
+        AdminColumn(id: 'tipo', label: 'Tipo', flex: 1, sortable: true),
         AdminColumn(id: 'unidad', label: 'Unidad', flex: 1),
-        AdminColumn(id: 'estado', label: 'Estado', flex: 1),
+        AdminColumn(id: 'estado', label: 'Estado', flex: 1, sortable: true),
       ],
+      sortColumnId: _sortColumnId,
+      sortAscending: _sortAscending,
+      onSort: _handleSort,
       cellBuilder: (item, col) {
         return switch (col.id) {
           'nombre' => Column(

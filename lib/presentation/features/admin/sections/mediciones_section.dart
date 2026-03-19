@@ -19,10 +19,12 @@ class MedicionesSection extends StatefulWidget {
 
 class _MedicionesSectionState extends State<MedicionesSection> {
   final AdminDatasource _datasource = AdminDatasource();
-  
+
   List<Map<String, dynamic>> _items = [];
   bool _isLoading = true;
   String _searchQuery = '';
+  String _sortColumnId = 'nombre';
+  bool _sortAscending = true;
 
   @override
   void initState() {
@@ -51,13 +53,49 @@ class _MedicionesSectionState extends State<MedicionesSection> {
   }
 
   List<Map<String, dynamic>> get _filteredItems {
-    if (_searchQuery.isEmpty) return _items;
-    final query = _searchQuery.toLowerCase();
-    return _items.where((item) {
-      final nombre = (item['nombre'] as String? ?? '').toLowerCase();
-      final codigo = (item['codigo'] as String? ?? '').toLowerCase();
-      return nombre.contains(query) || codigo.contains(query);
-    }).toList();
+    final baseItems = _searchQuery.isEmpty
+        ? _items
+        : _items.where((item) {
+            final query = _searchQuery.toLowerCase();
+            final nombre = (item['nombre'] as String? ?? '').toLowerCase();
+            return nombre.contains(query);
+          }).toList();
+
+    final sortedItems = [...baseItems];
+    sortedItems.sort((a, b) {
+      int result;
+      switch (_sortColumnId) {
+        case 'nombre':
+          final nombreA = (a['nombre'] as String? ?? '').toLowerCase();
+          final nombreB = (b['nombre'] as String? ?? '').toLowerCase();
+          result = nombreA.compareTo(nombreB);
+        case 'tipo':
+          final tipoA = (a['tipo_dato'] as String? ?? '').toLowerCase();
+          final tipoB = (b['tipo_dato'] as String? ?? '').toLowerCase();
+          result = tipoA.compareTo(tipoB);
+        default:
+          result = 0;
+      }
+      if (result == 0) {
+        final nombreA = (a['nombre'] as String? ?? '').toLowerCase();
+        final nombreB = (b['nombre'] as String? ?? '').toLowerCase();
+        result = nombreA.compareTo(nombreB);
+      }
+      return _sortAscending ? result : -result;
+    });
+
+    return sortedItems;
+  }
+
+  void _handleSort(String columnId) {
+    setState(() {
+      if (_sortColumnId == columnId) {
+        _sortAscending = !_sortAscending;
+      } else {
+        _sortColumnId = columnId;
+        _sortAscending = true;
+      }
+    });
   }
 
   Future<void> _showForm([Map<String, dynamic>? item]) async {
@@ -734,22 +772,22 @@ class _MedicionesSectionState extends State<MedicionesSection> {
       isLoading: _isLoading,
       onSearch: (query) => setState(() => _searchQuery = query),
       columns: const [
-        AdminColumn(id: 'codigo', label: 'Código', flex: 1),
-        AdminColumn(id: 'nombre', label: 'Nombre', flex: 2),
-        AdminColumn(id: 'tipo', label: 'Tipo', flex: 1),
+        AdminColumn(id: 'nombre', label: 'Nombre', flex: 2, sortable: true),
+        AdminColumn(id: 'tipo', label: 'Tipo', flex: 1, sortable: true),
         AdminColumn(id: 'unidad', label: 'Unidad', flex: 1),
         AdminColumn(id: 'rangos', label: 'Rangos', flex: 2),
       ],
+      sortColumnId: _sortColumnId,
+      sortAscending: _sortAscending,
+      onSort: _handleSort,
       cellBuilder: (item, col) {
         return switch (col.id) {
-          'codigo' => Text(
-              item['codigo'] ?? '',
+          'nombre' => Text(
+              item['nombre'] ?? '',
               style: theme.textTheme.bodyMedium?.copyWith(
-                fontFamily: 'monospace',
                 fontWeight: FontWeight.w500,
               ),
             ),
-          'nombre' => Text(item['nombre'] ?? ''),
           'tipo' => Chip(
               label: Text(
                 item['tipo_dato'] ?? 'decimal',

@@ -19,12 +19,14 @@ class PresetsSection extends StatefulWidget {
 
 class _PresetsSectionState extends State<PresetsSection> {
   final AdminDatasource _datasource = AdminDatasource();
-  
+
   List<Map<String, dynamic>> _items = [];
   List<Map<String, dynamic>> _tareas = [];
   List<Map<String, dynamic>> _alertPresets = [];
   bool _isLoading = true;
   String _searchQuery = '';
+  String _sortColumnId = 'nombre';
+  bool _sortAscending = true;
 
   @override
   void initState() {
@@ -60,12 +62,49 @@ class _PresetsSectionState extends State<PresetsSection> {
   }
 
   List<Map<String, dynamic>> get _filteredItems {
-    if (_searchQuery.isEmpty) return _items;
-    final query = _searchQuery.toLowerCase();
-    return _items.where((item) {
-      final nombre = (item['nombre'] as String? ?? '').toLowerCase();
-      return nombre.contains(query);
-    }).toList();
+    final baseItems = _searchQuery.isEmpty
+        ? _items
+        : _items.where((item) {
+            final query = _searchQuery.toLowerCase();
+            final nombre = (item['nombre'] as String? ?? '').toLowerCase();
+            return nombre.contains(query);
+          }).toList();
+
+    final sortedItems = [...baseItems];
+    sortedItems.sort((a, b) {
+      int result;
+      switch (_sortColumnId) {
+        case 'nombre':
+          final nombreA = (a['nombre'] as String? ?? '').toLowerCase();
+          final nombreB = (b['nombre'] as String? ?? '').toLowerCase();
+          result = nombreA.compareTo(nombreB);
+        case 'tareas':
+          final tareasA = (a['task_preset_items'] as List? ?? []).length;
+          final tareasB = (b['task_preset_items'] as List? ?? []).length;
+          result = tareasA.compareTo(tareasB);
+        default:
+          result = 0;
+      }
+      if (result == 0) {
+        final nombreA = (a['nombre'] as String? ?? '').toLowerCase();
+        final nombreB = (b['nombre'] as String? ?? '').toLowerCase();
+        result = nombreA.compareTo(nombreB);
+      }
+      return _sortAscending ? result : -result;
+    });
+
+    return sortedItems;
+  }
+
+  void _handleSort(String columnId) {
+    setState(() {
+      if (_sortColumnId == columnId) {
+        _sortAscending = !_sortAscending;
+      } else {
+        _sortColumnId = columnId;
+        _sortAscending = true;
+      }
+    });
   }
 
   /// Lanza el wizard de 3 pasos para crear/editar presets.
@@ -133,10 +172,13 @@ class _PresetsSectionState extends State<PresetsSection> {
       isLoading: _isLoading,
       onSearch: (query) => setState(() => _searchQuery = query),
       columns: const [
-        AdminColumn(id: 'nombre', label: 'Nombre', flex: 2),
+        AdminColumn(id: 'nombre', label: 'Nombre', flex: 2, sortable: true),
         AdminColumn(id: 'descripcion', label: 'Descripción', flex: 3),
-        AdminColumn(id: 'tareas', label: 'Tareas', flex: 2),
+        AdminColumn(id: 'tareas', label: 'Tareas', flex: 2, sortable: true),
       ],
+      sortColumnId: _sortColumnId,
+      sortAscending: _sortAscending,
+      onSort: _handleSort,
       cellBuilder: (item, col) {
         final presetItems = (item['task_preset_items'] as List? ?? []);
         final obligatorias = presetItems.where((i) => i['obligatorio'] == true).length;

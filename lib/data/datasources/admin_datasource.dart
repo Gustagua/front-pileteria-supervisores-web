@@ -151,13 +151,15 @@ class AdminDatasource {
   }
 
   Future<WorkerProfile> updateWorker(String id, Map<String, dynamic> data) async {
-    // Separamos update y select debido a un bug en supabase-dart donde
-    // .select() después de .update() no respeta el schema en algunas operaciones.
-    await _client
-        .schema('worker')
-        .from('profiles')
-        .update(data)
-        .eq('id', id);
+    // Usamos rpc para evitar el bug de supabase-dart donde .schema() no se
+    // aplica correctamente en operaciones de update.
+    await _client.rpc(
+      'update_worker_profile',
+      params: {
+        'worker_id': id,
+        'worker_data': data,
+      },
+    );
 
     // Obtener el resultado actualizado
     final response = await _client

@@ -1001,4 +1001,68 @@ class AdminDatasource {
       );
     }
   }
+
+  // ============================================================
+  // REPORTES EXCEL (Estadísticas por Cuenta)
+  // ============================================================
+
+  /// Obtiene estadísticas de piscinas con promedios de mediciones.
+  Future<List<Map<String, dynamic>>> getCuentaPiscinasStats({
+    required String cuentaId,
+    required DateTime fechaInicio,
+    required DateTime fechaFin,
+  }) async {
+    VpgLogger.query('rpc:get_cuenta_piscinas_stats', schema: 'pileteria');
+    final response = await _client.schema('pileteria').rpc(
+      'get_cuenta_piscinas_stats',
+      params: {
+        'p_cuenta_id': cuentaId,
+        'p_fecha_inicio': fechaInicio.toUtc().toIso8601String(),
+        'p_fecha_fin': fechaFin.toUtc().toIso8601String(),
+      },
+    );
+    VpgLogger.queryResult('piscinas_stats', (response as List).length);
+    return (response as List).cast<Map<String, dynamic>>();
+  }
+
+  /// Obtiene resumen de productos por categoría.
+  Future<List<Map<String, dynamic>>> getCuentaProductosResumen({
+    required String cuentaId,
+    required DateTime fechaInicio,
+    required DateTime fechaFin,
+  }) async {
+    VpgLogger.query('rpc:get_cuenta_productos_resumen', schema: 'pileteria');
+    final response = await _client.schema('pileteria').rpc(
+      'get_cuenta_productos_resumen',
+      params: {
+        'p_cuenta_id': cuentaId,
+        'p_fecha_inicio': fechaInicio.toUtc().toIso8601String(),
+        'p_fecha_fin': fechaFin.toUtc().toIso8601String(),
+      },
+    );
+    VpgLogger.queryResult('productos_resumen', (response as List).length);
+    return (response as List).cast<Map<String, dynamic>>();
+  }
+
+  /// Obtiene estadísticas de ingresos (entradas/salidas).
+  Future<Map<String, dynamic>?> getCuentaIngresosStats({
+    required String cuentaId,
+    required DateTime fechaInicio,
+    required DateTime fechaFin,
+  }) async {
+    VpgLogger.query('rpc:get_cuenta_ingresos_stats', schema: 'pileteria');
+    final response = await _client.schema('pileteria').rpc(
+      'get_cuenta_ingresos_stats',
+      params: {
+        'p_cuenta_id': cuentaId,
+        'p_fecha_inicio': fechaInicio.toUtc().toIso8601String(),
+        'p_fecha_fin': fechaFin.toUtc().toIso8601String(),
+      },
+    );
+    VpgLogger.queryResult('ingresos_stats', response == null ? 0 : 1);
+    if (response is List && response.isNotEmpty) {
+      return response.first as Map<String, dynamic>;
+    }
+    return null;
+  }
 }

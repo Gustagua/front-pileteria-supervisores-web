@@ -18,6 +18,7 @@ dependencies:
   provider: ^6.1.2
   intl: ^0.19.0
   fl_chart: ^0.71.0
+  syncfusion_flutter_xlsio: ^27.1.48
 
 dev_dependencies:
   flutter_test:

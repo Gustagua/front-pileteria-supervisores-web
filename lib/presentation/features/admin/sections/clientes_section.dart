@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
 import '../../../../data/datasources/admin_datasource.dart';
+import '../../../../data/models/cuenta_report_data.dart';
+import '../../../../services/excel_export_service.dart';
+import '../dialogs/export_report_dialog.dart';
 import '../widgets/admin_scaffold.dart';
 
 /// Sección de gestión de clientes (cuentas).
@@ -200,6 +203,110 @@ class _ClientesSectionState extends State<ClientesSection> {
     };
   }
 
+  Future<void> _showExportDialog(Cuenta cuenta) async {
+    final options = await ExportReportDialog.show(
+      context: context,
+      cuenta: cuenta,
+    );
+
+    if (options == null || !mounted) return;
+
+    // Mostrar loading
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const AlertDialog(
+        content: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(width: 24),
+            Text('Generando reporte...'),
+          ],
+        ),
+      ),
+    );
+
+    try {
+      // Obtener datos en paralelo
+      final futures = <Future>[];
+      List<Map<String, dynamic>>? piscinasData;
+      List<Map<String, dynamic>>? productosData;
+      Map<String, dynamic>? ingresosData;
+
+      if (options.incluirPiscinas) {
+        futures.add(
+          _datasource
+              .getCuentaPiscinasStats(
+                cuentaId: cuenta.id,
+                fechaInicio: options.fechaInicio,
+                fechaFin: options.fechaFin,
+              )
+              .then((data) => piscinasData = data),
+        );
+      }
+
+      if (options.incluirProductos) {
+        futures.add(
+          _datasource
+              .getCuentaProductosResumen(
+                cuentaId: cuenta.id,
+                fechaInicio: options.fechaInicio,
+                fechaFin: options.fechaFin,
+              )
+              .then((data) => productosData = data),
+        );
+      }
+
+      if (options.incluirIngresos) {
+        futures.add(
+          _datasource
+              .getCuentaIngresosStats(
+                cuentaId: cuenta.id,
+                fechaInicio: options.fechaInicio,
+                fechaFin: options.fechaFin,
+              )
+              .then((data) => ingresosData = data),
+        );
+      }
+
+      await Future.wait(futures);
+
+      // Mapear datos
+      final reportData = CuentaReportData(
+        cuentaNombre: cuenta.nombre,
+        fechaInicio: options.fechaInicio,
+        fechaFin: options.fechaFin,
+        piscinasStats:
+            piscinasData?.map((e) => PiscinaStats.fromJson(e)).toList(),
+        productosResumen:
+            productosData?.map((e) => ProductoResumen.fromJson(e)).toList(),
+        ingresosStats:
+            ingresosData != null ? IngresosStats.fromJson(ingresosData!) : null,
+      );
+
+      // Generar y descargar
+      await ExcelExportService.generateAndDownload(reportData);
+
+      if (mounted) {
+        Navigator.of(context).pop(); // Cerrar loading
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Reporte descargado exitosamente'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        Navigator.of(context).pop(); // Cerrar loading
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error generando reporte: $e')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -217,6 +324,7 @@ class _ClientesSectionState extends State<ClientesSection> {
         AdminColumn(id: 'tipo', label: 'Tipo', flex: 1, sortable: true),
         AdminColumn(id: 'servicios', label: 'Servicios', flex: 2),
         AdminColumn(id: 'activo', label: 'Estado', flex: 1, sortable: true),
+        AdminColumn(id: 'acciones', label: '', flex: 1),
       ],
       sortColumnId: _sortColumnId,
       sortAscending: _sortAscending,
@@ -252,8 +360,8 @@ class _ClientesSectionState extends State<ClientesSection> {
           'activo' => Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: item.activo 
-                    ? Colors.green.withValues(alpha: 0.15) 
+                color: item.activo
+                    ? Colors.green.withValues(alpha: 0.15)
                     : Colors.grey.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(4),
               ),
@@ -265,6 +373,11 @@ class _ClientesSectionState extends State<ClientesSection> {
                   fontWeight: FontWeight.w500,
                 ),
               ),
+            ),
+          'acciones' => IconButton(
+              icon: const Icon(Icons.download_outlined),
+              tooltip: 'Exportar reporte',
+              onPressed: () => _showExportDialog(item),
             ),
           _ => const SizedBox.shrink(),
         };

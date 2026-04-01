@@ -491,28 +491,25 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
   }
 
   Widget _buildMedicionesCard(ThemeData theme) {
-    // Extraer valores de mediciones
-    double? phValor;
-    double? cloroValor;
-    double? salValor;
-    int? produccionValor;
+    final medicionesFormateadas = <Map<String, dynamic>>[];
 
     for (final m in mediciones) {
       final tipoData = m['medicion_tipos'] as Map<String, dynamic>?;
-      final codigo = tipoData?['codigo'] as String?;
+      final nombre = (tipoData?['nombre'] as String?) ??
+          (tipoData?['codigo'] as String?) ??
+          'Medicion';
+      final unidad = tipoData?['unidad'] as String?;
       final valorDecimal = (m['valor_decimal'] as num?)?.toDouble();
       final valorEntero = m['valor_entero'] as int?;
 
-      switch (codigo) {
-        case 'ph':
-          phValor = valorDecimal;
-        case 'cloro_libre':
-          cloroValor = valorDecimal;
-        case 'sal_ppm':
-          salValor = valorDecimal;
-        case 'produccion_cloro':
-          produccionValor = valorEntero;
-      }
+      final valor = valorDecimal ?? valorEntero?.toDouble();
+      if (valor == null) continue;
+
+      medicionesFormateadas.add({
+        'label': nombre,
+        'value': _formatMedicionValor(valor, unidad),
+        'color': _getMedicionColor(tipoData?['codigo'] as String?, valor),
+      });
     }
 
     return AdaptiveCard(
@@ -533,56 +530,26 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
           ),
           const SizedBox(height: 12),
 
-          // Mediciones en fila compacta
-          Row(
-            children: [
-              if (phValor != null)
-                Expanded(
-                  child: _buildCompactMedicion(
-                    theme,
-                    'pH',
-                    phValor.toStringAsFixed(1),
-                    _getMedicionColor('ph', phValor),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: medicionesFormateadas
+                .map(
+                  (medicion) => SizedBox(
+                    width: 140,
+                    child: _buildCompactMedicion(
+                      theme,
+                      medicion['label'] as String,
+                      medicion['value'] as String,
+                      medicion['color'] as Color,
+                    ),
                   ),
-                ),
-              if (cloroValor != null) ...[
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildCompactMedicion(
-                    theme,
-                    'Cloro',
-                    '${cloroValor.toStringAsFixed(1)} ppm',
-                    _getMedicionColor('cloro_libre', cloroValor),
-                  ),
-                ),
-              ],
-              if (salValor != null) ...[
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildCompactMedicion(
-                    theme,
-                    'Sal',
-                    '${salValor.toInt()} ppm',
-                    theme.colorScheme.tertiary,
-                  ),
-                ),
-              ],
-              if (produccionValor != null) ...[
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildCompactMedicion(
-                    theme,
-                    'Prod.',
-                    '$produccionValor%',
-                    theme.colorScheme.secondary,
-                  ),
-                ),
-              ],
-            ],
+                )
+                .toList(),
           ),
 
           // Si no hay mediciones
-          if (phValor == null && cloroValor == null && salValor == null)
+          if (medicionesFormateadas.isEmpty)
             Center(
               child: Text(
                 'Sin mediciones registradas',
@@ -594,6 +561,14 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
         ],
       ),
     );
+  }
+
+  String _formatMedicionValor(double valor, String? unidad) {
+    final esEntero = valor.truncateToDouble() == valor;
+    final valorFormateado = esEntero ? valor.toStringAsFixed(0) : valor.toStringAsFixed(1);
+    if (unidad == null || unidad.isEmpty) return valorFormateado;
+    if (unidad == '%') return '$valorFormateado%';
+    return '$valorFormateado $unidad';
   }
 
   Widget _buildCompactMedicion(
@@ -692,6 +667,10 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
             final item = items[index];
             final nombre = item['nombre'] as String? ?? 'Producto';
             final cantidad = item['cantidad'];
+            final unidad = item['unidad'] as String? ?? '';
+            final cantidadFormateada = _formatCantidad(cantidad);
+            final valorConUnidad =
+              unidad.isEmpty ? cantidadFormateada : '$cantidadFormateada $unidad';
             
             return Container(
               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -720,7 +699,7 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
                     ),
                   ),
                   Text(
-                    cantidad?.toString() ?? '-',
+                    valorConUnidad,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: theme.colorScheme.primary,
@@ -823,6 +802,14 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
     );
   }
 
+  String _formatCantidad(dynamic cantidad) {
+    final valor = (cantidad as num?)?.toDouble();
+    if (valor == null) return '-';
+    return valor.truncateToDouble() == valor
+        ? valor.toStringAsFixed(0)
+        : valor.toStringAsFixed(1);
+  }
+
   Widget _buildInfoRow(
     ThemeData theme,
     IconData icon,
@@ -887,8 +874,9 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
   /// 
   /// Si la medición tiene rangos configurados en la DB, los usa.
   /// Si no, usa los rangos por defecto del core.
-  Color _getMedicionColor(String codigo, double? valor) {
+  Color _getMedicionColor(String? codigo, double? valor) {
     if (valor == null) return Colors.grey;
+    if (codigo == null || codigo.isEmpty) return Colors.grey;
     
     // Buscar la medición para obtener sus rangos
     final medicion = mediciones.firstWhere(

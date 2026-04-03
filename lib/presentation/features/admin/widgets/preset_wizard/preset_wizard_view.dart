@@ -24,7 +24,7 @@ class PresetTaskItem {
   const PresetTaskItem({
     required this.tareaId,
     required this.obligatorio,
-    required this.tipoFrecuencia,
+    this.tipoFrecuencia,
     this.diasSemana,
     this.intervalo,
     this.diaDelMes,
@@ -34,7 +34,7 @@ class PresetTaskItem {
 
   final int tareaId;
   final bool obligatorio;
-  final String tipoFrecuencia;
+  final String? tipoFrecuencia;
   final List<int>? diasSemana;
   final int? intervalo;
   final int? diaDelMes;
@@ -44,12 +44,12 @@ class PresetTaskItem {
   Map<String, dynamic> toJson() => {
         'tarea_id': tareaId,
         'obligatorio': obligatorio,
-        'tipo_frecuencia': tipoFrecuencia,
-        'dias_semana': diasSemana,
-        'intervalo': intervalo,
-        'dia_del_mes': diaDelMes,
-        'prioridad': prioridad,
-        'alert_preset_id': alertPresetId,
+        if (tipoFrecuencia != null) 'tipo_frecuencia': tipoFrecuencia,
+        if (diasSemana != null) 'dias_semana': diasSemana,
+        if (intervalo != null) 'intervalo': intervalo,
+        if (diaDelMes != null) 'dia_del_mes': diaDelMes,
+        if (prioridad != null) 'prioridad': prioridad,
+        if (alertPresetId != null) 'alert_preset_id': alertPresetId,
       };
 }
 
@@ -181,7 +181,7 @@ class _PresetWizardViewState extends State<PresetWizardView> {
         return PresetTaskItem(
           tareaId: tareaId,
           obligatorio: obligatorio,
-          tipoFrecuencia: freq['tipo_frecuencia'] as String? ?? 'diaria',
+          tipoFrecuencia: freq['tipo_frecuencia'] as String?,
           diasSemana: (freq['dias_semana'] as List?)?.cast<int>(),
           intervalo: freq['intervalo'] as int?,
           diaDelMes: freq['dia_del_mes'] as int?,

@@ -46,8 +46,8 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
   Set<int> _selectedPropIds = {};
   Set<int> _selectedTareaIds = {};
   Set<int> _obligatorioIds = {};
-  Map<int, Map<String, dynamic>> _frecuenciaData = {};
-  Map<int, Map<String, dynamic>> _alertData = {};
+  final Map<int, Map<String, dynamic>> _frecuenciaData = {};
+  final Map<int, Map<String, dynamic>> _alertData = {};
 
   // Estado del drawer
   int? _editingTareaId;
@@ -297,9 +297,8 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
     setState(() {
       _hasUnsavedChanges = true;
       _selectedTareaIds.add(tareaId);
-      // Frecuencia por defecto
+      // Frecuencia sin definir (el usuario la configura después)
       _frecuenciaData[tareaId] = {
-        'tipo_frecuencia': 'diaria',
         'intervalo': 1,
       };
     });

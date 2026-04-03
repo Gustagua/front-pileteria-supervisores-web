@@ -33,7 +33,7 @@ class TaskConfigDrawer extends StatelessWidget {
     // Parse current values
     final tipoStr = frecuenciaData['tipo_frecuencia'] as String?;
     var parsedTipo =
-        tipoStr != null ? TipoFrecuencia.fromString(tipoStr) : TipoFrecuencia.diaria;
+        tipoStr != null ? TipoFrecuencia.fromString(tipoStr) : null;
     var currentIntervalo = frecuenciaData['intervalo'] as int? ?? 1;
 
     // Migrar bisemanal deprecado → cada_x_semanas con intervalo 2
@@ -145,8 +145,7 @@ class TaskConfigDrawer extends StatelessWidget {
                           int? prioridad,
                         }) {
                           onFrecuenciaChanged({
-                            'tipo_frecuencia':
-                                (tipoFrecuencia ?? currentTipo).value,
+                            'tipo_frecuencia': tipoFrecuencia?.value,
                             'dias_semana': diasSemana ?? currentDiasSemana,
                             'intervalo': intervalo ?? currentIntervalo,
                             'dia_del_mes': diaDelMes ?? currentDiaDelMes,

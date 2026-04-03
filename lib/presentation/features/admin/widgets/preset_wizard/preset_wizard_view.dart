@@ -91,8 +91,8 @@ class _PresetWizardViewState extends State<PresetWizardView> {
   // Estado compartido entre pasos
   String _nombre = '';
   String _descripcion = '';
-  Map<int, bool> _selectedTareas = {}; // tareaId -> obligatorio
-  Map<int, Map<String, dynamic>> _tareaFreqData = {}; // tareaId -> frecuencia
+  final Map<int, bool> _selectedTareas = {}; // tareaId -> obligatorio
+  final Map<int, Map<String, dynamic>> _tareaFreqData = {}; // tareaId -> frecuencia
 
   @override
   void initState() {
@@ -118,7 +118,7 @@ class _PresetWizardViewState extends State<PresetWizardView> {
       final tareaId = item['tarea_id'] as int;
       _selectedTareas[tareaId] = item['obligatorio'] as bool? ?? false;
       _tareaFreqData[tareaId] = {
-        'tipo_frecuencia': item['tipo_frecuencia'] ?? 'diaria',
+        'tipo_frecuencia': item['tipo_frecuencia'],
         'dias_semana': item['dias_semana'],
         'intervalo': item['intervalo'] ?? 1,
         'dia_del_mes': item['dia_del_mes'],
@@ -259,7 +259,6 @@ class _PresetWizardViewState extends State<PresetWizardView> {
                   _selectedTareas[tareaId] = obligatorio;
                   // Inicializar frecuencia por defecto si no existe
                   _tareaFreqData[tareaId] ??= {
-                    'tipo_frecuencia': 'diaria',
                     'intervalo': 1,
                   };
                 } else {

@@ -78,7 +78,7 @@ class _PresetStepConfigState extends State<PresetStepConfig> {
     final tipoStr = freq['tipo_frecuencia'] as String?;
     final currentTipo = tipoStr != null
         ? TipoFrecuencia.fromString(tipoStr)
-        : TipoFrecuencia.diaria;
+        : null;
     final currentDiasSemana =
         (freq['dias_semana'] as List?)?.cast<int>() ?? [];
     final currentIntervalo = freq['intervalo'] as int? ?? 1;
@@ -273,8 +273,7 @@ class _PresetStepConfigState extends State<PresetStepConfig> {
                             int? prioridad,
                           }) {
                             widget.onFreqChanged(tareaId, {
-                              'tipo_frecuencia':
-                                  (tipoFrecuencia ?? currentTipo).value,
+                              'tipo_frecuencia': tipoFrecuencia?.value,
                               'dias_semana': diasSemana ?? currentDiasSemana,
                               'intervalo': intervalo ?? currentIntervalo,
                               'dia_del_mes': diaDelMes ?? currentDiaDelMes,

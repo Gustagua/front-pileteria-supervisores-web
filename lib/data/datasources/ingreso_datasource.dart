@@ -2,6 +2,7 @@ import 'package:gustagua_core/gustagua_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/logger.dart';
+import '../models/ingreso_stats.dart';
 
 /// Ingreso con datos relacionados (piletero, cuenta).
 class IngresoConDatos {
@@ -30,6 +31,8 @@ class IngresoDatasource {
     DateTime? fechaDesde,
     DateTime? fechaHasta,
     IngresoTipo? tipo,
+    String? pileteroId,
+    String? cuentaId,
     int offset = 0,
     int limit = 50,
   }) async {
@@ -37,6 +40,8 @@ class IngresoDatasource {
     VpgLogger.query('ingresos', schema: 'pileteria', filters: {
       'fechaDesde': fechaDesde?.toIso8601String(),
       'tipo': tipo?.name,
+      'pileteroId': pileteroId,
+      'cuentaId': cuentaId,
     }, limit: limit, offset: offset);
 
     // Query 1: Ingresos base
@@ -50,6 +55,12 @@ class IngresoDatasource {
     }
     if (tipo != null) {
       query = query.eq('tipo', tipo.name);
+    }
+    if (pileteroId != null) {
+      query = query.eq('piletero_id', pileteroId);
+    }
+    if (cuentaId != null) {
+      query = query.eq('cuenta_id', cuentaId);
     }
 
     final ingresosResponse = await query
@@ -148,5 +159,100 @@ class IngresoDatasource {
       'entradas': (results[0] as List).length,
       'salidas': (results[1] as List).length,
     };
+  }
+
+  /// Obtiene timeline de visitas para gráfico dumbbell.
+  Future<List<VisitaTimeline>> getVisitasTimeline({
+    required DateTime fechaDesde,
+    required DateTime fechaHasta,
+    String? pileteroId,
+    String? cuentaId,
+  }) async {
+    final stopwatch = Stopwatch()..start();
+    VpgLogger.query('get_visitas_timeline', schema: 'pileteria', filters: {
+      'fechaDesde': fechaDesde.toIso8601String(),
+      'pileteroId': pileteroId,
+      'cuentaId': cuentaId,
+    });
+
+    final response = await _client.schema('pileteria').rpc(
+      'get_visitas_timeline',
+      params: {
+        'p_fecha_inicio': fechaDesde.toIso8601String(),
+        'p_fecha_fin': fechaHasta.toIso8601String(),
+        if (pileteroId != null) 'p_piletero_id': pileteroId,
+        if (cuentaId != null) 'p_cuenta_id': cuentaId,
+      },
+    );
+
+    final result = (response as List)
+        .map((e) => VisitaTimeline.fromJson(e as Map<String, dynamic>))
+        .toList();
+
+    stopwatch.stop();
+    VpgLogger.info('getVisitasTimeline completado', ctx: {
+      'visitas': result.length,
+      'duracion_ms': stopwatch.elapsedMilliseconds,
+    });
+    return result;
+  }
+
+  /// Obtiene estadísticas agrupadas por trabajador o por hotel.
+  Future<List<IngresoGroupStats>> getStatsByGroup({
+    required DateTime fechaDesde,
+    required DateTime fechaHasta,
+    required String groupBy,
+    String? pileteroId,
+    String? cuentaId,
+  }) async {
+    VpgLogger.query('get_ingresos_stats_by_group', schema: 'pileteria', filters: {
+      'groupBy': groupBy,
+      'pileteroId': pileteroId,
+      'cuentaId': cuentaId,
+    });
+
+    final response = await _client.schema('pileteria').rpc(
+      'get_ingresos_stats_by_group',
+      params: {
+        'p_fecha_inicio': fechaDesde.toIso8601String(),
+        'p_fecha_fin': fechaHasta.toIso8601String(),
+        'p_group_by': groupBy,
+        if (pileteroId != null) 'p_piletero_id': pileteroId,
+        if (cuentaId != null) 'p_cuenta_id': cuentaId,
+      },
+    );
+
+    return (response as List)
+        .map((e) => IngresoGroupStats.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Obtiene resumen global de ingresos.
+  Future<IngresosSummary> getSummary({
+    required DateTime fechaDesde,
+    required DateTime fechaHasta,
+    String? pileteroId,
+    String? cuentaId,
+  }) async {
+    VpgLogger.query('get_ingresos_summary', schema: 'pileteria', filters: {
+      'fechaDesde': fechaDesde.toIso8601String(),
+      'pileteroId': pileteroId,
+      'cuentaId': cuentaId,
+    });
+
+    final response = await _client.schema('pileteria').rpc(
+      'get_ingresos_summary',
+      params: {
+        'p_fecha_inicio': fechaDesde.toIso8601String(),
+        'p_fecha_fin': fechaHasta.toIso8601String(),
+        if (pileteroId != null) 'p_piletero_id': pileteroId,
+        if (cuentaId != null) 'p_cuenta_id': cuentaId,
+      },
+    );
+
+    final data = (response as List).isNotEmpty
+        ? response[0] as Map<String, dynamic>
+        : <String, dynamic>{};
+    return IngresosSummary.fromJson(data);
   }
 }

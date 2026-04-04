@@ -1,6 +1,6 @@
 name: gpg_web
 description: Gestor de Piletería Gustagua - Web (Supervisores)
-version: 0.1.0
+version: 2.0.0
 publish_to: none
 
 environment:

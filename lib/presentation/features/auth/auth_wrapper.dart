@@ -51,10 +51,9 @@ class _AuthWrapperState extends State<AuthWrapper> {
     return StreamBuilder<AuthState>(
       stream: _authStateStream,
       builder: (context, snapshot) {
-        if (snapshot.hasData) {
-          _currentUser = snapshot.data?.session?.user;
-        }
-        final user = _currentUser;
+        final user = snapshot.hasData
+            ? snapshot.data?.session?.user
+            : _currentUser;
 
         if (user != null) {
           return const MainShellView();

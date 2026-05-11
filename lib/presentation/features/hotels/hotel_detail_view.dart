@@ -42,6 +42,19 @@ class _HotelDetailViewState extends State<HotelDetailView> {
     _loadPanelData();
   }
 
+  @override
+  void didUpdateWidget(covariant HotelDetailView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final hotelCambio = oldWidget.hotel.id != widget.hotel.id;
+    final fechaCambio =
+        oldWidget.fecha.year != widget.fecha.year ||
+            oldWidget.fecha.month != widget.fecha.month ||
+            oldWidget.fecha.day != widget.fecha.day;
+    if (hotelCambio || fechaCambio) {
+      _loadPanelData();
+    }
+  }
+
   Future<void> _loadPanelData() async {
     setState(() => _isLoadingPanelData = true);
     try {
@@ -73,6 +86,11 @@ class _HotelDetailViewState extends State<HotelDetailView> {
         setState(() => _isLoadingPanelData = false);
       }
     }
+  }
+
+  void _refreshAll() {
+    widget.onReload();
+    _loadPanelData();
   }
 
   /// IDs de reportes NO revisados del día
@@ -280,7 +298,7 @@ class _HotelDetailViewState extends State<HotelDetailView> {
             ),
           const SizedBox(width: 12),
           IconButton(
-            onPressed: widget.onReload,
+            onPressed: _refreshAll,
             icon: const Icon(Icons.refresh),
             tooltip: 'Actualizar',
           ),
@@ -638,7 +656,7 @@ class _HotelDetailViewState extends State<HotelDetailView> {
         MaterialPageRoute(
           builder: (context) => ReportDetailView(
             reporteId: piscina.ultimoReporteId!,
-            onReviewed: widget.onReload,
+            onReviewed: _refreshAll,
           ),
         ),
       );
@@ -738,7 +756,7 @@ class _HotelDetailViewState extends State<HotelDetailView> {
             MaterialPageRoute(
               builder: (context) => ReviewFlowView(
                 reporteIds: reportesPendientes,
-                onCompleted: widget.onReload,
+                onCompleted: _refreshAll,
               ),
             ),
           );

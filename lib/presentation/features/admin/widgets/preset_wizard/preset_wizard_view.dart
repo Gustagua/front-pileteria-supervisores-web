@@ -24,7 +24,7 @@ class PresetTaskItem {
   const PresetTaskItem({
     required this.tareaId,
     required this.obligatorio,
-    required this.tipoFrecuencia,
+    this.tipoFrecuencia,
     this.diasSemana,
     this.intervalo,
     this.diaDelMes,
@@ -34,7 +34,7 @@ class PresetTaskItem {
 
   final int tareaId;
   final bool obligatorio;
-  final String tipoFrecuencia;
+  final String? tipoFrecuencia;
   final List<int>? diasSemana;
   final int? intervalo;
   final int? diaDelMes;
@@ -44,12 +44,12 @@ class PresetTaskItem {
   Map<String, dynamic> toJson() => {
         'tarea_id': tareaId,
         'obligatorio': obligatorio,
-        'tipo_frecuencia': tipoFrecuencia,
-        'dias_semana': diasSemana,
-        'intervalo': intervalo,
-        'dia_del_mes': diaDelMes,
-        'prioridad': prioridad,
-        'alert_preset_id': alertPresetId,
+        if (tipoFrecuencia != null) 'tipo_frecuencia': tipoFrecuencia,
+        if (diasSemana != null) 'dias_semana': diasSemana,
+        if (intervalo != null) 'intervalo': intervalo,
+        if (diaDelMes != null) 'dia_del_mes': diaDelMes,
+        if (prioridad != null) 'prioridad': prioridad,
+        if (alertPresetId != null) 'alert_preset_id': alertPresetId,
       };
 }
 
@@ -91,8 +91,8 @@ class _PresetWizardViewState extends State<PresetWizardView> {
   // Estado compartido entre pasos
   String _nombre = '';
   String _descripcion = '';
-  Map<int, bool> _selectedTareas = {}; // tareaId -> obligatorio
-  Map<int, Map<String, dynamic>> _tareaFreqData = {}; // tareaId -> frecuencia
+  final Map<int, bool> _selectedTareas = {}; // tareaId -> obligatorio
+  final Map<int, Map<String, dynamic>> _tareaFreqData = {}; // tareaId -> frecuencia
 
   @override
   void initState() {
@@ -118,7 +118,7 @@ class _PresetWizardViewState extends State<PresetWizardView> {
       final tareaId = item['tarea_id'] as int;
       _selectedTareas[tareaId] = item['obligatorio'] as bool? ?? false;
       _tareaFreqData[tareaId] = {
-        'tipo_frecuencia': item['tipo_frecuencia'] ?? 'diaria',
+        'tipo_frecuencia': item['tipo_frecuencia'],
         'dias_semana': item['dias_semana'],
         'intervalo': item['intervalo'] ?? 1,
         'dia_del_mes': item['dia_del_mes'],
@@ -181,7 +181,7 @@ class _PresetWizardViewState extends State<PresetWizardView> {
         return PresetTaskItem(
           tareaId: tareaId,
           obligatorio: obligatorio,
-          tipoFrecuencia: freq['tipo_frecuencia'] as String? ?? 'diaria',
+          tipoFrecuencia: freq['tipo_frecuencia'] as String?,
           diasSemana: (freq['dias_semana'] as List?)?.cast<int>(),
           intervalo: freq['intervalo'] as int?,
           diaDelMes: freq['dia_del_mes'] as int?,
@@ -259,7 +259,6 @@ class _PresetWizardViewState extends State<PresetWizardView> {
                   _selectedTareas[tareaId] = obligatorio;
                   // Inicializar frecuencia por defecto si no existe
                   _tareaFreqData[tareaId] ??= {
-                    'tipo_frecuencia': 'diaria',
                     'intervalo': 1,
                   };
                 } else {

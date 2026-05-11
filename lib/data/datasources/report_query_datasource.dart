@@ -320,10 +320,13 @@ class ReportQueryDatasource {
 
     return validItems.map((i) {
       final itemId = i['item_id'] as int;
+      final itemCatalogo = itemsMap[itemId];
       return {
         'item_id': itemId,
         'cantidad': i['cantidad_usada'],
-        'nombre': i['nombre_snapshot'] ?? itemsMap[itemId] ?? 'Desconocido',
+        'nombre':
+            i['nombre_snapshot'] ?? itemCatalogo?['nombre'] ?? 'Desconocido',
+        'unidad': itemCatalogo?['unidad'] ?? '',
       };
     }).toList();
   }

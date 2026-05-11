@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../data/datasources/admin_datasource.dart';
 import '../widgets/admin_scaffold.dart';
+import '../widgets/apply_preset_dialog.dart';
 import '../widgets/preset_wizard/preset_wizard_view.dart';
 
 /// Sección de gestión de presets de tareas.
@@ -107,7 +108,22 @@ class _PresetsSectionState extends State<PresetsSection> {
     });
   }
 
-  /// Lanza el wizard de 3 pasos para crear/editar presets.
+  Future<void> _applyToPoolsDialog(Map<String, dynamic> preset) async {
+    final applied = await ApplyPresetDialog.show(
+      context: context,
+      presetId: preset['id'] as int,
+      presetName: preset['nombre'] as String? ?? 'Preset',
+    );
+    if (applied != null && applied > 0 && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Preset aplicado a $applied pileta${applied == 1 ? '' : 's'}'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    }
+  }
+
   void _launchWizard([Map<String, dynamic>? existingPreset]) {
     Navigator.push(
       context,
@@ -175,6 +191,7 @@ class _PresetsSectionState extends State<PresetsSection> {
         AdminColumn(id: 'nombre', label: 'Nombre', flex: 2, sortable: true),
         AdminColumn(id: 'descripcion', label: 'Descripción', flex: 3),
         AdminColumn(id: 'tareas', label: 'Tareas', flex: 2, sortable: true),
+        AdminColumn(id: 'acciones', label: 'Acciones', flex: 2),
       ],
       sortColumnId: _sortColumnId,
       sortAscending: _sortAscending,
@@ -215,6 +232,16 @@ class _PresetsSectionState extends State<PresetsSection> {
                     padding: EdgeInsets.zero,
                   ),
               ],
+            ),
+          'acciones' => FilledButton.tonalIcon(
+              onPressed: () => _applyToPoolsDialog(item),
+              icon: const Icon(Icons.playlist_add_check, size: 18),
+              label: const Text('Aplicar a piletas'),
+              style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                textStyle: const TextStyle(fontSize: 13),
+              ),
             ),
           _ => const SizedBox.shrink(),
         };

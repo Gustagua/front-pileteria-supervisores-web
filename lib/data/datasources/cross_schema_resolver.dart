@@ -78,19 +78,24 @@ class CrossSchemaResolver {
     return cuentasMap;
   }
 
-  /// Resuelve nombres de items de stock por IDs.
-  Future<Map<int, String>> resolveStockItems(List<int> itemIds) async {
+  /// Resuelve metadatos de items de stock por IDs.
+  Future<Map<int, Map<String, String?>>> resolveStockItems(
+      List<int> itemIds) async {
     if (itemIds.isEmpty) return {};
 
     final stockItems = await _client
         .schema('stock')
         .from('items')
-        .select('id, nombre')
+        .select('id, nombre, unidades_medida:unidad_medida_id(abreviatura)')
         .inFilter('id', itemIds);
 
-    final itemsMap = <int, String>{};
+    final itemsMap = <int, Map<String, String?>>{};
     for (final item in stockItems as List) {
-      itemsMap[item['id'] as int] = item['nombre'] as String;
+      final unidadData = item['unidades_medida'] as Map<String, dynamic>?;
+      itemsMap[item['id'] as int] = {
+        'nombre': item['nombre'] as String?,
+        'unidad': unidadData?['abreviatura'] as String?,
+      };
     }
     return itemsMap;
   }

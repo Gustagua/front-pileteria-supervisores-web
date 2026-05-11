@@ -391,15 +391,54 @@ class HotelDatasource {
     DateTime? fecha,
   }) async {
     fecha ??= DateTime.now();
+    final fechaLocal = DateTime(fecha.year, fecha.month, fecha.day);
+
+    VpgLogger.query(
+      'rpc:get_hotel_productos_usados_dia',
+      schema: 'pileteria',
+      filters: {
+        'cuenta_id': cuentaId,
+        'fecha': _formatSqlDate(fechaLocal),
+      },
+    );
+
+    try {
+      final response = await _client.schema('pileteria').rpc(
+        'get_hotel_productos_usados_dia',
+        params: {
+          'p_cuenta_id': cuentaId,
+          'p_fecha': _formatSqlDate(fechaLocal),
+        },
+      );
+
+      final rows = (response as List?) ?? [];
+      VpgLogger.queryResult('productos usados', rows.length);
+
+      return rows
+          .map((row) => {
+                'item_id': row['item_id'],
+                'cantidad': (row['total_cantidad'] as num?)?.toDouble() ?? 0,
+                'nombre': row['item_nombre'] ?? 'Desconocido',
+                'unidad': row['unidad_abreviatura'] ?? '',
+              })
+          .toList();
+    } catch (e, stack) {
+      VpgLogger.warn(
+        'RPC get_hotel_productos_usados_dia falló, usando fallback legacy',
+        ctx: {'cuenta_id': cuentaId, 'fecha': _formatSqlDate(fechaLocal)},
+      );
+      VpgLogger.error('Fallback getProductosUsadosDelDia', error: e, stack: stack);
+      return _getProductosUsadosDelDiaLegacy(cuentaId, fecha: fechaLocal);
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _getProductosUsadosDelDiaLegacy(
+    String cuentaId, {
+    required DateTime fecha,
+  }) async {
     final inicioDelDia = DateTime(fecha.year, fecha.month, fecha.day);
     final finDelDia = inicioDelDia.add(const Duration(days: 1));
 
-    VpgLogger.query('reportes+items', schema: 'pileteria', filters: {
-      'cuenta_id': cuentaId,
-      'fecha': fecha.toIso8601String(),
-    });
-
-    // Query 1: Obtener piscinas del hotel
     final piscinasResponse = await _client
         .schema('pileteria')
         .from('piscinas')
@@ -409,10 +448,8 @@ class HotelDatasource {
 
     final piscinaIds =
         (piscinasResponse as List).map((p) => p['id'] as int).toList();
-
     if (piscinaIds.isEmpty) return [];
 
-    // Query 2: Obtener reportes del día para esas piscinas
     final reportesResponse = await _client
         .schema('pileteria')
         .from('reportes')
@@ -423,10 +460,8 @@ class HotelDatasource {
 
     final reporteIds =
         (reportesResponse as List).map((r) => r['id'] as int).toList();
-
     if (reporteIds.isEmpty) return [];
 
-    // Query 3: Obtener items de esos reportes
     final itemsResponse = await _client
         .schema('pileteria')
         .from('reporte_items')
@@ -436,7 +471,6 @@ class HotelDatasource {
     final itemsList = itemsResponse as List;
     if (itemsList.isEmpty) return [];
 
-    // Agrupar por item_id y sumar cantidades
     final agregado = <int, Map<String, dynamic>>{};
     for (final item in itemsList) {
       final itemId = item['item_id'] as int?;
@@ -457,12 +491,11 @@ class HotelDatasource {
       }
     }
 
-    // Query 4: Obtener nombres de stock.items
     final stockItemIds = agregado.keys.toList();
     final stockResponse = await _client
         .schema('stock')
         .from('items')
-        .select('id, nombre, unidad')
+        .select('id, nombre, unidades_medida:unidad_medida_id(abreviatura)')
         .inFilter('id', stockItemIds);
 
     final stockMap = <int, Map<String, dynamic>>{};
@@ -470,19 +503,24 @@ class HotelDatasource {
       stockMap[item['id'] as int] = item;
     }
 
-    VpgLogger.queryResult('productos usados', agregado.length);
-
-    // Construir resultado final
     return agregado.values.map((item) {
       final itemId = item['item_id'] as int;
       final stockItem = stockMap[itemId];
+      final unidadData = stockItem?['unidades_medida'] as Map<String, dynamic>?;
       return {
         'item_id': itemId,
         'cantidad': item['cantidad'],
         'nombre':
             item['nombre_snapshot'] ?? stockItem?['nombre'] ?? 'Desconocido',
-        'unidad': stockItem?['unidad'] ?? '',
+        'unidad': unidadData?['abreviatura'] ?? '',
       };
     }).toList();
+  }
+
+  String _formatSqlDate(DateTime fecha) {
+    final year = fecha.year.toString().padLeft(4, '0');
+    final month = fecha.month.toString().padLeft(2, '0');
+    final day = fecha.day.toString().padLeft(2, '0');
+    return '$year-$month-$day';
   }
 }

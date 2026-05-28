@@ -125,6 +125,18 @@ class ReportQueryDatasource {
     // Query items usados (cross-schema a stock.items)
     final itemsConNombre = await _resolveReporteItems(id);
 
+    // Configuración de tareas asignadas a la piscina (frecuencia, scheduling).
+    // Permite al detalle clasificar tareas atrasadas vs realizadas en el reporte.
+    final tareasPiscina = await _resolveTareasPiscina(reporte.piscinaId);
+
+    // Última ejecución previa al reporte por tarea (excluyendo este reporte).
+    // Permite saber si una tarea realizada estaba atrasada, programada o es
+    // opcional al momento del reporte.
+    final prevEjecuciones = await _resolvePrevEjecuciones(
+      reporte.piscinaId,
+      reporte.realizadoEn,
+    );
+
     return ReporteConDatos(
       reporte: reporte,
       piscinaNombre: piscinaNombre,
@@ -134,7 +146,50 @@ class ReportQueryDatasource {
       tareas: (json['reporte_tareas'] as List?)?.cast<Map<String, dynamic>>() ?? [],
       imagenes: (json['reporte_imagenes'] as List?)?.cast<Map<String, dynamic>>() ?? [],
       items: itemsConNombre,
+      tareasPiscina: tareasPiscina,
+      prevEjecuciones: prevEjecuciones,
     );
+  }
+
+  /// Carga la configuración de tareas asignadas a una piscina,
+  /// incluyendo los datos del catálogo de tareas (nombre, descripción).
+  Future<List<Map<String, dynamic>>> _resolveTareasPiscina(int piscinaId) async {
+    final response = await _client
+        .schema('pileteria')
+        .from('tareas_piscina')
+        .select('*, tareas:tarea_id(nombre, descripcion)')
+        .eq('piscina_id', piscinaId);
+    return (response as List).cast<Map<String, dynamic>>();
+  }
+
+  /// Obtiene la máxima `realizado_en` por tarea entre los reportes ANTERIORES
+  /// al reporte actual para la piscina dada.
+  Future<Map<int, DateTime>> _resolvePrevEjecuciones(
+    int piscinaId,
+    DateTime refDate,
+  ) async {
+    final response = await _client
+        .schema('pileteria')
+        .from('reporte_tareas')
+        .select('tarea_id, reportes!inner(realizado_en, piscina_id)')
+        .eq('reportes.piscina_id', piscinaId)
+        .lt('reportes.realizado_en', refDate.toIso8601String());
+
+    final result = <int, DateTime>{};
+    for (final row in (response as List).cast<Map<String, dynamic>>()) {
+      final tareaId = row['tarea_id'];
+      if (tareaId is! int) continue;
+      final reporteJoin = row['reportes'] as Map<String, dynamic>?;
+      final realizadoEnStr = reporteJoin?['realizado_en'] as String?;
+      if (realizadoEnStr == null) continue;
+      final dt = DateTime.tryParse(realizadoEnStr);
+      if (dt == null) continue;
+      final current = result[tareaId];
+      if (current == null || dt.isAfter(current)) {
+        result[tareaId] = dt;
+      }
+    }
+    return result;
   }
 
   /// Obtiene IDs de reportes pendientes de revisión.

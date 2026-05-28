@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:gustagua_core/gustagua_core.dart';
+import 'package:gustagua_core/gustagua_core.dart' hide AuthState;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../shell/main_shell_view.dart';

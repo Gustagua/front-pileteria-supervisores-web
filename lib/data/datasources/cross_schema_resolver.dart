@@ -14,6 +14,8 @@ class ReporteConDatos {
     this.tareas = const [],
     this.imagenes = const [],
     this.items = const [],
+    this.tareasPiscina = const [],
+    this.prevEjecuciones = const {},
   });
 
   final Reporte reporte;
@@ -24,6 +26,16 @@ class ReporteConDatos {
   final List<Map<String, dynamic>> tareas;
   final List<Map<String, dynamic>> imagenes;
   final List<Map<String, dynamic>> items;
+
+  /// Configuración de tareas asignadas a la piscina (tareas_piscina).
+  /// Incluye scheduling (frecuencia, intervalo, ultima_ejecucion) y los datos
+  /// del catálogo de tareas (nombre, descripcion) bajo la clave 'tareas'.
+  final List<Map<String, dynamic>> tareasPiscina;
+
+  /// Por tarea_id: última ejecución registrada en un reporte ANTERIOR a este.
+  /// Permite reconstruir el estado de scheduling al momento del reporte.
+  /// Ausencia = nunca se ejecutó antes.
+  final Map<int, DateTime> prevEjecuciones;
 }
 
 /// Helper para resolver relaciones cross-schema.

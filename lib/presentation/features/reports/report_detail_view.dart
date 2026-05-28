@@ -6,6 +6,9 @@ import 'package:intl/intl.dart';
 import '../../../data/datasources/report_datasource.dart';
 import '../../../core/logger.dart';
 
+/// Categoría de una tarea realizada al momento del reporte.
+enum _TareaCategoria { atrasada, programada, opcional, upcoming }
+
 /// Vista de detalle de un reporte.
 ///
 /// Layout de 2 columnas estilo legacy:
@@ -112,6 +115,10 @@ class _ReportDetailViewState extends State<ReportDetailView> {
   List<Map<String, dynamic>> get mediciones => _reporteData?.mediciones ?? [];
   List<Map<String, dynamic>> get tareas => _reporteData?.tareas ?? [];
   List<Map<String, dynamic>> get items => _reporteData?.items ?? [];
+  List<Map<String, dynamic>> get tareasPiscina =>
+      _reporteData?.tareasPiscina ?? [];
+  Map<int, DateTime> get prevEjecuciones =>
+      _reporteData?.prevEjecuciones ?? const {};
 
   @override
   Widget build(BuildContext context) {
@@ -533,8 +540,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
           const SizedBox(height: 12),
           _buildProductosCard(theme),
         ],
-        // Tareas (si hay)
-        if (tareas.isNotEmpty) ...[
+        // Tareas (realizadas + atrasadas pendientes)
+        if (_hasTareasParaMostrar) ...[
           const SizedBox(height: 12),
           _buildTareasCard(theme),
         ],
@@ -961,7 +968,219 @@ class _ReportDetailViewState extends State<ReportDetailView> {
     );
   }
 
+  // ============================================================
+  // CLASIFICACIÓN DE TAREAS (atrasadas / realizadas)
+  // ============================================================
+
+  /// Categoría de una tarea al momento del reporte.
+  /// - atrasada: programada, su nextDue cae antes del reporte
+  /// - programada: programada, su nextDue cae el día del reporte
+  /// - opcional: sin programación
+  /// - upcoming: programada, su nextDue es posterior al reporte (poco común
+  ///   pero posible si el piletero la adelantó)
+
+  Map<int, Map<String, dynamic>> get _tareasPiscinaPorId {
+    return {
+      for (final tp in tareasPiscina)
+        if (tp['tarea_id'] is int) tp['tarea_id'] as int: tp,
+    };
+  }
+
+  _TareaCategoria _categorizarTarea(int tareaId) {
+    final r = reporte;
+    if (r == null) return _TareaCategoria.opcional;
+
+    final tp = _tareasPiscinaPorId[tareaId];
+    if (tp == null) return _TareaCategoria.opcional;
+
+    final tipoFrec = tp['tipo_frecuencia'] as String?;
+    if (tipoFrec == null) return _TareaCategoria.opcional;
+
+    final refDate = _truncDay(r.realizadoEn);
+    final prev = prevEjecuciones[tareaId];
+    final nextDue = _computeNextDue(tp, refDate, prev);
+    if (nextDue == null) return _TareaCategoria.opcional;
+
+    final dueDay = _truncDay(nextDue);
+    if (dueDay.isBefore(refDate)) return _TareaCategoria.atrasada;
+    if (dueDay.isAtSameMomentAs(refDate)) return _TareaCategoria.programada;
+    return _TareaCategoria.upcoming;
+  }
+
+  /// Tareas atrasadas pendientes al momento del reporte: tareas programadas
+  /// cuya próxima fecha cae antes/igual a la fecha del reporte, y que NO
+  /// fueron realizadas en este reporte.
+  List<Map<String, dynamic>> get _tareasAtrasadasPendientes {
+    final r = reporte;
+    if (r == null) return const [];
+
+    final tareaIdsRealizadas = tareas
+        .map((t) => t['tarea_id'])
+        .whereType<int>()
+        .toSet();
+
+    final refDate = _truncDay(r.realizadoEn);
+    final result = <Map<String, dynamic>>[];
+
+    for (final tp in tareasPiscina) {
+      final tareaId = tp['tarea_id'];
+      if (tareaId is! int) continue;
+      if (tareaIdsRealizadas.contains(tareaId)) continue;
+
+      final activo = tp['activo'] as bool? ?? true;
+      if (!activo) continue;
+
+      final tipoFrec = tp['tipo_frecuencia'] as String?;
+      if (tipoFrec == null) continue;
+
+      final prev = prevEjecuciones[tareaId];
+      final nextDue = _computeNextDue(tp, refDate, prev);
+      if (nextDue == null) continue;
+
+      final dueDay = _truncDay(nextDue);
+      if (dueDay.isAfter(refDate)) continue;
+
+      result.add(tp);
+    }
+
+    result.sort((a, b) {
+      final daysA = _daysOverdueAt(a, refDate);
+      final daysB = _daysOverdueAt(b, refDate);
+      if (daysA != daysB) return daysB.compareTo(daysA);
+      final pA = a['prioridad'] as int? ?? 999;
+      final pB = b['prioridad'] as int? ?? 999;
+      return pA.compareTo(pB);
+    });
+    return result;
+  }
+
+  bool get _hasTareasParaMostrar =>
+      tareas.isNotEmpty || _tareasAtrasadasPendientes.isNotEmpty;
+
+  DateTime _truncDay(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  /// Calcula la próxima fecha en que la tarea debía ejecutarse, dado su
+  /// scheduling y la última ejecución previa al reporte.
+  DateTime? _computeNextDue(
+    Map<String, dynamic> tp,
+    DateTime refDate,
+    DateTime? ultimaEjec,
+  ) {
+    final tipoFrec = tp['tipo_frecuencia'] as String?;
+    if (tipoFrec == null) return null;
+    final intervalo = (tp['intervalo'] as int?) ?? 1;
+    final diasSemana =
+        (tp['dias_semana'] as List?)?.whereType<int>().toList();
+    final diaDelMes = tp['dia_del_mes'] as int?;
+
+    if (ultimaEjec == null) {
+      return _findValidDay(refDate, diasSemana);
+    }
+
+    DateTime next;
+    switch (tipoFrec) {
+      case 'diaria':
+        next = ultimaEjec.add(Duration(days: intervalo));
+      case 'cada_x_dias':
+        next = ultimaEjec.add(Duration(days: intervalo));
+      case 'semanal':
+        next = ultimaEjec.add(Duration(days: 7 * intervalo));
+      case 'cada_x_semanas':
+        next = ultimaEjec.add(Duration(days: 7 * intervalo));
+      case 'bisemanal':
+        next = ultimaEjec.add(Duration(days: 14 * intervalo));
+      case 'mensual':
+      case 'cada_x_meses':
+        next = DateTime(
+          ultimaEjec.year,
+          ultimaEjec.month + intervalo,
+          diaDelMes ?? ultimaEjec.day,
+          ultimaEjec.hour,
+          ultimaEjec.minute,
+        );
+      default:
+        return null;
+    }
+
+    return _findValidDay(next, diasSemana);
+  }
+
+  DateTime _findValidDay(DateTime from, List<int>? diasSemana) {
+    if (diasSemana == null || diasSemana.isEmpty) return from;
+    for (var i = 0; i < 7; i++) {
+      final candidate = from.add(Duration(days: i));
+      final weekday = candidate.weekday % 7;
+      if (diasSemana.contains(weekday)) return candidate;
+    }
+    return from;
+  }
+
+  int _daysOverdueAt(Map<String, dynamic> tp, DateTime refDate) {
+    final tareaId = tp['tarea_id'];
+    if (tareaId is! int) return 0;
+    final prev = prevEjecuciones[tareaId];
+    final nextDue = _computeNextDue(tp, refDate, prev);
+    if (nextDue == null) return 0;
+    final dueDay = _truncDay(nextDue);
+    return refDate.difference(dueDay).inDays;
+  }
+
+  String? _describeFrecuencia(Map<String, dynamic> tp) {
+    final tipo = tp['tipo_frecuencia'] as String?;
+    if (tipo == null) return null;
+    final intervalo = (tp['intervalo'] as int?) ?? 1;
+    final dias = (tp['dias_semana'] as List?)?.whereType<int>().toList();
+    final diaDelMes = tp['dia_del_mes'] as int?;
+    final diasStr = _formatDiasSemana(dias);
+
+    switch (tipo) {
+      case 'diaria':
+        return 'Diaria';
+      case 'cada_x_dias':
+        return 'Cada $intervalo días';
+      case 'semanal':
+        return diasStr != null ? 'Semanal ($diasStr)' : 'Semanal';
+      case 'cada_x_semanas':
+        final base = 'Cada $intervalo semanas';
+        return diasStr != null ? '$base ($diasStr)' : base;
+      case 'bisemanal':
+        return diasStr != null ? 'Bisemanal ($diasStr)' : 'Bisemanal';
+      case 'mensual':
+        return diaDelMes != null ? 'Mensual (día $diaDelMes)' : 'Mensual';
+      case 'cada_x_meses':
+        final base = 'Cada $intervalo meses';
+        return diaDelMes != null ? '$base (día $diaDelMes)' : base;
+    }
+    return null;
+  }
+
+  String? _formatDiasSemana(List<int>? dias) {
+    if (dias == null || dias.isEmpty) return null;
+    const nombres = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    final sorted = [...dias]..sort();
+    return sorted.map((d) => nombres[d % 7]).join('-');
+  }
+
+  // ============================================================
+  // TARJETA DE TAREAS
+  // ============================================================
+
   Widget _buildTareasCard(ThemeData theme) {
+    final atrasadas = _tareasAtrasadasPendientes;
+    final realizadas = tareas;
+
+    // Separar realizadas: en tiempo vs con tardanza
+    final realizadasEnTiempo = realizadas.where((t) {
+      final id = t['tarea_id'];
+      if (id is! int) return true;
+      return _categorizarTarea(id) != _TareaCategoria.atrasada;
+    }).toList();
+
+    final realizadasConTardanza = realizadas.where((t) {
+      final id = t['tarea_id'];
+      return id is int && _categorizarTarea(id) == _TareaCategoria.atrasada;
+    }).toList();
+
     return AdaptiveCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -971,27 +1190,242 @@ class _ReportDetailViewState extends State<ReportDetailView> {
               Icon(Icons.checklist, color: theme.colorScheme.primary),
               const SizedBox(width: 12),
               Text(
-                'Tareas realizadas',
+                'Tareas',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: tareas.map((t) {
-              final tareaData = t['tareas'] as Map<String, dynamic>?;
-              final nombre = tareaData?['nombre'] as String? ?? 'Tarea';
-              return Chip(
-                avatar: const Icon(Icons.check, size: 16, color: Colors.green),
-                label: Text(nombre),
-                backgroundColor: Colors.green.withValues(alpha: 0.1),
-                side: BorderSide(color: Colors.green.withValues(alpha: 0.3)),
-              );
-            }).toList(),
+          // 1. Realizadas en tiempo (programadas para hoy o sin programación)
+          if (realizadasEnTiempo.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _buildTareasGroupHeader(
+              theme,
+              icon: Icons.check_circle,
+              label: 'Realizadas',
+              color: Colors.green,
+            ),
+            const SizedBox(height: 8),
+            ...realizadasEnTiempo.map((t) => _buildTareaRealizadaItem(theme, t)),
+          ],
+          // 2. Realizadas con tardanza (estaban atrasadas al momento del reporte)
+          if (realizadasConTardanza.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _buildTareasGroupHeader(
+              theme,
+              icon: Icons.schedule,
+              label: 'Realizadas con tardanza',
+              color: Colors.orange,
+            ),
+            const SizedBox(height: 8),
+            ...realizadasConTardanza.map(
+              (t) => _buildTareaRealizadaItem(theme, t, isLateRealization: true),
+            ),
+          ],
+          // 3. Atrasadas no realizadas
+          if (atrasadas.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _buildTareasGroupHeader(
+              theme,
+              icon: Icons.warning_amber_rounded,
+              label: 'Atrasadas (no realizadas)',
+              color: theme.colorScheme.error,
+            ),
+            const SizedBox(height: 8),
+            ...atrasadas.map((tp) => _buildTareaAtrasadaItem(theme, tp)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTareasGroupHeader(
+    ThemeData theme, {
+    required IconData icon,
+    required String label,
+    required Color color,
+  }) {
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTareaAtrasadaItem(ThemeData theme, Map<String, dynamic> tp) {
+    final tareaData = tp['tareas'] as Map<String, dynamic>?;
+    final nombre = tareaData?['nombre'] as String? ?? 'Tarea';
+    final refDate = _truncDay(reporte!.realizadoEn);
+    final dias = _daysOverdueAt(tp, refDate);
+    final frecuencia = _describeFrecuencia(tp);
+
+    final subtitleParts = <String>[
+      if (dias > 0)
+        dias == 1 ? 'Atrasada 1 día' : 'Atrasada $dias días'
+      else
+        'Vencía hoy',
+      if (frecuencia != null) frecuencia,
+    ];
+    final color = theme.colorScheme.error;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.close, color: color, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  nombre,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  subtitleParts.join(' · '),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: color.withValues(alpha: 0.8),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTareaRealizadaItem(
+    ThemeData theme,
+    Map<String, dynamic> t, {
+    bool isLateRealization = false,
+  }) {
+    final tareaId = t['tarea_id'];
+    final tareaData = t['tareas'] as Map<String, dynamic>?;
+    final nombre = tareaData?['nombre'] as String? ?? 'Tarea';
+
+    final categoria = tareaId is int
+        ? _categorizarTarea(tareaId)
+        : _TareaCategoria.opcional;
+
+    String? extra;
+    if (isLateRealization && tareaId is int) {
+      final tp = _tareasPiscinaPorId[tareaId];
+      if (tp != null) {
+        final refDate = _truncDay(reporte!.realizadoEn);
+        final dias = _daysOverdueAt(tp, refDate);
+        extra = dias > 0
+            ? (dias == 1 ? '1 día de atraso' : '$dias días de atraso')
+            : 'Vencía hoy';
+      }
+    }
+
+    final baseColor = isLateRealization ? Colors.orange : Colors.green;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: baseColor.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: baseColor.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.check_circle, color: baseColor, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  nombre,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                if (extra != null)
+                  Text(
+                    extra,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: Colors.orange.shade700,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          // Badge solo en las realizadas en tiempo (el header de tardanza ya lo comunica)
+          if (!isLateRealization) ...[
+            const SizedBox(width: 8),
+            _buildCategoriaBadge(theme, categoria),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoriaBadge(ThemeData theme, _TareaCategoria cat) {
+    final (label, color, icon) = switch (cat) {
+      _TareaCategoria.atrasada => (
+          'Atrasada',
+          theme.colorScheme.error,
+          Icons.warning_amber_rounded,
+        ),
+      _TareaCategoria.programada => (
+          'Programada',
+          theme.colorScheme.primary,
+          Icons.event_available,
+        ),
+      _TareaCategoria.opcional => (
+          'Opcional',
+          theme.colorScheme.onSurface.withValues(alpha: 0.55),
+          Icons.list_alt,
+        ),
+      _TareaCategoria.upcoming => (
+          'Adelantada',
+          Colors.teal,
+          Icons.fast_forward,
+        ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),

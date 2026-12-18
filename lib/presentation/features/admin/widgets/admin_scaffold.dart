@@ -29,7 +29,8 @@ class AdminSectionScaffold<T> extends StatelessWidget {
   final List<T> items;
   final List<AdminColumn> columns;
   final Widget Function(T item, AdminColumn column) cellBuilder;
-  final VoidCallback onAdd;
+  /// Si es `null`, no se muestra el botón «Nuevo» (la sección no permite altas).
+  final VoidCallback? onAdd;
   final void Function(T item) onEdit;
   final bool isLoading;
   final String searchHint;
@@ -82,11 +83,12 @@ class AdminSectionScaffold<T> extends StatelessWidget {
                 ),
               const SizedBox(width: 16),
               if (actions != null) ...actions!,
-              FilledButton.icon(
-                onPressed: onAdd,
-                icon: const Icon(Icons.add),
-                label: const Text('Nuevo'),
-              ),
+              if (onAdd != null)
+                FilledButton.icon(
+                  onPressed: onAdd,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Nuevo'),
+                ),
             ],
           ),
           const SizedBox(height: 24),
@@ -120,13 +122,15 @@ class AdminSectionScaffold<T> extends StatelessWidget {
               color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Haz clic en "Nuevo" para agregar uno',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+          if (onAdd != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Haz clic en "Nuevo" para agregar uno',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

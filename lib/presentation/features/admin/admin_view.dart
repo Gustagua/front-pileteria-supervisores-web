@@ -13,7 +13,10 @@ import 'sections/presets_section.dart';
 
 /// Vista principal de administración con navegación lateral.
 class AdminView extends StatefulWidget {
-  const AdminView({super.key});
+  const AdminView({super.key, required this.isAdmin});
+
+  /// El alta de trabajadores solo se ofrece a quien tiene el rol admin.
+  final bool isAdmin;
 
   @override
   State<AdminView> createState() => _AdminViewState();
@@ -22,13 +25,13 @@ class AdminView extends StatefulWidget {
 class _AdminViewState extends State<AdminView> {
   int _selectedIndex = 0;
 
-  static const _sections = [
-    _AdminSection(
+  List<_AdminSection> get _sections => [
+    const _AdminSection(
       icon: Icons.business_outlined,
       label: 'Clientes',
       widget: ClientesSection(),
     ),
-    _AdminSection(
+    const _AdminSection(
       icon: Icons.pool_outlined,
       label: 'Piscinas',
       widget: PiscinasSection(),
@@ -36,34 +39,34 @@ class _AdminViewState extends State<AdminView> {
     _AdminSection(
       icon: Icons.people_outlined,
       label: 'Trabajadores',
-      widget: TrabajadoresSection(),
+      widget: TrabajadoresSection(canCreate: widget.isAdmin),
     ),
-    _AdminSection(
+    const _AdminSection(
       icon: Icons.category_outlined,
       label: 'Propiedades',
       widget: PropiedadesSection(),
     ),
-    _AdminSection(
+    const _AdminSection(
       icon: Icons.checklist_outlined,
       label: 'Tareas',
       widget: TareasSection(),
     ),
-    _AdminSection(
+    const _AdminSection(
       icon: Icons.science_outlined,
       label: 'Mediciones',
       widget: MedicionesSection(),
     ),
-    _AdminSection(
+    const _AdminSection(
       icon: Icons.inventory_2_outlined,
       label: 'Productos',
       widget: ProductosSection(),
     ),
-    _AdminSection(
+    const _AdminSection(
       icon: Icons.tune_outlined,
       label: 'Presets',
       widget: PresetsSection(),
     ),
-    _AdminSection(
+    const _AdminSection(
       icon: Icons.notifications_outlined,
       label: 'Notificaciones',
       widget: NotificacionesSection(),

@@ -5,17 +5,30 @@ import 'package:gustagua_core/gustagua_core.dart';
 
 import '../../../../data/datasources/admin_datasource.dart';
 import '../widgets/admin_scaffold.dart';
+import 'worker_form_rules.dart';
 
 /// Sección de gestión de trabajadores.
 class TrabajadoresSection extends StatefulWidget {
-  const TrabajadoresSection({super.key});
+  const TrabajadoresSection({
+    super.key,
+    required this.canCreate,
+    this.datasource,
+  });
+
+  /// Solo un admin da de alta trabajadores. Es una comodidad de la pantalla:
+  /// la barrera real es el 403 de `create-worker`.
+  final bool canCreate;
+
+  /// Para inyectar un datasource en los tests.
+  final AdminDatasource? datasource;
 
   @override
   State<TrabajadoresSection> createState() => _TrabajadoresSectionState();
 }
 
 class _TrabajadoresSectionState extends State<TrabajadoresSection> {
-  final AdminDatasource _datasource = AdminDatasource();
+  late final AdminDatasource _datasource =
+      widget.datasource ?? AdminDatasource();
 
   List<WorkerProfile> _items = [];
   List<Cuenta> _cuentas = [];
@@ -171,6 +184,7 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
 
   /// Diálogo para crear un nuevo trabajador.
   Future<void> _showCreateForm() async {
+    if (!widget.canCreate) return;
     final emailController = TextEditingController();
     final passwordController = TextEditingController();
     final nombreController = TextEditingController();
@@ -179,6 +193,7 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
     var selectedRoles = <String>{};
     var selectedCuentas = <String>{};
     var isCreating = false;
+    String? errorMessage;
 
     await showDialog(
       context: context,
@@ -227,7 +242,7 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                             controller: passwordController,
                             decoration: const InputDecoration(
                               labelText: 'Contraseña *',
-                              hintText: 'Mínimo 6 caracteres',
+                              hintText: 'Mínimo $workerPasswordMin caracteres',
                               prefixIcon: Icon(Icons.lock_outline),
                             ),
                             obscureText: true,
@@ -349,6 +364,12 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                     ),
                   ),
                   
+                  // Los avisos van dentro del diálogo: un SnackBar quedaría bajo la
+                  // barrera (atenuado y lejos del formulario).
+                  if (errorMessage != null) ...[
+                    const SizedBox(height: 12),
+                    _DialogError(message: errorMessage!),
+                  ],
                   const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
@@ -364,20 +385,22 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                           if (emailController.text.trim().isEmpty ||
                               passwordController.text.trim().isEmpty ||
                               nombreController.text.trim().isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Email, contraseña y nombre son requeridos')),
-                            );
+                            setDialogState(() => errorMessage =
+                                'Email, contraseña y nombre son requeridos');
                             return;
                           }
                           
-                          if (passwordController.text.length < 6) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('La contraseña debe tener al menos 6 caracteres')),
-                            );
+                          final passwordError =
+                              validateWorkerPassword(passwordController.text);
+                          if (passwordError != null) {
+                            setDialogState(() => errorMessage = passwordError);
                             return;
                           }
                           
-                          setDialogState(() => isCreating = true);
+                          setDialogState(() {
+                            isCreating = true;
+                            errorMessage = null;
+                          });
                           
                           try {
                             await _datasource.createWorker(
@@ -402,12 +425,10 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                               _loadData();
                             }
                           } catch (e) {
-                            setDialogState(() => isCreating = false);
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Error: $e')),
-                              );
-                            }
+                            setDialogState(() {
+                              isCreating = false;
+                              errorMessage = workerCreateErrorMessage(e);
+                            });
                           }
                         },
                         child: isCreating 
@@ -738,8 +759,45 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
           _ => const SizedBox.shrink(),
         };
       },
-      onAdd: () => _showCreateForm(),
+      onAdd: widget.canCreate ? _showCreateForm : null,
       onEdit: (item) => _showForm(item),
+    );
+  }
+}
+
+/// Aviso de error dentro de un diálogo: contraste AA y se anuncia a lectores de pantalla.
+class _DialogError extends StatelessWidget {
+  const _DialogError({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: scheme.errorContainer,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.error_outline, size: 20, color: scheme.onErrorContainer),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(color: scheme.onErrorContainer),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

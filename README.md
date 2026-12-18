@@ -30,6 +30,18 @@ docker compose -p mi-agente -f compose.dev.yml run --rm flutter flutter test
 - `lib-core` y `lib-ui` se bajan por git (tag), así que hace falta red en `pub get`.
 - Skills de dominio en `.claude/skills/` (procedencia en `.claude/skills/PROCEDENCIA.md`).
 
+### Libs compartidas: de dónde se resuelven
+
+`gustagua_core` y `gustagua_ui` se declaran en `pubspec.yaml` con `url: https://github.com/Gustagua/lib-*.git` y `ref: vX.Y.Z`. La URL **se queda en GitHub** a propósito: es la única que ven todos los consumidores (Docker local, CI de Forgejo, Actions de deploy y Codemagic); la forja corre en `localhost` y esos pipelines no la alcanzan.
+
+GitHub es de solo lectura: **nadie empuja a mano** (ni personas ni agentes) y los tags de las libs `vX.Y.Z` llegan con el **espejo semanal** Forgejo -> GitHub. El envío inmediato de [ADR-004](https://github.com/Gustagua/docs-organizacion/blob/main/docs/decisiones/ADR-004-deploys-en-github-y-espejo-autenticado.md) vale solo para los tags de deploy (`deploy@*`, `deploy/mobile/*`), no para los de las libs. Por eso el orden para subir una lib es:
+
+1. Mergear el cambio en la lib (en la forja) y crear el tag `vX.Y.Z` (`lib-core` primero, después `lib-ui`).
+2. **Esperar a que el tag esté en GitHub**: se comprueba con `git ls-remote --tags https://github.com/Gustagua/lib-core.git vX.Y.Z`. Si no puede esperar al espejo semanal, se le pide a infra que corra el espejo antes de seguir; hoy no hay un envío automático de tags de lib.
+3. Recién entonces subir el `ref` en `pubspec.yaml`, correr `flutter pub get` en Docker (actualiza `pubspec.lock`: `resolved-ref` es el SHA del tag) y commitear ambos archivos. Con un `ref` que todavía no está en GitHub, `pub get` falla en Docker, CI y deploy.
+
+Si algún día la URL pasa a la forja, es una decisión de Cristian (deploys y espejo) y un cambio coordinado en todas las apps.
+
 ### Deuda conocida de tests
 
 Hoy solo existe `test/integration/*` (requiere Supabase) y está fuera de `bin/check.sh`; el check se reduce a `pub get` + `flutter analyze`. Faltan tests unitarios.

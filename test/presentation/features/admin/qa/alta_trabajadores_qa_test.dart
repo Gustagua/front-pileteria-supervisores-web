@@ -392,6 +392,37 @@ void main() {
       });
     }
 
+    testWidgets(
+        'aviso de error dentro del diálogo a 375 px y al 200 % sin overflow ni '
+        'perder lo tipeado', (tester) async {
+      final ds = _Fake()
+        ..errorAlCrear = const FunctionsHttpException(
+          status: 403,
+          details: {'error': 'Solo un administrador puede crear trabajadores'},
+        );
+      await _montar(tester, ds,
+          size: const Size(375, 700), textScale: 2, anchoSeccion: 1400);
+      await tester.ensureVisible(find.text('Nuevo'));
+      await tester.tap(find.text('Nuevo'));
+      await tester.pumpAndSettle();
+      await _llenar(tester);
+      final crear = find.widgetWithText(FilledButton, 'Crear');
+      await tester.ensureVisible(crear);
+      await tester.tap(crear);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.text('Solo un administrador puede crear trabajadores'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('nuevo@gustagua.com'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      // Se puede reintentar: el botón vuelve a estar habilitado.
+      expect(tester.widget<FilledButton>(crear).onPressed, isNotNull);
+    });
+
     // QA #16 (menor, ya existía): el encabezado de AdminSectionScaffold (buscador
     // de 250 px + botón) desborda a 375 px.
     testWidgets('sección a 375 px sin overflow (admin)', (tester) async {

@@ -25,6 +25,8 @@ dependencies:
   intl: ^0.19.0
   fl_chart: ^0.71.0
   syncfusion_flutter_xlsio: ^27.1.48
+  # Reporte de errores (Sentry): un solo centro de información para web y mobile (G-19).
+  sentry_flutter: ^9.0.0
 
 dev_dependencies:
   flutter_test:

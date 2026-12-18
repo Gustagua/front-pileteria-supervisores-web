@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'error_reporting.dart';
+
 /// Logger centralizado para VPG Web.
 /// 
 /// Registra queries, errores y eventos importantes.
@@ -38,6 +40,7 @@ class VpgLogger {
   
   /// Log de error en query
   static void queryError(String table, dynamic error) {
+    ErrorReporter.report('Error en query $table', error: error as Object?);
     if (!kDebugMode) return;
     debugPrint('$_prefix ❌ ERROR en $table: $error');
   }
@@ -64,6 +67,7 @@ class VpgLogger {
   
   /// Log de error en mutación
   static void mutationError(String operation, String table, dynamic error) {
+    ErrorReporter.report('Error en $operation $table', error: error as Object?);
     if (!kDebugMode) return;
     debugPrint('$_prefix ❌ ERROR $operation $table: $error');
   }
@@ -101,6 +105,8 @@ class VpgLogger {
   
   /// Log de error genérico
   static void error(String message, {dynamic error, StackTrace? stack}) {
+    // Se reporta siempre (también en release); la consola es solo de debug.
+    ErrorReporter.report(message, error: error as Object?, stack: stack);
     if (!kDebugMode) return;
     
     debugPrint('$_prefix ❌ $message');

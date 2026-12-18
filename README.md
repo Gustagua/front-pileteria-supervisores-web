@@ -42,6 +42,19 @@ GitHub es de solo lectura: **nadie empuja a mano** (ni personas ni agentes) y lo
 
 Si algún día la URL pasa a la forja, es una decisión de Cristian (deploys y espejo) y un cambio coordinado en todas las apps.
 
+### Reporte de errores (Sentry)
+
+La web reporta sus errores a **Sentry**, el mismo centro de información que el mobile (Decisión de Cristian, 18/12/2026, #5). `lib/core/error_reporting.dart` inicializa `sentry_flutter` en `main()` y engancha `VpgLogger`: cada `error`, `queryError` y `mutationError` se reenvía (también en release); los errores no capturados de Flutter y de la zona los toma el SDK.
+
+- **Configuración por `--dart-define`** (nada de esto va en el repo):
+  - `SENTRY_DSN`: DSN del proyecto; en el deploy sale del secreto `SENTRY_DSN` de GitHub Actions. **Sin DSN la app corre normal y no reporta.**
+  - `SENTRY_ENVIRONMENT`: `develop`, `staging` o `production` (el deploy fija `production`; si falta se usa el entorno de `EnvironmentConfig`).
+  - `SENTRY_RELEASE`: opcional; por defecto el SDK arma la release con el nombre y la versión de la app.
+- **Datos personales**: el evento lleva solo el **ID de la cuenta** del usuario (se actualiza al iniciar y cerrar sesión). Nunca correo, nombre, IP ni ubicación: `sendDefaultPii` está apagado, no se adjuntan capturas de pantalla y `beforeSend` descarta del usuario todo menos el ID.
+- **Probarlo**: compilar con un DSN de prueba (`flutter run -d chrome --dart-define=SENTRY_DSN=<dsn de prueba>`), provocar un error de carga y ver el evento en el panel de Sentry con la versión de la app y el ID del usuario.
+- **Source maps**: el deploy compila con `--source-maps`, los sube a Sentry (`@sentry/cli`, release `gpg_web@<versión del tag>`) y **borra los `.map` antes de publicar**: no se sirven con la web. Secretos de Actions: `SENTRY_AUTH_TOKEN` (token propio solo para versiones y source maps), `SENTRY_ORG` y `SENTRY_PROJECT`; sin ellos se salta la subida y el deploy sigue.
+- Cuenta y proyecto de Sentry (una organización y un proyecto por app, cada uno con su DSN): los crea Cristian o un agente con Chrome con su OK; el DSN va como secreto `SENTRY_DSN`.
+
 ### Deuda conocida de tests
 
 Hoy solo existe `test/integration/*` (requiere Supabase) y está fuera de `bin/check.sh`; el check se reduce a `pub get` + `flutter analyze`. Faltan tests unitarios.

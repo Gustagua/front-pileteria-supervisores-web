@@ -63,26 +63,19 @@ class AdminSectionScaffold<T> extends StatelessWidget {
             constraints.maxWidth < _compactHeaderWidth * textScale;
         final padding = constraints.maxWidth < 480 ? 16.0 : 24.0;
 
-        return Padding(
-          padding: EdgeInsets.all(padding),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (isCompact)
-                _buildCompactHeader(theme)
-              else
-                _buildWideHeader(theme),
-              SizedBox(height: padding),
-              // Contenido
-              Expanded(
-                child: isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : items.isEmpty
-                        ? _buildEmptyState(theme)
-                        : _buildTable(theme),
-              ),
-            ],
-          ),
+        // El árbol es el mismo en cualquier ancho y alto: así no se pierde
+        // lo tipeado, el foco ni los inactivos desplegados al hacer zoom o
+        // redimensionar la ventana.
+        return _ScrollingPage(
+          padding: padding,
+          header: (searchKey) => isCompact
+              ? _buildCompactHeader(theme, searchKey)
+              : _buildWideHeader(theme, searchKey),
+          body: isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : items.isEmpty
+                  ? _buildEmptyState(theme)
+                  : _buildTable(theme),
         );
       },
     );
@@ -110,8 +103,9 @@ class AdminSectionScaffold<T> extends StatelessWidget {
     );
   }
 
-  Widget _buildSearchField() {
+  Widget _buildSearchField(Key searchKey) {
     return TextField(
+      key: searchKey,
       decoration: InputDecoration(
         hintText: searchHint,
         prefixIcon: const Icon(Icons.search, size: 20),
@@ -125,11 +119,11 @@ class AdminSectionScaffold<T> extends StatelessWidget {
   }
 
   /// Encabezado en una sola fila (ventanas anchas).
-  Widget _buildWideHeader(ThemeData theme) {
+  Widget _buildWideHeader(ThemeData theme, Key searchKey) {
     return Row(
       children: [
         Expanded(child: _buildTitle(theme)),
-        if (onSearch != null) SizedBox(width: 250, child: _buildSearchField()),
+        if (onSearch != null) SizedBox(width: 250, child: _buildSearchField(searchKey)),
         const SizedBox(width: 16),
         if (actions != null) ...actions!,
         if (onAdd != null)
@@ -144,7 +138,7 @@ class AdminSectionScaffold<T> extends StatelessWidget {
 
   /// Encabezado apilado (ventanas angostas): título y botón «Nuevo» (solo
   /// ícono, con su etiqueta accesible) arriba; buscador flexible debajo.
-  Widget _buildCompactHeader(ThemeData theme) {
+  Widget _buildCompactHeader(ThemeData theme, Key searchKey) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -163,7 +157,7 @@ class AdminSectionScaffold<T> extends StatelessWidget {
         ),
         if (onSearch != null) ...[
           const SizedBox(height: 12),
-          _buildSearchField(),
+          _buildSearchField(searchKey),
         ],
         if (actions != null && actions!.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -241,8 +235,7 @@ class AdminSectionScaffold<T> extends StatelessWidget {
             activeItems,
             inactiveItems,
           );
-          if (constraints.maxWidth >= minWidth) return table;
-          return _HorizontalScroll(width: minWidth, child: table);
+          return _HorizontalScroll(minWidth: minWidth, child: table);
         },
       ),
     );
@@ -391,12 +384,13 @@ class AdminSectionScaffold<T> extends StatelessWidget {
   }
 }
 
-/// Desplazamiento horizontal con barra visible para una tabla más ancha que
-/// su contenedor.
+/// Desplazamiento horizontal para una tabla más ancha que su contenedor. Se
+/// usa siempre (sin desplazamiento si cabe) para que el árbol no cambie al
+/// cruzar el ancho mínimo y no se pierda el estado de las filas.
 class _HorizontalScroll extends StatefulWidget {
-  const _HorizontalScroll({required this.width, required this.child});
+  const _HorizontalScroll({required this.minWidth, required this.child});
 
-  final double width;
+  final double minWidth;
   final Widget child;
 
   @override
@@ -414,14 +408,96 @@ class _HorizontalScrollState extends State<_HorizontalScroll> {
 
   @override
   Widget build(BuildContext context) {
-    return Scrollbar(
-      controller: _controller,
-      thumbVisibility: true,
-      child: SingleChildScrollView(
-        controller: _controller,
-        scrollDirection: Axis.horizontal,
-        child: SizedBox(width: widget.width, child: widget.child),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = math.max(constraints.maxWidth, widget.minWidth);
+        return Scrollbar(
+          controller: _controller,
+          thumbVisibility: width > constraints.maxWidth,
+          child: SingleChildScrollView(
+            controller: _controller,
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(width: width, child: widget.child),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Página de una sección: encabezado y contenido en un desplazamiento
+/// vertical compartido. Si el alto alcanza, el contenido llena el resto y no
+/// hay desplazamiento; si no (zoom del 400 % en una pantalla baja), el
+/// contenido conserva un alto útil mínimo y se desplaza toda la página.
+class _ScrollingPage extends StatefulWidget {
+  const _ScrollingPage({
+    required this.padding,
+    required this.header,
+    required this.body,
+  });
+
+  final double padding;
+
+  /// Recibe la clave del buscador: al ser global, el buscador conserva su
+  /// texto y su foco aunque el encabezado cambie de forma.
+  final Widget Function(GlobalKey searchKey) header;
+  final Widget body;
+
+  /// Alto mínimo del contenido (encabezado de tabla y unas filas).
+  static const double minBodyHeight = 240;
+
+  @override
+  State<_ScrollingPage> createState() => _ScrollingPageState();
+}
+
+class _ScrollingPageState extends State<_ScrollingPage> {
+  final GlobalKey _searchKey = GlobalKey();
+  final GlobalKey _headerKey = GlobalKey();
+  double _headerHeight = 0;
+
+  void _measureHeader() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final box = _headerKey.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.hasSize) return;
+      if ((box.size.height - _headerHeight).abs() > 0.5) {
+        setState(() => _headerHeight = box.size.height);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _measureHeader();
+        final padding = widget.padding;
+        final available = constraints.hasBoundedHeight
+            ? constraints.maxHeight - 2 * padding - padding - _headerHeight
+            : _ScrollingPage.minBodyHeight;
+        final bodyHeight = math.max(_ScrollingPage.minBodyHeight, available);
+
+        return SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.all(padding),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                KeyedSubtree(
+                  key: _headerKey,
+                  child: widget.header(_searchKey),
+                ),
+                SizedBox(height: padding),
+                SizedBox(
+                  width: double.infinity,
+                  height: bodyHeight,
+                  child: widget.body,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

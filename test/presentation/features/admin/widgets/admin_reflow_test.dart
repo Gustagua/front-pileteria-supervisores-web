@@ -96,6 +96,10 @@ Future<void> _cargarFuentes() async {
   await cargar('MaterialIcons', 'MaterialIcons-Regular.otf');
 }
 
+final _scrollHorizontal = find.byWidgetPredicate(
+  (w) => w is SingleChildScrollView && w.scrollDirection == Axis.horizontal,
+);
+
 void main() {
   setUpAll(_cargarFuentes);
 
@@ -205,7 +209,7 @@ void main() {
         final ultima = find.text('uno estado');
         expect(ultima, findsOneWidget);
         await tester.drag(
-          find.byType(SingleChildScrollView).first,
+          _scrollHorizontal,
           const Offset(-2000, 0),
         );
         await tester.pumpAndSettle();
@@ -279,7 +283,8 @@ void main() {
       expect(find.byTooltip('Nuevo'), findsNothing);
       expect(tester.getSize(find.byType(TextField)).width, 250);
       // Con ancho de sobra no hay desplazamiento horizontal.
-      expect(find.byType(Scrollbar), findsNothing);
+      final scroll = tester.widget<SingleChildScrollView>(_scrollHorizontal);
+      expect(scroll.controller!.position.maxScrollExtent, 0);
     });
   });
 

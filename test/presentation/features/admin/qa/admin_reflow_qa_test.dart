@@ -138,8 +138,6 @@ void main() {
         expect(find.textContaining('Beto'), findsNothing);
         expect(_textoBuscador(tester), 'Ana');
       },
-      skip: true,
-      // QA #18: al cruzar 640 px se recrea el buscador y se borra lo tipeado (la lista sigue filtrada)
     );
 
     testWidgets(
@@ -165,8 +163,6 @@ void main() {
           isTrue,
         );
       },
-      skip: true,
-      // QA #18: al cruzar 640 px el buscador pierde el foco
     );
 
     testWidgets(
@@ -181,8 +177,6 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.textContaining('xDiego'), findsWidgets);
       },
-      skip: true,
-      // QA #18: al cruzar el ancho mínimo de la tabla se recrea y se pliegan los inactivos
     );
   });
 
@@ -202,8 +196,6 @@ void main() {
         // de unos pocos píxeles: sin filas alcanzables no hay contenido.
         expect(alto, greaterThanOrEqualTo(100));
       },
-      skip: true,
-      // QA #18: a 320x256 (zoom 400 %) el encabezado apilado no se desplaza y deja la tabla casi sin alto: no se alcanzan las filas
     );
 
     testWidgets(
@@ -212,8 +204,6 @@ void main() {
         await _montar(tester, ancho: 320, alto: 180, cromo: 64);
         expect(tester.takeException(), isNull);
       },
-      skip: true,
-      // QA #18: con alto < ~200 px (zoom 400 % en pantallas de 720 px) el encabezado apilado desborda 56 px
     );
   });
 

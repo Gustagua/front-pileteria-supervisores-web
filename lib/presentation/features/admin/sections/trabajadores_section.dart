@@ -5,17 +5,30 @@ import 'package:gustagua_core/gustagua_core.dart';
 
 import '../../../../data/datasources/admin_datasource.dart';
 import '../widgets/admin_scaffold.dart';
+import 'worker_form_rules.dart';
 
 /// Sección de gestión de trabajadores.
 class TrabajadoresSection extends StatefulWidget {
-  const TrabajadoresSection({super.key});
+  const TrabajadoresSection({
+    super.key,
+    required this.canCreate,
+    this.datasource,
+  });
+
+  /// Solo un admin da de alta trabajadores. Es una comodidad de la pantalla:
+  /// la barrera real es el 403 de `create-worker`.
+  final bool canCreate;
+
+  /// Para inyectar un datasource en los tests.
+  final AdminDatasource? datasource;
 
   @override
   State<TrabajadoresSection> createState() => _TrabajadoresSectionState();
 }
 
 class _TrabajadoresSectionState extends State<TrabajadoresSection> {
-  final AdminDatasource _datasource = AdminDatasource();
+  late final AdminDatasource _datasource =
+      widget.datasource ?? AdminDatasource();
 
   List<WorkerProfile> _items = [];
   List<Cuenta> _cuentas = [];
@@ -171,6 +184,7 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
 
   /// Diálogo para crear un nuevo trabajador.
   Future<void> _showCreateForm() async {
+    if (!widget.canCreate) return;
     final emailController = TextEditingController();
     final passwordController = TextEditingController();
     final nombreController = TextEditingController();
@@ -370,9 +384,11 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                             return;
                           }
                           
-                          if (passwordController.text.length < 6) {
+                          final passwordError =
+                              validateWorkerPassword(passwordController.text);
+                          if (passwordError != null) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('La contraseña debe tener al menos 6 caracteres')),
+                              SnackBar(content: Text(passwordError)),
                             );
                             return;
                           }
@@ -405,7 +421,7 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                             setDialogState(() => isCreating = false);
                             if (mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Error: $e')),
+                                SnackBar(content: Text(workerCreateErrorMessage(e))),
                               );
                             }
                           }
@@ -738,7 +754,7 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
           _ => const SizedBox.shrink(),
         };
       },
-      onAdd: () => _showCreateForm(),
+      onAdd: widget.canCreate ? _showCreateForm : null,
       onEdit: (item) => _showForm(item),
     );
   }

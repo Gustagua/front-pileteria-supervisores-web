@@ -156,7 +156,7 @@ class _MainShellViewState extends State<MainShellView>
           const HotelsView(),
           const ReportsView(),
           const IngresosView(),
-          if (_hasAdminRole) const AdminView(),
+          if (_hasAdminRole) AdminView(isAdmin: _hasAdminRole),
         ],
       ),
     );

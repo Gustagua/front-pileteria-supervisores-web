@@ -107,10 +107,12 @@ class _AdminViewState extends State<AdminView> {
                         color: GustaguaColors.primaryCyan,
                       ),
                       const SizedBox(width: 12),
-                      Text(
-                        'Administración',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                      Flexible(
+                        child: Text(
+                          'Administración',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ],
@@ -154,6 +156,46 @@ class _AdminViewState extends State<AdminView> {
     required bool isWide,
     required VoidCallback onTap,
   }) {
+    final item = InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: isWide ? 12 : 8,
+          vertical: 12,
+        ),
+        child: Row(
+          mainAxisAlignment:
+              isWide ? MainAxisAlignment.start : MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 22,
+              color: isSelected
+                  ? GustaguaColors.primaryCyan
+                  : theme.colorScheme.onSurface.withValues(alpha: 0.7),
+            ),
+            if (isWide) ...[
+              const SizedBox(width: 12),
+              // Con texto ampliado la etiqueta se parte en vez de desbordar.
+              Flexible(
+                child: Text(
+                  label,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight:
+                        isSelected ? FontWeight.w600 : FontWeight.normal,
+                    color: isSelected
+                        ? GustaguaColors.primaryCyan
+                        : theme.colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: isWide ? 12 : 8,
@@ -164,41 +206,9 @@ class _AdminViewState extends State<AdminView> {
             ? GustaguaColors.primaryCyan.withValues(alpha: 0.15)
             : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(8),
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: isWide ? 12 : 8,
-              vertical: 12,
-            ),
-            child: Row(
-              mainAxisAlignment:
-                  isWide ? MainAxisAlignment.start : MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  size: 22,
-                  color: isSelected
-                      ? GustaguaColors.primaryCyan
-                      : theme.colorScheme.onSurface.withValues(alpha: 0.7),
-                ),
-                if (isWide) ...[
-                  const SizedBox(width: 12),
-                  Text(
-                    label,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                      color: isSelected
-                          ? GustaguaColors.primaryCyan
-                          : theme.colorScheme.onSurface,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
+        // Con la barra angosta solo se ve el ícono: la etiqueta va en el
+        // tooltip, que también es su nombre accesible.
+        child: isWide ? item : Tooltip(message: label, child: item),
       ),
     );
   }

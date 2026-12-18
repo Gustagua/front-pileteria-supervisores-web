@@ -193,6 +193,7 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
     var selectedRoles = <String>{};
     var selectedCuentas = <String>{};
     var isCreating = false;
+    String? errorMessage;
 
     await showDialog(
       context: context,
@@ -241,7 +242,7 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                             controller: passwordController,
                             decoration: const InputDecoration(
                               labelText: 'Contraseña *',
-                              hintText: 'Mínimo 6 caracteres',
+                              hintText: 'Mínimo $workerPasswordMin caracteres',
                               prefixIcon: Icon(Icons.lock_outline),
                             ),
                             obscureText: true,
@@ -363,6 +364,12 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                     ),
                   ),
                   
+                  // Los avisos van dentro del diálogo: un SnackBar quedaría bajo la
+                  // barrera (atenuado y lejos del formulario).
+                  if (errorMessage != null) ...[
+                    const SizedBox(height: 12),
+                    _DialogError(message: errorMessage!),
+                  ],
                   const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
@@ -378,22 +385,22 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                           if (emailController.text.trim().isEmpty ||
                               passwordController.text.trim().isEmpty ||
                               nombreController.text.trim().isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Email, contraseña y nombre son requeridos')),
-                            );
+                            setDialogState(() => errorMessage =
+                                'Email, contraseña y nombre son requeridos');
                             return;
                           }
                           
                           final passwordError =
                               validateWorkerPassword(passwordController.text);
                           if (passwordError != null) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(passwordError)),
-                            );
+                            setDialogState(() => errorMessage = passwordError);
                             return;
                           }
                           
-                          setDialogState(() => isCreating = true);
+                          setDialogState(() {
+                            isCreating = true;
+                            errorMessage = null;
+                          });
                           
                           try {
                             await _datasource.createWorker(
@@ -418,12 +425,10 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                               _loadData();
                             }
                           } catch (e) {
-                            setDialogState(() => isCreating = false);
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(workerCreateErrorMessage(e))),
-                              );
-                            }
+                            setDialogState(() {
+                              isCreating = false;
+                              errorMessage = workerCreateErrorMessage(e);
+                            });
                           }
                         },
                         child: isCreating 
@@ -756,6 +761,43 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
       },
       onAdd: widget.canCreate ? _showCreateForm : null,
       onEdit: (item) => _showForm(item),
+    );
+  }
+}
+
+/// Aviso de error dentro de un diálogo: contraste AA y se anuncia a lectores de pantalla.
+class _DialogError extends StatelessWidget {
+  const _DialogError({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: scheme.errorContainer,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.error_outline, size: 20, color: scheme.onErrorContainer),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(color: scheme.onErrorContainer),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

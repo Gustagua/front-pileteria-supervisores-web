@@ -159,7 +159,7 @@ void main() {
       await _abrir(tester);
       expect(find.text('Mínimo 6 caracteres'), findsNothing);
       expect(find.text('Mínimo 8 caracteres'), findsOneWidget);
-    }, skip: _skipQa);
+    });
   });
 
   group('Estados y errores', () {
@@ -347,7 +347,7 @@ void main() {
         return (claro + 0.05) / (oscuro + 0.05);
       });
       expect(ratio, greaterThanOrEqualTo(4.5));
-    }, skip: _skipQa);
+    });
 
     testWidgets('el aviso de error se anuncia (live region del SnackBar)',
         (tester) async {

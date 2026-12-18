@@ -11,7 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
   # Libs por git en GitHub (lo que alcanzan Docker, CI, Actions y Codemagic). El tag nuevo debe estar
-  # empujado a GitHub antes de subir el ref (ver README, «Libs compartidas»).
+  # en GitHub (llega con el espejo) antes de subir el ref (ver README, «Libs compartidas»).
   gustagua_core:
     git:
       url: https://github.com/Gustagua/lib-core.git

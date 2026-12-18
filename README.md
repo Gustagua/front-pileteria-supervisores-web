@@ -52,7 +52,8 @@ La web reporta sus errores a **Sentry**, el mismo centro de información que el 
   - `SENTRY_RELEASE`: opcional; por defecto el SDK arma la release con el nombre y la versión de la app.
 - **Datos personales**: el evento lleva solo el **ID de la cuenta** del usuario (se actualiza al iniciar y cerrar sesión). Nunca correo, nombre, IP ni ubicación: `sendDefaultPii` está apagado, no se adjuntan capturas de pantalla y `beforeSend` descarta del usuario todo menos el ID.
 - **Probarlo**: compilar con un DSN de prueba (`flutter run -d chrome --dart-define=SENTRY_DSN=<dsn de prueba>`), provocar un error de carga y ver el evento en el panel de Sentry con la versión de la app y el ID del usuario.
-- Pendiente de Cristian: cuenta y proyecto de Sentry, el secreto `SENTRY_DSN` y, para stack traces legibles en release, la subida de source maps (hace falta un token de Sentry como secreto).
+- **Source maps**: el deploy compila con `--source-maps`, los sube a Sentry (`@sentry/cli`, release `gpg_web@<versión del tag>`) y **borra los `.map` antes de publicar**: no se sirven con la web. Secretos de Actions: `SENTRY_AUTH_TOKEN` (token propio solo para versiones y source maps), `SENTRY_ORG` y `SENTRY_PROJECT`; sin ellos se salta la subida y el deploy sigue.
+- Cuenta y proyecto de Sentry (una organización y un proyecto por app, cada uno con su DSN): los crea Cristian o un agente con Chrome con su OK; el DSN va como secreto `SENTRY_DSN`.
 
 ### Deuda conocida de tests
 

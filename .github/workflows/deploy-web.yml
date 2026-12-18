@@ -19,6 +19,10 @@ jobs:
       contents: write
     env:
       LIBS_TOKEN: ${{ secrets.GUSTAGUA_LIBS_TOKEN }}
+      # Sentry: token propio solo para versiones y source maps (secretos de Actions, nunca en el repo).
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
     steps:
       - uses: actions/checkout@v4
 
@@ -48,15 +52,30 @@ jobs:
       - name: Scaffold web si falta
         run: '[ -d web ] || flutter create --platforms=web .'
 
+      - name: Release de Sentry
+        run: echo "SENTRY_RELEASE=gpg_web@${GITHUB_REF_NAME#deploy@}" >> "$GITHUB_ENV"
+
       - name: Build Flutter Web
         run: |
-          flutter build web --release \
+          flutter build web --release --source-maps \
             --dart-define=GUSTAGUA_ENV=production \
             --dart-define=SUPABASE_URL_PROD=${{ secrets.SUPABASE_URL_PROD }} \
             --dart-define=SUPABASE_ANON_KEY_PROD=${{ secrets.SUPABASE_ANON_KEY_PROD }} \
             --dart-define=SUPABASE_PUBLISHABLE_KEY_PROD=${{ secrets.SUPABASE_PUBLISHABLE_KEY_PROD }} \
             --dart-define=SENTRY_DSN=${{ secrets.SENTRY_DSN }} \
-            --dart-define=SENTRY_ENVIRONMENT=production
+            --dart-define=SENTRY_ENVIRONMENT=production \
+            --dart-define=SENTRY_RELEASE=${SENTRY_RELEASE}
+
+      # Los source maps se suben a Sentry en cada deploy y NO se publican con la web. Sin token (todavía
+      # no existe la cuenta de Sentry) se salta la subida; los .map se borran igual.
+      - name: Subir los source maps a Sentry
+        if: env.SENTRY_AUTH_TOKEN != '' && env.SENTRY_ORG != '' && env.SENTRY_PROJECT != ''
+        run: |
+          npx --yes @sentry/cli@2 sourcemaps inject build/web
+          npx --yes @sentry/cli@2 sourcemaps upload --release "$SENTRY_RELEASE" build/web
+
+      - name: Borrar los source maps antes de publicar
+        run: find build/web -name '*.map' -type f -delete
 
       - name: Publicar el build en la rama de deploy
         run: |

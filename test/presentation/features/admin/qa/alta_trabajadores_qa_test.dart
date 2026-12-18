@@ -428,12 +428,12 @@ void main() {
     testWidgets('sección a 375 px sin overflow (admin)', (tester) async {
       await _montar(tester, _Fake(), size: const Size(375, 700));
       expect(tester.takeException(), isNull);
-    }, skip: _skipQa);
+    });
 
     testWidgets('sección a 375 px sin overflow (sin admin)', (tester) async {
       await _montar(tester, _Fake(),
           canCreate: false, size: const Size(375, 700));
       expect(tester.takeException(), isNull);
-    }, skip: _skipQa);
+    });
   });
 }

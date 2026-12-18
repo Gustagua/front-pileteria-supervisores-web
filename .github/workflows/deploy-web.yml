@@ -10,7 +10,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  FLUTTER_VERSION: '3.27.4'
   DEPLOY_BRANCH: 'deploy/gpg-web'
 
 jobs:
@@ -23,11 +22,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # La versión de Flutter sale de `.flutter-version` (única fuente: dockerfile.dev, CI y deploy la comparten;
+      # bin/check.sh falla si no coinciden).
+      - name: Versión de Flutter (.flutter-version)
+        id: flutter-version
+        run: echo "version=$(tr -d '[:space:]' < .flutter-version)" >> "$GITHUB_OUTPUT"
+
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+          flutter-version: ${{ steps.flutter-version.outputs.version }}
           channel: stable
           cache: true
+
+      - name: Mostrar la versión de Flutter
+        run: flutter --version
 
       # Las libs (lib-core, lib-ui) se resuelven por git; si son privadas hace falta un token con lectura.
       - name: Acceso a las libs privadas

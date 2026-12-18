@@ -4,6 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+./bin/check-flutter-version.sh
+
 flutter pub get
 flutter analyze --no-fatal-infos --no-fatal-warnings
 

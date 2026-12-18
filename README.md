@@ -1,16 +1,20 @@
-# gpg_web
+# front-pileteria-supervisores-web
 
-A new Flutter project.
+Panel web de los supervisores de piletería: revisión de reportes, alertas y tendencias
 
-## Getting Started
+**Estado: migrado desde el monorepo `gustagua`** — repo creado según la nomenclatura de [ADR-001](https://github.com/Gustagua/docs-organizacion/blob/main/docs/decisiones/ADR-001-multi-repo-capa-usuario-plataforma.md); el código y su historial vienen del monorepo original.
 
-This project is a starting point for a Flutter application.
+## Contexto
 
-A few resources to get you started if this is your first Flutter project:
+Parte del sistema [Gustagua](https://github.com/Gustagua). La arquitectura, los flujos y las decisiones viven en la [documentación de la organización](https://github.com/Gustagua/docs-organizacion).
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+- Antes: `apps/pileteria/gpg-web` (GPG Web; la doc de producto lo llama VPG Web). Doc de la app: [`docs/app.md`](./docs/app.md).
+- Stack: Flutter Web (Cloudflare Pages), Supabase vía [`lib-core`](https://github.com/Gustagua/lib-core) y [`lib-ui`](https://github.com/Gustagua/lib-ui).
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## El panel muestra y revisa; no decide permisos
+
+Esta app habla **directo con Supabase** a través de [`lib-core`](https://github.com/Gustagua/lib-core) mientras no exista su BFF ([ADR-002](https://github.com/Gustagua/docs-organizacion/blob/main/docs/decisiones/ADR-002-bff-por-aplicacion-diferido.md)). La autoridad de permisos es la **RLS del backend**, nunca la app: ocultar un botón no es una regla de acceso. En el cliente solo van la URL y la clave `anon`/publishable, inyectadas con `--dart-define`; **nunca una `service_role`** ni ningún secreto.
+
+## Licencia
+
+Uso propio — todos los derechos reservados. Ver [LICENSE](./LICENSE).

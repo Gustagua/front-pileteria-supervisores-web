@@ -1,0 +1,62 @@
+name: Build & Deploy Web to Cloudflare Pages
+
+on:
+  push:
+    tags:
+      - 'deploy@*'        # deploy@<version>
+
+concurrency:
+  group: deploy-web-${{ github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.27.4'
+  DEPLOY_BRANCH: 'deploy/gpg-web'
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      LIBS_TOKEN: ${{ secrets.GUSTAGUA_LIBS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      # Las libs (lib-core, lib-ui) se resuelven por git; si son privadas hace falta un token con lectura.
+      - name: Acceso a las libs privadas
+        if: env.LIBS_TOKEN != ''
+        run: git config --global url."https://x-access-token:${LIBS_TOKEN}@github.com/".insteadOf "https://github.com/"
+
+      - name: Dependencias
+        run: flutter pub get
+
+      - name: Scaffold web si falta
+        run: '[ -d web ] || flutter create --platforms=web .'
+
+      - name: Build Flutter Web
+        run: |
+          flutter build web --release \
+            --dart-define=GUSTAGUA_ENV=production \
+            --dart-define=SUPABASE_URL_PROD=${{ secrets.SUPABASE_URL_PROD }} \
+            --dart-define=SUPABASE_ANON_KEY_PROD=${{ secrets.SUPABASE_ANON_KEY_PROD }} \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY_PROD=${{ secrets.SUPABASE_PUBLISHABLE_KEY_PROD }}
+
+      - name: Publicar el build en la rama de deploy
+        run: |
+          VERSION="${GITHUB_REF_NAME#deploy@}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          cp -r build/web /tmp/web-build
+          git checkout --orphan "$DEPLOY_BRANCH"
+          git rm -rf . >/dev/null 2>&1 || true
+          cp -r /tmp/web-build/* .
+          git add -A
+          git commit -m "deploy: ${GITHUB_REPOSITORY#*/}@${VERSION}"
+          git push origin "$DEPLOY_BRANCH" --force

@@ -9,7 +9,7 @@ const _reporteSelectQuery = '''
   *,
   piscinas:piscina_id(id, nombre, cuenta_id),
   reporte_mediciones(medicion_tipo_id, valor_decimal, valor_entero, medicion_tipos:medicion_tipo_id(codigo, nombre, unidad, rango_critico_bajo, rango_warning_bajo, rango_ideal_min, rango_ideal_max, rango_warning_alto, rango_critico_alto)),
-  reporte_imagenes(id, url, created_at),
+  reporte_imagenes(*),
   reporte_tareas(tarea_id, tareas:tarea_id(nombre))
 ''';
 

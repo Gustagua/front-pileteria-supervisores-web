@@ -2,6 +2,7 @@ import 'package:gustagua_core/gustagua_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/logger.dart';
+import '../../domain/entities/report_photos.dart';
 
 /// Reporte con datos relacionados resueltos (evita joins cross-schema).
 class ReporteConDatos {
@@ -26,6 +27,9 @@ class ReporteConDatos {
   final List<Map<String, dynamic>> tareas;
   final List<Map<String, dynamic>> imagenes;
   final List<Map<String, dynamic>> items;
+
+  /// Fotos separadas entre las que se pueden mostrar y las que faltan llegar.
+  late final ReportPhotos photos = ReportPhotos.fromRows(imagenes);
 
   /// Configuración de tareas asignadas a la piscina (tareas_piscina).
   /// Incluye scheduling (frecuencia, intervalo, ultima_ejecucion) y los datos

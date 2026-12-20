@@ -136,7 +136,7 @@ class _TareasSectionState extends State<TareasSection> {
             } else {
               await _datasource.createTarea(data);
             }
-            if (mounted) navigator.pop();
+            if (context.mounted) navigator.pop();
             unawaited(_loadData());
           } catch (e) {
             if (mounted) {

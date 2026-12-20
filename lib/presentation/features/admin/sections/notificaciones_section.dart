@@ -706,7 +706,7 @@ class _NotificacionesSectionState extends State<NotificacionesSection>
                             } else {
                               await _datasource.createAlertPreset(data);
                             }
-                            if (mounted) navigator.pop();
+                            if (context.mounted) navigator.pop();
                             unawaited(_loadData());
                           } catch (e) {
                             if (mounted) {

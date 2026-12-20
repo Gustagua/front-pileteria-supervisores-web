@@ -279,7 +279,7 @@ class _ProductosSectionState extends State<ProductosSection> {
               } else {
                 await _datasource.createProducto(data);
               }
-              if (mounted) navigator.pop();
+              if (context.mounted) navigator.pop();
               unawaited(_loadData());
             } catch (e) {
               if (mounted) {

@@ -169,7 +169,7 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
             final messenger = ScaffoldMessenger.of(context);
             try {
               await _datasource.updateWorker(item.id, data);
-              if (mounted) navigator.pop();
+              if (context.mounted) navigator.pop();
               unawaited(_loadData());
             } catch (e) {
               if (mounted) {
@@ -421,8 +421,9 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                               cuentas: selectedCuentas.isEmpty ? null : selectedCuentas.toList(),
                             );
                             
+                            if (context.mounted) navigator.pop();
+                            
                             if (mounted) {
-                              navigator.pop();
                               messenger.showSnackBar(
                                 const SnackBar(content: Text('Trabajador creado correctamente')),
                               );
@@ -543,8 +544,9 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                               }
                             }
                             
+                            if (context.mounted) navigator.pop();
+                            
                             if (mounted) {
-                              navigator.pop();
                               messenger.showSnackBar(
                                 const SnackBar(content: Text('Roles actualizados')),
                               );
@@ -664,8 +666,9 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                               await _datasource.assignCuentaToWorker(worker.id, id);
                             }
                             
+                            if (context.mounted) navigator.pop();
+                            
                             if (mounted) {
-                              navigator.pop();
                               messenger.showSnackBar(
                                 const SnackBar(content: Text('Asignaciones guardadas')),
                               );

@@ -150,7 +150,7 @@ class _PropiedadesSectionState extends State<PropiedadesSection> {
             } else {
               await _datasource.createPropiedad(data);
             }
-            if (mounted) navigator.pop();
+            if (context.mounted) navigator.pop();
             unawaited(_loadData());
           } catch (e) {
             if (mounted) {

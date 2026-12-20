@@ -232,7 +232,7 @@ class _PiscinasSectionState extends State<PiscinasSection> {
               } else {
                 await _datasource.createPiscina(data);
               }
-              if (mounted) navigator.pop();
+              if (context.mounted) navigator.pop();
               unawaited(_loadData());
             } catch (e) {
               if (mounted) {

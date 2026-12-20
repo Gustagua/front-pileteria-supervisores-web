@@ -173,7 +173,7 @@ class _ClientesSectionState extends State<ClientesSection> {
               } else {
                 await _datasource.createCuenta(data);
               }
-              if (mounted) navigator.pop();
+              if (context.mounted) navigator.pop();
               unawaited(_loadData());
             } catch (e) {
               if (mounted) {

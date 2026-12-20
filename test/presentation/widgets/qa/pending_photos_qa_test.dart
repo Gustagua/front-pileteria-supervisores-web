@@ -22,7 +22,7 @@ Map<String, dynamic> _foto(int id, {String? estado = 'activa', String? url}) =>
     {
       'id': id,
       'url': url ?? 'https://fotos.test/$id.jpg',
-      if (estado != null) 'estado_archivo': estado,
+      if (estado != null) 'estado_foto': estado,
     };
 
 ReporteConDatos _reporte(List<Map<String, dynamic>> fotos) {
@@ -266,8 +266,8 @@ void main() {
         ReportContentWidget(
           reporteData: _reporte([
             _foto(1),
-            {'id': 2, 'estado_archivo': 'pendiente'},
-            {'id': 3, 'url': null, 'estado_archivo': 'pendiente'},
+            {'id': 2, 'estado_foto': 'pendiente'},
+            {'id': 3, 'url': null, 'estado_foto': 'pendiente'},
           ]),
         ),
       );

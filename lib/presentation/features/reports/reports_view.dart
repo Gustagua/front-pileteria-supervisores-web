@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../data/datasources/report_datasource.dart';
 import '../../../core/logger.dart';
+import '../../widgets/discarded_photos_notice.dart';
 import '../review/review_flow_view.dart';
 import 'report_detail_view.dart';
 
@@ -1240,6 +1241,12 @@ class _ReporteCard extends StatelessWidget {
                     ],
                   ),
                 ),
+              ],
+
+              // Fotos que el piletero descartó (si hay)
+              if (reporteData.photos.hasDiscarded) ...[
+                const SizedBox(height: 8),
+                DiscardedPhotosLabel(photos: reporteData.photos),
               ],
 
               const SizedBox(height: 12),

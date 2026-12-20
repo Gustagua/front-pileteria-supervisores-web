@@ -13,7 +13,7 @@ import 'package:gustagua_core/gustagua_core.dart';
 Map<String, dynamic> _foto(int id, {bool pendiente = false}) => {
   'id': id,
   'url': 'https://fotos.test/$id.jpg',
-  'estado_archivo': pendiente ? 'pendiente' : 'activa',
+  'estado_foto': pendiente ? 'pendiente' : 'activa',
 };
 
 ReporteConDatos _reporte({required int llegadas, required int pendientes}) {

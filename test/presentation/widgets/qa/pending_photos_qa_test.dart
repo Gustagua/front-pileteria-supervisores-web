@@ -207,11 +207,8 @@ void main() {
     for (final oscuro in [false, true]) {
       final tema = oscuro ? 'oscuro' : 'claro';
 
-      // QA #13: el texto secundario del aviso («Las fotos se muestran…») tiene
-      // contraste 4,14:1 en el tema claro (mínimo AA 4,5:1). Se saca el skip
-      // cuando se arregle.
-      testWidgets('contraste de texto (tema $tema)', skip: !oscuro,
-          (tester) async {
+      // QA #13: el texto secundario del aviso usa onSurfaceVariant (AA 4,5:1).
+      testWidgets('contraste de texto (tema $tema)', (tester) async {
         final handle = tester.ensureSemantics();
         await _montar(
           tester,

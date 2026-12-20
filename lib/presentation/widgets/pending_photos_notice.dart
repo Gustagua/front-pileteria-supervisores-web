@@ -13,7 +13,8 @@ class PendingPhotosNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = theme.colorScheme.onSurface;
+    // onSurfaceVariant sobre surfaceContainerHighest cumple AA (4,5:1) en claro y oscuro.
+    final color = theme.colorScheme.onSurfaceVariant;
 
     return Container(
       width: double.infinity,
@@ -46,7 +47,7 @@ class PendingPhotosNotice extends StatelessWidget {
                   'Las fotos se muestran cuando el teléfono del piletero '
                   'las sube. Volvé a abrir el reporte más tarde.',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: color.withValues(alpha: 0.7),
+                    color: color,
                   ),
                 ),
               ],

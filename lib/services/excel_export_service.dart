@@ -1,12 +1,8 @@
-// ignore_for_file: avoid_web_libraries_in_flutter
-
-import 'dart:html' as html;
-import 'dart:typed_data';
-
 import 'package:intl/intl.dart';
 import 'package:syncfusion_flutter_xlsio/xlsio.dart';
 
 import '../data/models/cuenta_report_data.dart';
+import 'file_download.dart';
 
 /// Servicio para generar y descargar reportes Excel.
 class ExcelExportService {
@@ -41,7 +37,7 @@ class ExcelExportService {
 
     final filename =
         'Reporte_${data.cuentaNombre.replaceAll(' ', '_')}_${DateFormat('yyyyMMdd').format(data.fechaInicio)}_${DateFormat('yyyyMMdd').format(data.fechaFin)}.xlsx';
-    _downloadFile(bytes, filename);
+    downloadFile(bytes, filename);
   }
 
   static void _addResumenSheet(Workbook workbook, CuentaReportData data) {
@@ -238,14 +234,5 @@ class ExcelExportService {
       return '${hours}h ${mins}m';
     }
     return '${mins}m';
-  }
-
-  static void _downloadFile(List<int> bytes, String filename) {
-    final blob = html.Blob([Uint8List.fromList(bytes)]);
-    final url = html.Url.createObjectUrlFromBlob(blob);
-    html.AnchorElement(href: url)
-      ..setAttribute('download', filename)
-      ..click();
-    html.Url.revokeObjectUrl(url);
   }
 }

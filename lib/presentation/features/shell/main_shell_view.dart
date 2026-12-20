@@ -3,7 +3,6 @@ import 'package:gustagua_core/gustagua_core.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 import 'package:provider/provider.dart';
 
-
 import '../../../core/theme_notifier.dart';
 import '../../../data/datasources/worker_datasource.dart';
 import '../admin/admin_view.dart';
@@ -17,8 +16,36 @@ enum MainTab { hoteles, reportes, ingresos, admin }
 /// Shell principal con navegación por tabs.
 ///
 /// Contiene: Hoteles | Reportes | Ingresos
+///
+/// La barra superior se adapta al ancho (reflow AA, WCAG 1.4.10): por debajo
+/// de [wideBreakpoint] px (ajustado por la escala de texto) las pestañas pasan
+/// a un menú y el logo, el ambiente y el usuario se compactan.
 class MainShellView extends StatefulWidget {
-  const MainShellView({super.key});
+  /// Los parámetros opcionales existen para inyectar dependencias en los
+  /// tests (Supabase real no está disponible); en la app no se pasan.
+  const MainShellView({
+    super.key,
+    this.workerDatasource,
+    this.currentUserId,
+    this.onSignOut,
+    this.bodyBuilder,
+  });
+
+  /// Ancho de contenido (a escala de texto 1) desde el cual la barra muestra
+  /// pestañas, logo con nombre y usuario completos.
+  static const double wideBreakpoint = 1000;
+
+  /// Fuente de perfil y roles. Por defecto, [WorkerDatasource].
+  final WorkerDatasource? workerDatasource;
+
+  /// Id del usuario con sesión. Por defecto, el de `SupabaseClientConfig`.
+  final String? Function()? currentUserId;
+
+  /// Cierre de sesión. Por defecto, `signOut` de Supabase.
+  final Future<void> Function()? onSignOut;
+
+  /// Contenido de cada pestaña. Por defecto, las vistas reales.
+  final List<Widget> Function(bool isAdmin)? bodyBuilder;
 
   @override
   State<MainShellView> createState() => _MainShellViewState();
@@ -27,7 +54,8 @@ class MainShellView extends StatefulWidget {
 class _MainShellViewState extends State<MainShellView>
     with SingleTickerProviderStateMixin {
   TabController? _tabController;
-  final WorkerDatasource _workerDatasource = WorkerDatasource();
+  late final WorkerDatasource _workerDatasource =
+      widget.workerDatasource ?? WorkerDatasource();
 
   WorkerProfile? _currentUser;
   List<String> _userRoles = [];
@@ -47,12 +75,14 @@ class _MainShellViewState extends State<MainShellView>
   }
 
   Future<void> _loadCurrentUser() async {
-    final user = SupabaseClientConfig.auth.currentUser;
-    if (user != null) {
+    final userId = widget.currentUserId != null
+        ? widget.currentUserId!()
+        : SupabaseClientConfig.auth.currentUser?.id;
+    if (userId != null) {
       try {
         // Cargar perfil y roles en paralelo
-        final profileFuture = _workerDatasource.getProfileById(user.id);
-        final rolesFuture = _workerDatasource.getUserRoles(user.id);
+        final profileFuture = _workerDatasource.getProfileById(userId);
+        final rolesFuture = _workerDatasource.getUserRoles(userId);
 
         final results = await Future.wait([profileFuture, rolesFuture]);
         _currentUser = results[0] as WorkerProfile?;
@@ -74,14 +104,24 @@ class _MainShellViewState extends State<MainShellView>
   }
 
   Future<void> _logout() async {
+    final onSignOut = widget.onSignOut;
+    if (onSignOut != null) {
+      await onSignOut();
+      return;
+    }
     await SupabaseClientConfig.auth.signOut();
   }
+
+  List<String> get _tabLabels => [
+        'Hoteles',
+        'Reportes',
+        'Ingresos',
+        if (_hasAdminRole) 'Admin',
+      ];
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isWide = screenWidth > 600;
     final themeNotifier = context.watch<ThemeNotifier>();
 
     if (_tabController == null) {
@@ -108,42 +148,18 @@ class _MainShellViewState extends State<MainShellView>
           child: SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  // Logo y nombre
-                  _buildLogo(theme),
-
-                  const SizedBox(width: 32),
-
-                  // Tabs compactos
-                  _buildTabs(theme),
-
-                  const SizedBox(width: 12),
-
-                  // Badge de ambiente (solo no-production)
-                  _buildEnvironmentBadge(theme),
-
-                  const Spacer(),
-
-                  // Selector de tema
-                  IconButton(
-                    onPressed: themeNotifier.toggleTheme,
-                    icon: Icon(
-                      themeNotifier.isDark ? Icons.light_mode : Icons.dark_mode,
-                      size: 20,
-                    ),
-                    tooltip: themeNotifier.isDark
-                        ? 'Cambiar a modo claro'
-                        : 'Cambiar a modo oscuro',
-                    style: IconButton.styleFrom(
-                      foregroundColor: theme.colorScheme.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-
-                  // Usuario y acciones
-                  if (!_isLoadingUser) _buildUserSection(theme, isWide),
-                ],
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // La escala de texto agranda las etiquetas: el punto de
+                  // corte crece con ella para que el modo ancho siga cabiendo.
+                  final textScale =
+                      MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 4.0);
+                  final isCompact = constraints.maxWidth <
+                      MainShellView.wideBreakpoint * textScale;
+                  return isCompact
+                      ? _buildCompactBar(theme, themeNotifier)
+                      : _buildWideBar(theme, themeNotifier);
+                },
               ),
             ),
           ),
@@ -152,12 +168,121 @@ class _MainShellViewState extends State<MainShellView>
       body: TabBarView(
         controller: _tabController!,
         physics: const NeverScrollableScrollPhysics(),
-        children: [
-          const HotelsView(),
-          const ReportsView(),
-          const IngresosView(),
-          if (_hasAdminRole) AdminView(isAdmin: _hasAdminRole),
+        children: widget.bodyBuilder?.call(_hasAdminRole) ??
+            [
+              const HotelsView(),
+              const ReportsView(),
+              const IngresosView(),
+              if (_hasAdminRole) AdminView(isAdmin: _hasAdminRole),
+            ],
+      ),
+    );
+  }
+
+  /// Barra completa: logo con nombre, pestañas, ambiente, tema y usuario.
+  Widget _buildWideBar(ThemeData theme, ThemeNotifier themeNotifier) {
+    return Row(
+      children: [
+        // Logo y nombre
+        _buildLogo(theme),
+
+        const SizedBox(width: 32),
+
+        // Tabs compactos
+        _buildTabs(theme),
+
+        const SizedBox(width: 12),
+
+        // Badge de ambiente (solo no-production)
+        _buildEnvironmentBadge(theme),
+
+        const Spacer(),
+
+        _buildThemeToggle(theme, themeNotifier),
+        const SizedBox(width: 8),
+
+        // Usuario y acciones
+        if (!_isLoadingUser)
+          Flexible(child: _buildUserSection(theme, isCompact: false)),
+      ],
+    );
+  }
+
+  /// Barra angosta: menú de secciones, marca, sección actual, ambiente
+  /// abreviado, tema y cierre de sesión. Nada fijo supera los 320 px.
+  Widget _buildCompactBar(ThemeData theme, ThemeNotifier themeNotifier) {
+    final controller = _tabController!;
+    return Row(
+      children: [
+        _buildTabsMenu(theme),
+        const SizedBox(width: 4),
+        Semantics(
+          label: 'Gustagua',
+          excludeSemantics: true,
+          child: GustaguaLogo.mark(
+            size: 32,
+            forceDark: theme.brightness == Brightness.dark,
+          ),
+        ),
+        const SizedBox(width: 8),
+        // Sección actual: ocupa lo que sobre y se recorta con puntos.
+        Expanded(
+          child: AnimatedBuilder(
+            animation: controller,
+            builder: (context, _) => Text(
+              _tabLabels[controller.index],
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ),
+        _buildEnvironmentBadge(theme, isCompact: true),
+        _buildThemeToggle(theme, themeNotifier),
+        if (!_isLoadingUser) _buildUserSection(theme, isCompact: true),
+      ],
+    );
+  }
+
+  /// Menú que reemplaza a las pestañas en la barra angosta.
+  Widget _buildTabsMenu(ThemeData theme) {
+    final controller = _tabController!;
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) => PopupMenuButton<int>(
+        tooltip: 'Secciones (actual: ${_tabLabels[controller.index]})',
+        icon: const Icon(Icons.menu, size: 24),
+        style: IconButton.styleFrom(
+          foregroundColor: theme.colorScheme.primary,
+        ),
+        onSelected: controller.animateTo,
+        itemBuilder: (context) => [
+          for (var i = 0; i < _tabLabels.length; i++)
+            CheckedPopupMenuItem<int>(
+              value: i,
+              checked: i == controller.index,
+              child: Text(_tabLabels[i]),
+            ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildThemeToggle(ThemeData theme, ThemeNotifier themeNotifier) {
+    return IconButton(
+      onPressed: themeNotifier.toggleTheme,
+      icon: Icon(
+        themeNotifier.isDark ? Icons.light_mode : Icons.dark_mode,
+        size: 20,
+      ),
+      tooltip: themeNotifier.isDark
+          ? 'Cambiar a modo claro'
+          : 'Cambiar a modo oscuro',
+      style: IconButton.styleFrom(
+        foregroundColor: theme.colorScheme.primary,
       ),
     );
   }
@@ -222,7 +347,7 @@ class _MainShellViewState extends State<MainShellView>
     );
   }
 
-  Widget _buildEnvironmentBadge(ThemeData theme) {
+  Widget _buildEnvironmentBadge(ThemeData theme, {bool isCompact = false}) {
     final env = EnvironmentConfig.current;
 
     if (env == GustaguaEnvironment.production) {
@@ -257,17 +382,23 @@ class _MainShellViewState extends State<MainShellView>
       GustaguaEnvironment.production => Colors.transparent,
     };
 
-    return Tooltip(
-      message: 'Ambiente actual: ${label.toLowerCase()}',
+    final message = 'Ambiente actual: ${label.toLowerCase()}';
+    // En la barra angosta solo va la inicial; el aviso completo queda en el
+    // tooltip y en la etiqueta accesible.
+    final badge = Tooltip(
+      message: message,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: EdgeInsets.symmetric(
+          horizontal: isCompact ? 8 : 10,
+          vertical: 5,
+        ),
         decoration: BoxDecoration(
           color: backgroundColor,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: borderColor),
         ),
         child: Text(
-          label,
+          isCompact ? label[0] : label,
           style: theme.textTheme.labelSmall?.copyWith(
             color: textColor,
             fontWeight: FontWeight.w700,
@@ -276,20 +407,21 @@ class _MainShellViewState extends State<MainShellView>
         ),
       ),
     );
+    if (!isCompact) return badge;
+    return Semantics(label: message, excludeSemantics: true, child: badge);
   }
 
-  Widget _buildUserSection(ThemeData theme, bool isWide) {
+  Widget _buildUserSection(ThemeData theme, {required bool isCompact}) {
+    final user = _currentUser;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (isWide && _currentUser != null) ...[
+        if (!isCompact && user != null) ...[
           CircleAvatar(
             radius: 16,
             backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.1),
             child: Text(
-              _currentUser!.nombre.isNotEmpty
-                  ? _currentUser!.nombre[0].toUpperCase()
-                  : '?',
+              user.nombre.isNotEmpty ? user.nombre[0].toUpperCase() : '?',
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w600,
                 color: theme.colorScheme.primary,
@@ -297,10 +429,14 @@ class _MainShellViewState extends State<MainShellView>
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            _currentUser!.nombreCompleto,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w500,
+          Flexible(
+            child: Text(
+              user.nombreCompleto,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
           const SizedBox(width: 16),
@@ -308,7 +444,10 @@ class _MainShellViewState extends State<MainShellView>
         IconButton(
           onPressed: _logout,
           icon: const Icon(Icons.logout, size: 20),
-          tooltip: 'Cerrar sesión',
+          // Sin lugar para el nombre en la barra angosta: va en la etiqueta.
+          tooltip: isCompact && user != null
+              ? 'Cerrar sesión de ${user.nombreCompleto}'
+              : 'Cerrar sesión',
           style: IconButton.styleFrom(
             foregroundColor: theme.colorScheme.error,
           ),

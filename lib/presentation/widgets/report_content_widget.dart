@@ -3,6 +3,8 @@ import 'package:gustagua_core/gustagua_core.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 
 import '../../data/datasources/report_datasource.dart';
+import '../../domain/entities/report_photos.dart';
+import 'pending_photos_notice.dart';
 
 /// Widget compartido para mostrar el contenido de un reporte.
 /// 
@@ -26,7 +28,10 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
   int _selectedImageIndex = 0;
 
   Reporte get reporte => widget.reporteData.reporte;
-  List<Map<String, dynamic>> get imagenes => widget.reporteData.imagenes;
+  ReportPhotos get photos => widget.reporteData.photos;
+
+  /// Solo las fotos que ya llegaron: una pendiente no se intenta cargar.
+  List<Map<String, dynamic>> get imagenes => photos.loaded;
   List<Map<String, dynamic>> get mediciones => widget.reporteData.mediciones;
   List<Map<String, dynamic>> get tareas => widget.reporteData.tareas;
   List<Map<String, dynamic>> get items => widget.reporteData.items;
@@ -60,6 +65,19 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
   // ============================================================
 
   Widget _buildImageSection(ThemeData theme) {
+    final section = _buildImageCard(theme);
+    if (!photos.hasPending) return section;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        section,
+        const SizedBox(height: 12),
+        PendingPhotosNotice(photos: photos),
+      ],
+    );
+  }
+
+  Widget _buildImageCard(ThemeData theme) {
     if (imagenes.isEmpty) {
       return AdaptiveCard(
         child: Container(
@@ -75,7 +93,9 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Sin imágenes',
+                photos.hasPending
+                    ? 'Todavía no llegó ninguna foto'
+                    : 'Sin imágenes',
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                 ),

@@ -5,6 +5,7 @@ import '../../core/logger.dart';
 import '../../domain/entities/hotel_con_estado.dart';
 import '../../domain/entities/piscina_con_estado.dart';
 import '../../domain/entities/piscina_estado.dart';
+import '../../domain/entities/report_photos.dart';
 
 /// Datasource para obtener datos de hoteles y piscinas.
 class HotelDatasource {
@@ -68,7 +69,7 @@ class HotelDatasource {
         .select('''
           id, piscina_id, estado, observaciones, realizado_en, revisor_id,
           reporte_mediciones(medicion_tipo_id, valor_decimal),
-          reporte_imagenes(url)
+          reporte_imagenes(*)
         ''')
         .gte('realizado_en', inicioDelDia.toIso8601String())
         .lt('realizado_en', finDelDia.toIso8601String())
@@ -209,8 +210,12 @@ class HotelDatasource {
       estadoMediciones = _calcularEstadoMediciones(mediciones);
 
       // Extraer primera imagen
-      final imagenes = reporte['reporte_imagenes'] as List?;
-      if (imagenes != null && imagenes.isNotEmpty) {
+      // Solo fotos ya llegadas: una pendiente no tiene nada que cargar.
+      final imagenes = ReportPhotos.fromRows(
+        (reporte['reporte_imagenes'] as List?)?.cast<Map<String, dynamic>>() ??
+            const [],
+      ).loaded;
+      if (imagenes.isNotEmpty) {
         primeraImagenUrl = imagenes.first['url'] as String?;
       }
     }

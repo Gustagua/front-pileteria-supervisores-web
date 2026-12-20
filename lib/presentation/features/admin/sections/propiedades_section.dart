@@ -1,4 +1,4 @@
-// ignore_for_file: use_build_context_synchronously
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
@@ -142,17 +142,19 @@ class _PropiedadesSectionState extends State<PropiedadesSection> {
             'descripcion': descripcionController.text.trim().isEmpty ? null : descripcionController.text.trim(),
           };
           
+          final navigator = Navigator.of(context);
+          final messenger = ScaffoldMessenger.of(context);
           try {
             if (isEdit) {
               await _datasource.updatePropiedad(item['id'] as int, data);
             } else {
               await _datasource.createPropiedad(data);
             }
-            if (mounted) Navigator.of(context).pop();
-            _loadData();
+            if (mounted) navigator.pop();
+            unawaited(_loadData());
           } catch (e) {
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
+              messenger.showSnackBar(
                 SnackBar(content: Text('Error: $e')),
               );
             }

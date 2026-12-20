@@ -1,4 +1,4 @@
-// ignore_for_file: use_build_context_synchronously
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
@@ -165,17 +165,19 @@ class _ClientesSectionState extends State<ClientesSection> {
               'activo': activo,
             };
             
+            final navigator = Navigator.of(context);
+            final messenger = ScaffoldMessenger.of(context);
             try {
               if (isEdit) {
                 await _datasource.updateCuenta(item.id, data);
               } else {
                 await _datasource.createCuenta(data);
               }
-              if (mounted) Navigator.of(context).pop();
-              _loadData();
+              if (mounted) navigator.pop();
+              unawaited(_loadData());
             } catch (e) {
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
+                messenger.showSnackBar(
                   SnackBar(content: Text('Error: $e')),
                 );
               }
@@ -212,7 +214,7 @@ class _ClientesSectionState extends State<ClientesSection> {
     if (options == null || !mounted) return;
 
     // Mostrar loading
-    showDialog(
+    unawaited(showDialog(
       context: context,
       barrierDismissible: false,
       builder: (_) => const AlertDialog(
@@ -225,7 +227,7 @@ class _ClientesSectionState extends State<ClientesSection> {
           ],
         ),
       ),
-    );
+    ));
 
     try {
       // Obtener datos en paralelo

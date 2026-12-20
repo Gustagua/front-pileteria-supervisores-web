@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 ./bin/check-flutter-version.sh
 
 flutter pub get
-flutter analyze --no-fatal-infos --no-fatal-warnings
+flutter analyze --no-fatal-infos
 
 # test/integration/* necesita un Supabase real o local levantado (falla en setUpAll): fuera del check.
 # Hoy no hay otros tests: cuando se agreguen, este bloque los corre.

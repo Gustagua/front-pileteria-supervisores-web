@@ -1,4 +1,4 @@
-// ignore_for_file: use_build_context_synchronously
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
@@ -165,13 +165,15 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
               'activo': activo,
             };
             
+            final navigator = Navigator.of(context);
+            final messenger = ScaffoldMessenger.of(context);
             try {
               await _datasource.updateWorker(item.id, data);
-              if (mounted) Navigator.of(context).pop();
-              _loadData();
+              if (mounted) navigator.pop();
+              unawaited(_loadData());
             } catch (e) {
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
+                messenger.showSnackBar(
                   SnackBar(content: Text('Error: $e')),
                 );
               }
@@ -402,6 +404,8 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                             errorMessage = null;
                           });
                           
+                          final navigator = Navigator.of(context);
+                          final messenger = ScaffoldMessenger.of(context);
                           try {
                             await _datasource.createWorker(
                               email: emailController.text.trim(),
@@ -418,11 +422,11 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                             );
                             
                             if (mounted) {
-                              Navigator.of(context).pop();
-                              ScaffoldMessenger.of(context).showSnackBar(
+                              navigator.pop();
+                              messenger.showSnackBar(
                                 const SnackBar(content: Text('Trabajador creado correctamente')),
                               );
-                              _loadData();
+                              unawaited(_loadData());
                             }
                           } catch (e) {
                             setDialogState(() {
@@ -513,6 +517,8 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                       const SizedBox(width: 12),
                       FilledButton(
                         onPressed: () async {
+                          final navigator = Navigator.of(context);
+                          final messenger = ScaffoldMessenger.of(context);
                           try {
                             final currentSet = currentRoles.toSet();
                             final toAdd = selectedRoles.difference(currentSet);
@@ -538,14 +544,14 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                             }
                             
                             if (mounted) {
-                              Navigator.of(context).pop();
-                              ScaffoldMessenger.of(context).showSnackBar(
+                              navigator.pop();
+                              messenger.showSnackBar(
                                 const SnackBar(content: Text('Roles actualizados')),
                               );
                             }
                           } catch (e) {
                             if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
+                              messenger.showSnackBar(
                                 SnackBar(content: Text('Error: $e')),
                               );
                             }
@@ -640,6 +646,8 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                       const SizedBox(width: 12),
                       FilledButton(
                         onPressed: () async {
+                          final navigator = Navigator.of(context);
+                          final messenger = ScaffoldMessenger.of(context);
                           try {
                             // Calcular diferencias
                             final currentIds = currentCuentas
@@ -657,14 +665,14 @@ class _TrabajadoresSectionState extends State<TrabajadoresSection> {
                             }
                             
                             if (mounted) {
-                              Navigator.of(context).pop();
-                              ScaffoldMessenger.of(context).showSnackBar(
+                              navigator.pop();
+                              messenger.showSnackBar(
                                 const SnackBar(content: Text('Asignaciones guardadas')),
                               );
                             }
                           } catch (e) {
                             if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
+                              messenger.showSnackBar(
                                 SnackBar(content: Text('Error: $e')),
                               );
                             }

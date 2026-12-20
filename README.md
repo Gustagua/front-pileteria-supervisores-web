@@ -57,7 +57,7 @@ La web reporta sus errores a **Sentry**, el mismo centro de información que el 
 
 ### Deuda conocida de tests
 
-Hoy solo existe `test/integration/*` (requiere Supabase) y está fuera de `bin/check.sh`; el check se reduce a `pub get` + `flutter analyze`. Faltan tests unitarios.
+Hoy solo existe `test/integration/*` (requiere Supabase) y está fuera de `bin/check.sh`; el check corre `pub get`, `flutter analyze` (warnings fatales; ver `docs/lint-baseline.md`) y los tests unitarios de `test/`.
 
 ## Licencia
 

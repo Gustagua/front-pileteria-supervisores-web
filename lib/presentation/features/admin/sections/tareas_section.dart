@@ -1,4 +1,4 @@
-// ignore_for_file: use_build_context_synchronously
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
@@ -128,17 +128,19 @@ class _TareasSectionState extends State<TareasSection> {
                 : descripcionController.text.trim(),
           };
           
+          final navigator = Navigator.of(context);
+          final messenger = ScaffoldMessenger.of(context);
           try {
             if (isEdit) {
               await _datasource.updateTarea(item['id'] as int, data);
             } else {
               await _datasource.createTarea(data);
             }
-            if (mounted) Navigator.of(context).pop();
-            _loadData();
+            if (mounted) navigator.pop();
+            unawaited(_loadData());
           } catch (e) {
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
+              messenger.showSnackBar(
                 SnackBar(content: Text('Error: $e')),
               );
             }

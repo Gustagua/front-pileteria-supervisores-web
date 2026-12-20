@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
@@ -353,7 +355,7 @@ class _ReportsViewState extends State<ReportsView>
     );
 
     if (result == true) {
-      _refresh();
+      unawaited(_refresh());
     }
   }
 

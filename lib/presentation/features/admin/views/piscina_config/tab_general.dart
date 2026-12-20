@@ -159,7 +159,7 @@ class _InfoCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(
+                const Icon(
                   Icons.pool,
                   color: GustaguaColors.primaryCyan,
                   size: 28,
@@ -276,7 +276,7 @@ class _PropertiesSection extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(
+                const Icon(
                   Icons.label_outline,
                   color: GustaguaColors.primaryCyan,
                   size: 24,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../data/datasources/hotel_datasource.dart';
@@ -63,7 +65,7 @@ class _HotelsViewState extends State<HotelsView>
     );
     if (fecha != null) {
       setState(() => _fechaSeleccionada = fecha);
-      _loadData();
+      unawaited(_loadData());
     }
   }
 

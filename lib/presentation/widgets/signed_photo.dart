@@ -1,0 +1,218 @@
+import 'package:flutter/material.dart';
+
+import '../../data/services/photo_url_service.dart';
+import '../../domain/entities/photo_ref.dart';
+
+/// Texto del aviso cuando una foto no se pudo cargar.
+const photoLoadErrorMessage =
+    'No se pudo cargar la foto. Tocá para reintentar.';
+
+/// Foto de un reporte: pide su link de lectura a [PhotoUrlService], la
+/// muestra y, si la imagen no carga (por ejemplo porque el link venció),
+/// pide uno nuevo y reintenta una vez sola. Si vuelve a fallar muestra un
+/// aviso con la opción de reintentar.
+///
+/// Estados: pidiendo el link o cargando (indicador de progreso), cargada y
+/// con error (nunca queda un indicador trabado).
+class SignedPhoto extends StatefulWidget {
+  const SignedPhoto({
+    super.key,
+    required this.photo,
+    this.fit = BoxFit.cover,
+    this.service,
+    this.loadingColor,
+    this.placeholderColor,
+    this.errorIconColor,
+    this.compact = false,
+    this.retryOnTap = true,
+  });
+
+  final PhotoRef photo;
+  final BoxFit fit;
+
+  /// Servicio de links; por defecto el de la app.
+  final PhotoUrlService? service;
+
+  /// Color del indicador de progreso (por defecto el del tema).
+  final Color? loadingColor;
+
+  /// Fondo mientras carga y cuando falla (por defecto, el del tema).
+  final Color? placeholderColor;
+
+  final Color? errorIconColor;
+
+  /// Miniatura: indicador e ícono chicos y el error sin texto.
+  final bool compact;
+
+  /// Si es `false`, tocar el error no reintenta (el toque sigue al padre).
+  final bool retryOnTap;
+
+  @override
+  State<SignedPhoto> createState() => _SignedPhotoState();
+}
+
+class _SignedPhotoState extends State<SignedPhoto> {
+  String? _url;
+  bool _resolving = false;
+  bool _failed = false;
+  bool _autoRetried = false;
+  int _attempt = 0;
+
+  PhotoUrlService get _service => widget.service ?? PhotoUrlService.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolving = true;
+    _request();
+  }
+
+  @override
+  void didUpdateWidget(SignedPhoto oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.photo != widget.photo) {
+      _autoRetried = false;
+      _url = null;
+      _failed = false;
+      _resolve();
+    }
+  }
+
+  void _resolve() {
+    setState(() {
+      _resolving = true;
+      _failed = false;
+    });
+    _request();
+  }
+
+  Future<void> _request() async {
+    final photo = widget.photo;
+    final attempt = ++_attempt;
+    try {
+      final url = await _service.urlFor(photo);
+      if (!mounted || attempt != _attempt) return;
+      setState(() {
+        _url = url;
+        _resolving = false;
+      });
+    } catch (_) {
+      if (!mounted || attempt != _attempt) return;
+      setState(() {
+        _url = null;
+        _resolving = false;
+        _failed = true;
+      });
+    }
+  }
+
+  /// La imagen no cargó: el link pudo vencer. Se pide uno nuevo una vez.
+  void _onImageError() {
+    if (!mounted || _resolving || _failed) return;
+    if (_autoRetried) {
+      setState(() => _failed = true);
+      return;
+    }
+    _autoRetried = true;
+    _service.invalidate(widget.photo);
+    _resolve();
+  }
+
+  void _retry() {
+    if (_resolving) return;
+    _autoRetried = false;
+    _service.invalidate(widget.photo);
+    _resolve();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final background =
+        widget.placeholderColor ?? theme.colorScheme.surfaceContainerHighest;
+
+    if (_failed) return _buildError(theme);
+    final url = _url;
+    if (_resolving || url == null) return _buildLoading(background, null);
+
+    return Image.network(
+      url,
+      key: ValueKey('$url#$_attempt'),
+      fit: widget.fit,
+      loadingBuilder: (context, child, progress) {
+        if (progress == null) return child;
+        return _buildLoading(
+          background,
+          progress.expectedTotalBytes != null
+              ? progress.cumulativeBytesLoaded / progress.expectedTotalBytes!
+              : null,
+        );
+      },
+      errorBuilder: (_, __, ___) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _onImageError());
+        return _buildLoading(background, null);
+      },
+    );
+  }
+
+  Widget _buildLoading(Color background, double? value) {
+    return Container(
+      color: background,
+      alignment: Alignment.center,
+      child: SizedBox(
+        width: widget.compact ? 18 : 36,
+        height: widget.compact ? 18 : 36,
+        child: CircularProgressIndicator(
+          value: value,
+          color: widget.loadingColor,
+          strokeWidth: widget.compact ? 2 : 4,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildError(ThemeData theme) {
+    final iconColor = widget.errorIconColor ??
+        theme.colorScheme.onSurface.withValues(alpha: 0.4);
+    final content = Container(
+      color: widget.placeholderColor ?? theme.colorScheme.surface,
+      padding: const EdgeInsets.all(4),
+      // Con la letra al 200 % o en un recuadro chico, el aviso se desplaza en
+      // vez de desbordar.
+      child: Center(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.broken_image,
+                size: widget.compact ? 20 : 64,
+                color: iconColor,
+              ),
+              if (!widget.compact) ...[
+                const SizedBox(height: 8),
+                Text(
+                  photoLoadErrorMessage,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(color: iconColor),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    return Semantics(
+      label: photoLoadErrorMessage,
+      button: widget.retryOnTap,
+      excludeSemantics: true,
+      child: widget.retryOnTap
+          ? GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _retry,
+              child: content,
+            )
+          : content,
+    );
+  }
+}

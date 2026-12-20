@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/logger.dart';
 import '../../domain/entities/hotel_con_estado.dart';
+import '../../domain/entities/photo_ref.dart';
 import '../../domain/entities/piscina_con_estado.dart';
 import '../../domain/entities/piscina_estado.dart';
 import '../../domain/entities/report_photos.dart';
@@ -178,7 +179,7 @@ class HotelDatasource {
     EstadoReporteSimple? estadoReporte;
     double? ph;
     double? cloro;
-    String? primeraImagenUrl;
+    PhotoRef? primeraImagen;
     ({bool critico, bool atencion}) estadoMediciones =
         (critico: false, atencion: false);
 
@@ -216,7 +217,8 @@ class HotelDatasource {
             const [],
       ).loaded;
       if (imagenes.isNotEmpty) {
-        primeraImagenUrl = imagenes.first['url'] as String?;
+        final foto = PhotoRef.fromRow(imagenes.first);
+        if (foto.url.isNotEmpty) primeraImagen = foto;
       }
     }
 
@@ -246,7 +248,7 @@ class HotelDatasource {
       estaVerificado: reporte?['revisor_id'] != null,
       tieneObservaciones:
           (reporte?['observaciones'] as String?)?.isNotEmpty ?? false,
-      primeraImagenUrl: primeraImagenUrl,
+      primeraImagen: primeraImagen,
       propiedades: propiedades,
     );
   }

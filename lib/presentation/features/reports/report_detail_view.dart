@@ -4,8 +4,10 @@ import 'package:gustagua_ui/gustagua_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../../data/datasources/report_datasource.dart';
+import '../../../domain/entities/photo_ref.dart';
 import '../../../domain/entities/report_photos.dart';
 import '../../widgets/pending_photos_notice.dart';
+import '../../widgets/signed_photo.dart';
 import '../../../core/logger.dart';
 
 /// Categoría de una tarea realizada al momento del reporte.
@@ -284,7 +286,7 @@ class _ReportDetailViewState extends State<ReportDetailView> {
       );
     }
 
-    final currentUrl = imagenes[_selectedImageIndex]['url'] as String? ?? '';
+    final currentPhoto = PhotoRef.fromRow(imagenes[_selectedImageIndex]);
 
     return AdaptiveCard(
       padding: EdgeInsets.zero,
@@ -303,30 +305,9 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                         const BorderRadius.vertical(top: Radius.circular(12)),
                     child: AspectRatio(
                       aspectRatio: 16 / 10,
-                      child: Image.network(
-                        currentUrl,
+                      child: SignedPhoto(
+                        photo: currentPhoto,
                         fit: BoxFit.cover,
-                        loadingBuilder: (context, child, progress) {
-                          if (progress == null) return child;
-                          return Container(
-                            color: theme.colorScheme.surfaceContainerHighest,
-                            child: Center(
-                              child: CircularProgressIndicator(
-                                value: progress.expectedTotalBytes != null
-                                    ? progress.cumulativeBytesLoaded /
-                                        progress.expectedTotalBytes!
-                                    : null,
-                              ),
-                            ),
-                          );
-                        },
-                        errorBuilder: (_, __, ___) => Container(
-                          color: theme.colorScheme.surface,
-                          child: Icon(Icons.broken_image,
-                              size: 64,
-                              color: theme.colorScheme.onSurface
-                                  .withValues(alpha: 0.4)),
-                        ),
                       ),
                     ),
                   ),
@@ -447,7 +428,7 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                       itemCount: imagenes.length,
                       itemBuilder: (context, index) {
                         final isSelected = index == _selectedImageIndex;
-                        final url = imagenes[index]['url'] as String? ?? '';
+                        final photo = PhotoRef.fromRow(imagenes[index]);
                         return GestureDetector(
                           onTap: () =>
                               setState(() => _selectedImageIndex = index),
@@ -478,14 +459,11 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                               borderRadius: BorderRadius.circular(5),
                               child: Opacity(
                                 opacity: isSelected ? 1.0 : 0.6,
-                                child: Image.network(
-                                  url,
+                                child: SignedPhoto(
+                                  photo: photo,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Container(
-                                    color: theme.colorScheme.surface,
-                                    child: const Icon(Icons.broken_image,
-                                        size: 20),
-                                  ),
+                                  compact: true,
+                                  retryOnTap: false,
                                 ),
                               ),
                             ),
@@ -1586,7 +1564,7 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final url = widget.imagenes[_currentIndex]['url'] as String? ?? '';
+    final photo = PhotoRef.fromRow(widget.imagenes[_currentIndex]);
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -1601,19 +1579,12 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
               transformationController: _transformController,
               minScale: 0.5,
               maxScale: 6.0,
-              child: Image.network(
-                url,
+              child: SignedPhoto(
+                photo: photo,
                 fit: BoxFit.contain,
-                loadingBuilder: (context, child, progress) {
-                  if (progress == null) return child;
-                  return const Center(
-                    child: CircularProgressIndicator(color: Colors.white),
-                  );
-                },
-                errorBuilder: (_, __, ___) => const Center(
-                  child:
-                      Icon(Icons.broken_image, color: Colors.white54, size: 64),
-                ),
+                loadingColor: Colors.white,
+                placeholderColor: Colors.transparent,
+                errorIconColor: Colors.white54,
               ),
             ),
           ),

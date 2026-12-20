@@ -1,3 +1,4 @@
+import 'photo_ref.dart';
 import 'piscina_estado.dart';
 
 /// Piscina con estado del día (basado en reportes).
@@ -17,7 +18,7 @@ class PiscinaConEstado {
     this.cloro,
     this.estaVerificado = false,
     this.tieneObservaciones = false,
-    this.primeraImagenUrl,
+    this.primeraImagen,
     this.propiedades = const [],
   });
 
@@ -40,8 +41,8 @@ class PiscinaConEstado {
   final bool estaVerificado;
   final bool tieneObservaciones;
 
-  // Imagen
-  final String? primeraImagenUrl;
+  // Imagen: referencia a la foto; el link para verla se pide aparte.
+  final PhotoRef? primeraImagen;
 
   // Propiedades (códigos: climatizada, salina, etc)
   final List<String> propiedades;

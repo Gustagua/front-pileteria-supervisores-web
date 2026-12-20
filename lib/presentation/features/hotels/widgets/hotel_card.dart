@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 
 import '../../../../domain/entities/hotel_con_estado.dart';
+import '../../../../domain/entities/photo_ref.dart';
 import '../../../../domain/entities/piscina_estado.dart';
+import '../../../widgets/signed_photo.dart';
 
 /// Card de hotel para el grid.
 class HotelCard extends StatelessWidget {
@@ -20,10 +22,10 @@ class HotelCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     // Buscar primera imagen disponible de las piscinas
-    String? imagenMostrar;
+    PhotoRef? imagenMostrar;
     for (final piscina in hotel.piscinas) {
-      if (piscina.primeraImagenUrl != null) {
-        imagenMostrar = piscina.primeraImagenUrl;
+      if (piscina.primeraImagen != null) {
+        imagenMostrar = piscina.primeraImagen;
         break;
       }
     }
@@ -45,23 +47,22 @@ class HotelCard extends StatelessWidget {
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(12),
                     ),
-                    image: imagenMostrar != null
-                        ? DecorationImage(
-                            image: NetworkImage(imagenMostrar),
-                            fit: BoxFit.cover,
-                          )
-                        : null,
                   ),
-                  child: imagenMostrar == null
-                      ? Center(
+                  clipBehavior: Clip.antiAlias,
+                  child: imagenMostrar != null
+                      ? SignedPhoto(
+                          photo: imagenMostrar,
+                          compact: true,
+                          retryOnTap: false,
+                        )
+                      : Center(
                           child: Icon(
                             Icons.hotel,
                             size: 48,
                             color: theme.colorScheme.onSurface
                                 .withValues(alpha: 0.3),
                           ),
-                        )
-                      : null,
+                        ),
                 ),
                 // Badges de estado
                 Positioned(

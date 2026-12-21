@@ -30,6 +30,34 @@ extension PiscinaEstadoX on PiscinaEstado {
     };
   }
 
+  /// Fondo de las insignias con texto blanco de 12 px: más oscuro que
+  /// [color] para llegar a 4,5:1 de contraste (WCAG AA).
+  Color get badgeColor {
+    return switch (this) {
+      PiscinaEstado.gris => const Color(0xFF616161),
+      PiscinaEstado.celeste => const Color(0xFF0277BD),
+      PiscinaEstado.verde => const Color(0xFF2E7D32),
+      PiscinaEstado.amarillo => const Color(0xFF8F5E00),
+      PiscinaEstado.rojo => const Color(0xFFC62828),
+    };
+  }
+
+  /// Color del texto (o ícono) escrito sobre un tinte de [color] al 15 %:
+  /// en tema claro un tono más oscuro del mismo color, para llegar a 4,5:1
+  /// (WCAG AA); en tema oscuro, [color], salvo el rojo, que va más claro.
+  Color onTint(Brightness brightness) {
+    if (brightness == Brightness.dark) {
+      return this == PiscinaEstado.rojo ? Colors.red.shade300 : color;
+    }
+    return switch (this) {
+      PiscinaEstado.gris => const Color(0xFF424242),
+      PiscinaEstado.celeste => const Color(0xFF01579B),
+      PiscinaEstado.verde => const Color(0xFF1B5E20),
+      PiscinaEstado.amarillo => const Color(0xFF6B4700),
+      PiscinaEstado.rojo => const Color(0xFFB71C1C),
+    };
+  }
+
   String get label {
     return switch (this) {
       PiscinaEstado.gris => 'Sin reporte',

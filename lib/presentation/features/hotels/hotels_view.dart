@@ -2,15 +2,21 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../data/datasources/hotel_datasource.dart';
-import '../../../domain/entities/hotel_con_estado.dart';
-import '../../../domain/entities/piscina_estado.dart';
-import 'widgets/hotel_card.dart';
+import '../../../core/service_locator.dart';
 import 'hotel_detail_view.dart';
+import 'viewmodels/hotels_view_model.dart';
+import 'widgets/hotel_card.dart';
+import 'widgets/hotels_header.dart';
 
 /// Vista principal de hoteles con estado de piscinas.
+///
+/// El estado y los datos viven en [HotelsViewModel]; acá quedan el
+/// selector de fecha, la grilla según el ancho y los avisos.
 class HotelsView extends StatefulWidget {
-  const HotelsView({super.key});
+  const HotelsView({super.key, this.viewModel});
+
+  /// Para inyectar un ViewModel en los tests (la vista no lo descarta).
+  final HotelsViewModel? viewModel;
 
   @override
   State<HotelsView> createState() => _HotelsViewState();
@@ -18,12 +24,9 @@ class HotelsView extends StatefulWidget {
 
 class _HotelsViewState extends State<HotelsView>
     with AutomaticKeepAliveClientMixin {
-  final HotelDatasource _hotelDatasource = HotelDatasource();
-
-  List<HotelConEstado> _hoteles = [];
-  bool _isLoading = true;
-  DateTime _fechaSeleccionada = DateTime.now();
-  String? _hotelSeleccionadoId;
+  late final HotelsViewModel _viewModel = widget.viewModel ??
+      HotelsViewModel(datasource: ServiceLocator.instance.hotelDatasource);
+  int _shownErrors = 0;
 
   @override
   bool get wantKeepAlive => true;
@@ -31,193 +34,121 @@ class _HotelsViewState extends State<HotelsView>
   @override
   void initState() {
     super.initState();
-    _loadData();
+    _viewModel.addListener(_onChanged);
+    unawaited(_viewModel.load());
   }
 
-  Future<void> _loadData() async {
-    setState(() => _isLoading = true);
-    try {
-      final hoteles = await _hotelDatasource.getHotelesConEstado(
-        fecha: _fechaSeleccionada,
-      );
-      if (mounted) {
-        setState(() {
-          _hoteles = hoteles;
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error cargando hoteles: $e')),
-        );
-      }
-    }
+  @override
+  void dispose() {
+    _viewModel.removeListener(_onChanged);
+    if (widget.viewModel == null) _viewModel.dispose();
+    super.dispose();
   }
 
-  void _seleccionarFecha() async {
+  /// Avisa cada vez que falla una carga. Sin hoteles que mostrar el aviso es
+  /// el estado de error de la pantalla (con «Reintentar»); si ya había una
+  /// lista, es un aviso que la deja a la vista. Nunca muestra la excepción.
+  void _onChanged() {
+    if (!mounted || _viewModel.loadErrorCount == _shownErrors) return;
+    _shownErrors = _viewModel.loadErrorCount;
+    if (_viewModel.hoteles.isEmpty) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content:
+            const Text('No pudimos actualizar los hoteles. Probá de nuevo.'),
+        action: SnackBarAction(
+          label: 'Reintentar',
+          onPressed: () => unawaited(_viewModel.reload()),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _seleccionarFecha() async {
     final fecha = await showDatePicker(
       context: context,
-      initialDate: _fechaSeleccionada,
-      firstDate: DateTime.now().subtract(const Duration(days: 365)),
-      lastDate: DateTime.now(),
+      initialDate: _viewModel.fecha,
+      firstDate: _viewModel.firstDate,
+      lastDate: _viewModel.lastDate,
     );
-    if (fecha != null) {
-      setState(() => _fechaSeleccionada = fecha);
-      unawaited(_loadData());
-    }
+    if (fecha != null) unawaited(_viewModel.selectDate(fecha));
   }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final theme = Theme.of(context);
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _buildBody(Theme.of(context)),
+    );
+  }
 
-    if (_isLoading) {
+  Widget _buildBody(ThemeData theme) {
+    final vm = _viewModel;
+    if (vm.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
 
     // Si hay hotel seleccionado, mostrar detalle
-    if (_hotelSeleccionadoId != null) {
-      final hotel = _hoteles.firstWhere(
-        (h) => h.id == _hotelSeleccionadoId,
-        orElse: () => _hoteles.first,
-      );
+    final hotel = vm.selectedHotel;
+    if (hotel != null) {
       return HotelDetailView(
         hotel: hotel,
-        fecha: _fechaSeleccionada,
-        onBack: () => setState(() => _hotelSeleccionadoId = null),
-        onReload: _loadData,
+        fecha: vm.fecha,
+        onBack: vm.clearSelection,
+        onReload: () => unawaited(vm.reload()),
       );
     }
 
     return Column(
       children: [
-        _buildHeader(theme),
+        HotelsHeader(
+          fechaLabel: vm.fechaLabel,
+          verdes: vm.piscinasVerdes,
+          amarillas: vm.piscinasAmarillas,
+          rojas: vm.piscinasRojas,
+          grises: vm.piscinasGrises,
+          onPickDate: _seleccionarFecha,
+          onRefresh: () => unawaited(vm.reload()),
+        ),
         Expanded(
-          child: _hoteles.isEmpty
-              ? _buildEmptyState(theme)
-              : _buildHotelesGrid(theme),
+          child: vm.hoteles.isNotEmpty
+              ? _buildHotelesGrid(vm)
+              : vm.loadError != null
+                  ? _buildErrorState(theme)
+                  : _buildEmptyState(theme),
         ),
       ],
     );
   }
 
-  Widget _buildHeader(ThemeData theme) {
-    final verdes = _hoteles.fold<int>(0, (sum, h) => sum + h.piscinasVerdes);
-    final amarillas =
-        _hoteles.fold<int>(0, (sum, h) => sum + h.piscinasAmarillas);
-    final rojas = _hoteles.fold<int>(0, (sum, h) => sum + h.piscinasRojas);
-    final grises = _hoteles.fold<int>(0, (sum, h) => sum + h.piscinasGrises);
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border(bottom: BorderSide(color: theme.dividerColor)),
-      ),
-      child: Row(
-        children: [
-          // Título y fecha
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Estado de Hoteles',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 4),
-              InkWell(
-                onTap: _seleccionarFecha,
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.calendar_today,
-                        size: 16,
-                        color: theme.colorScheme.primary,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        _formatFecha(_fechaSeleccionada),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.arrow_drop_down,
-                        size: 20,
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const Spacer(),
-          // Resumen rápido
-          _buildResumenChip(theme, PiscinaEstado.verde, verdes),
-          const SizedBox(width: 12),
-          _buildResumenChip(theme, PiscinaEstado.amarillo, amarillas),
-          const SizedBox(width: 12),
-          _buildResumenChip(theme, PiscinaEstado.rojo, rojas),
-          const SizedBox(width: 12),
-          _buildResumenChip(theme, PiscinaEstado.gris, grises),
-          const SizedBox(width: 20),
-          IconButton(
-            onPressed: _loadData,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Actualizar',
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildResumenChip(ThemeData theme, PiscinaEstado estado, int count) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: estado.color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: estado.color.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(
-              color: estado.color,
-              shape: BoxShape.circle,
+  Widget _buildErrorState(ThemeData theme) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.cloud_off_outlined,
+              size: 64,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
             ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            '$count',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: estado.color,
-              fontSize: 16,
+            const SizedBox(height: 16),
+            Text(
+              'No pudimos cargar los hoteles. '
+              'Revisá la conexión y volvé a intentar.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium,
             ),
-          ),
-        ],
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () => unawaited(_viewModel.reload()),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Reintentar'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -244,7 +175,9 @@ class _HotelsViewState extends State<HotelsView>
     );
   }
 
-  Widget _buildHotelesGrid(ThemeData theme) {
+  Widget _buildHotelesGrid(HotelsViewModel vm) {
+    // Con texto ampliado la tarjeta necesita más alto para no recortar.
+    final escala = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 4.0);
     return LayoutBuilder(
       builder: (context, constraints) {
         final crossAxisCount = constraints.maxWidth > 1400
@@ -261,33 +194,15 @@ class _HotelsViewState extends State<HotelsView>
             crossAxisCount: crossAxisCount,
             crossAxisSpacing: 16,
             mainAxisSpacing: 16,
-            childAspectRatio: 1.3,
+            childAspectRatio: 1.3 / (1 + (escala - 1) * 0.5),
           ),
-          itemCount: _hoteles.length,
+          itemCount: vm.hoteles.length,
           itemBuilder: (context, index) => HotelCard(
-            hotel: _hoteles[index],
-            onTap: () => setState(() => _hotelSeleccionadoId = _hoteles[index].id),
+            hotel: vm.hoteles[index],
+            onTap: () => vm.selectHotel(vm.hoteles[index].id),
           ),
         );
       },
     );
-  }
-
-  String _formatFecha(DateTime fecha) {
-    final hoy = DateTime.now();
-    final ayer = hoy.subtract(const Duration(days: 1));
-
-    if (_esMismaFecha(fecha, hoy)) return 'Hoy';
-    if (_esMismaFecha(fecha, ayer)) return 'Ayer';
-
-    const meses = [
-      'ene', 'feb', 'mar', 'abr', 'may', 'jun',
-      'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
-    ];
-    return '${fecha.day} ${meses[fecha.month - 1]} ${fecha.year}';
-  }
-
-  bool _esMismaFecha(DateTime a, DateTime b) {
-    return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 }

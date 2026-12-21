@@ -595,6 +595,120 @@ void main() {
     });
   });
 
+  group('Reflow en ventanas bajas: los totales se desplazan con la lista', () {
+    testWidgets(
+        '320 × 256: con la lista larga se llega a la última tarjeta y '
+        'los totales se van con el desplazamiento', (tester) async {
+      final ds = _datasource()
+        ..pageBuilder = ((c) => [
+              for (var i = 0; i < 3; i++)
+                reporteFixture(
+                    id: c.offset + i + 1,
+                    cuentaNombre: 'Hotel ${c.offset + i + 1}'),
+            ]);
+      final vm = await _montarLista(tester, ds, ancho: 320, alto: 256);
+      expect(find.text('Total'), findsOneWidget);
+      for (var i = 0; i < 6; i++) {
+        await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+        await tester.pumpAndSettle();
+      }
+      expect(tester.takeException(), isNull);
+      expect(find.text('Total'), findsNothing,
+          reason: 'los totales siguen fijos y ocupan la ventana');
+      expect(vm.reportes.length, greaterThan(3),
+          reason: 'el desplazamiento no pide la página siguiente');
+      expect(_botonFiltros(), findsOneWidget, reason: 'la barra queda fija');
+    });
+
+    testWidgets(
+        '320 × 256 con filtro aplicado: los filtros aplicados se '
+        'desplazan y la barra «Filtros» sigue a la vista', (tester) async {
+      await _montarLista(tester, _datasource(), ancho: 320, alto: 256);
+      await _abrirFiltros(tester);
+      await _elegirHotel(tester, 'Hotel Sol');
+      await tester.tap(find.byTooltip('Cerrar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Filtros aplicados'), findsOneWidget);
+      await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+      await tester.pumpAndSettle();
+      expect(find.text('Filtros aplicados'), findsNothing);
+      expect(_botonFiltros(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        '320 × 256: sin reportes y con error, «Reintentar» se alcanza '
+        'y recupera la lista', (tester) async {
+      final ds = _datasource()..failOn.add('getReportesConFiltros');
+      await _montarLista(tester, ds, ancho: 320, alto: 256);
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.text('Reintentar'));
+      ds.failOn.clear();
+      await tester.tap(find.text('Reintentar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reintentar'), findsNothing);
+      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReportCard), findsWidgets);
+      await tester.pump(const Duration(seconds: 7));
+    });
+
+    testWidgets(
+        '320 × 256: sin reportes (vacío) no desborda y la barra '
+        'queda a mano', (tester) async {
+      final ds = _datasource()..pageBuilder = ((_) => []);
+      await _montarLista(tester, ds, ancho: 320, alto: 256);
+      expect(tester.takeException(), isNull);
+      expect(_botonFiltros(), findsOneWidget);
+    });
+
+    testWidgets('1280: los totales siguen fijos (la lista se desplaza sola)',
+        (tester) async {
+      final ds = _datasource()
+        ..pageBuilder = ((c) => [
+              for (var i = 0; i < 3; i++) reporteFixture(id: c.offset + i + 1),
+            ]);
+      await _montarLista(tester, ds, ancho: 1280, alto: 400);
+      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(find.text('Total'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'flujo de revisión: si falla la carga el aviso dice qué '
+        'hacer y no trae la excepción', (tester) async {
+      final ds = FakeReportDatasource()
+        ..failOn.add('getReporteById')
+        ..error = Exception('PostgrestException ana.perez@correo.com');
+      ds.loader = ((id) async => throw ds.error);
+      await _montar(
+        tester,
+        ReviewFlowView(
+          reporteIds: const [1, 2],
+          viewModel: ReviewFlowViewModel(
+            reporteIds: const [1, 2],
+            datasource: ds,
+            currentUserId: () => 'sup-1',
+          ),
+        ),
+        ancho: 320,
+        alto: 700,
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.textContaining('Exception'), findsNothing);
+      expect(find.textContaining('ana.perez'), findsNothing);
+      expect(
+        find.text('No pudimos cargar el reporte. Revisá la conexión y volvé '
+            'a intentar.'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('Navegación', () {
     testWidgets(
         'abrir un reporte y volver conserva la barra y el filtro '

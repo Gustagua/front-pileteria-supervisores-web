@@ -19,6 +19,7 @@ class PiscinaConEstado {
     this.estaVerificado = false,
     this.tieneObservaciones = false,
     this.primeraImagen,
+    this.portadaArchivada = false,
     this.propiedades = const [],
   });
 
@@ -43,6 +44,11 @@ class PiscinaConEstado {
 
   // Imagen: referencia a la foto; el link para verla se pide aparte.
   final PhotoRef? primeraImagen;
+
+  /// El último reporte tiene fotos pero todas están archivadas (histórico):
+  /// no hay imagen que pedir y la portada muestra el aviso en vez de un ícono
+  /// genérico. Con una foto utilizable, [primeraImagen] manda.
+  final bool portadaArchivada;
 
   // Propiedades (códigos: climatizada, salina, etc)
   final List<String> propiedades;

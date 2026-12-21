@@ -7,6 +7,12 @@ import '../../domain/entities/photo_ref.dart';
 const photoLoadErrorMessage =
     'No se pudo cargar la foto. Tocá para reintentar.';
 
+/// Texto leído cuando no hay nada que tocar (miniaturas y portadas).
+const photoLoadFailedLabel = 'No se pudo cargar la foto.';
+
+/// Texto leído mientras la foto carga.
+const photoLoadingLabel = 'Cargando foto';
+
 /// Foto de un reporte: pide su link de lectura a [PhotoUrlService], la
 /// muestra y, si la imagen no carga (por ejemplo porque el link venció),
 /// pide uno nuevo y reintenta una vez sola. Si vuelve a fallar muestra un
@@ -165,6 +171,7 @@ class _SignedPhotoState extends State<SignedPhoto> {
         height: widget.compact ? 18 : 36,
         child: CircularProgressIndicator(
           value: value,
+          semanticsLabel: photoLoadingLabel,
           color: widget.loadingColor,
           strokeWidth: widget.compact ? 2 : 4,
         ),
@@ -208,7 +215,7 @@ class _SignedPhotoState extends State<SignedPhoto> {
     );
     if (!widget.retryOnTap) {
       return Semantics(
-        label: photoLoadErrorMessage,
+        label: photoLoadFailedLabel,
         excludeSemantics: true,
         child: ColoredBox(color: background, child: content),
       );

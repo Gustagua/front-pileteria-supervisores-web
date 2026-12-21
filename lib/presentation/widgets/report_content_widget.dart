@@ -5,6 +5,7 @@ import 'package:gustagua_ui/gustagua_ui.dart';
 import '../../data/datasources/report_datasource.dart';
 import '../../domain/entities/photo_ref.dart';
 import '../../domain/entities/report_photos.dart';
+import 'archived_photo_box.dart';
 import 'discarded_photos_notice.dart';
 import 'pending_photos_notice.dart';
 import 'signed_photo.dart';
@@ -116,6 +117,8 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
     }
 
     final currentPhoto = PhotoRef.fromRow(imagenes[_selectedImageIndex]);
+    // Una foto archivada no se pide: se muestra su cuadro y no hay zoom.
+    final currentArchived = ReportPhotos.isArchived(imagenes[_selectedImageIndex]);
 
     return AdaptiveCard(
       padding: EdgeInsets.zero,
@@ -126,15 +129,17 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
             children: [
               // Imagen clickeable para zoom
               GestureDetector(
-                onTap: () => _showImageZoomDialog(theme),
+                onTap: currentArchived ? null : () => _showImageZoomDialog(theme),
                 child: MouseRegion(
-                  cursor: SystemMouseCursors.zoomIn,
+                  cursor: currentArchived
+                      ? SystemMouseCursors.basic
+                      : SystemMouseCursors.zoomIn,
                   child: ClipRRect(
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(12),
                     ),
-                    child: AspectRatio(
-                      aspectRatio: 16 / 10,
+                    child: ArchivedPhotoSlot(
+                      archived: currentArchived,
                       child: SignedPhoto(
                         photo: currentPhoto,
                         fit: BoxFit.cover,
@@ -145,6 +150,7 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
               ),
 
               // Icono de zoom (indicador)
+              if (!currentArchived)
               Positioned(
                 top: 12,
                 right: 12,
@@ -261,6 +267,7 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
                       itemBuilder: (context, index) {
                         final isSelected = index == _selectedImageIndex;
                         final photo = PhotoRef.fromRow(imagenes[index]);
+                        final archived = ReportPhotos.isArchived(imagenes[index]);
                         return GestureDetector(
                           onTap: () => setState(() => _selectedImageIndex = index),
                           child: AnimatedContainer(
@@ -289,8 +296,11 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(5),
                               child: Opacity(
-                                opacity: isSelected ? 1.0 : 0.6,
-                                child: SignedPhoto(
+                                // La archivada no se atenúa: su ícono perdería contraste (WCAG 1.4.11).
+                                opacity: isSelected || archived ? 1.0 : 0.6,
+                                child: archived
+                                    ? const ArchivedPhotoBox(compact: true)
+                                    : SignedPhoto(
                                   photo: photo,
                                   fit: BoxFit.cover,
                                   compact: true,
@@ -1018,6 +1028,8 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
     final theme = Theme.of(context);
     final screenSize = MediaQuery.of(context).size;
     final currentPhoto = PhotoRef.fromRow(widget.imagenes[_currentIndex]);
+    final currentArchived =
+        ReportPhotos.isArchived(widget.imagenes[_currentIndex]);
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -1048,7 +1060,13 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
                       });
                     },
                     child: Center(
-                      child: SignedPhoto(
+                      child: currentArchived
+                          ? SizedBox(
+                              width: screenSize.width * 0.6,
+                              height: screenSize.height * 0.6,
+                              child: const ArchivedPhotoBox(onDark: true),
+                            )
+                          : SignedPhoto(
                         photo: currentPhoto,
                         fit: BoxFit.contain,
                         loadingColor: Colors.white,
@@ -1203,7 +1221,8 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Controles de zoom
+                    // Controles de zoom (una foto archivada no tiene qué ampliar)
+                    if (!currentArchived) ...[
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -1248,6 +1267,7 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
                     ),
 
                     const SizedBox(height: 16),
+                    ],
 
                     // Dots de paginación
                     if (widget.imagenes.length > 1)
@@ -1277,6 +1297,7 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
                         }),
                       ),
 
+                    if (!currentArchived) ...[
                     const SizedBox(height: 8),
 
                     // Hint
@@ -1284,6 +1305,7 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
                       'Doble click para zoom • Arrastra para mover',
                       style: TextStyle(color: Colors.white60, fontSize: 12),
                     ),
+                    ],
                   ],
                 ),
               ),

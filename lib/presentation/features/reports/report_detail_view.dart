@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../data/datasources/report_datasource.dart';
 import '../../../domain/entities/photo_ref.dart';
 import '../../../domain/entities/report_photos.dart';
+import '../../widgets/archived_photo_box.dart';
 import '../../widgets/discarded_photos_notice.dart';
 import '../../widgets/pending_photos_notice.dart';
 import '../../widgets/signed_photo.dart';
@@ -25,9 +26,14 @@ class ReportDetailView extends StatefulWidget {
     required this.reporteId,
     this.onReviewed,
     this.showKeyboardHints = false,
+    this.loadReporte,
   });
 
   final int reporteId;
+
+  /// Origen del reporte; por defecto `ReportDatasource.getReporteById`.
+  /// Se inyecta en los tests de vista (el datasource real usa Supabase).
+  final Future<ReporteConDatos?> Function(int reporteId)? loadReporte;
   final VoidCallback? onReviewed;
   final bool showKeyboardHints;
 
@@ -36,7 +42,7 @@ class ReportDetailView extends StatefulWidget {
 }
 
 class _ReportDetailViewState extends State<ReportDetailView> {
-  final ReportDatasource _reportDatasource = ReportDatasource();
+  late final ReportDatasource _reportDatasource = ReportDatasource();
 
   ReporteConDatos? _reporteData;
   bool _isLoading = true;
@@ -71,8 +77,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
   Future<void> _loadReporte() async {
     setState(() => _isLoading = true);
     try {
-      final reporteData =
-          await _reportDatasource.getReporteById(widget.reporteId);
+      final reporteData = await (widget.loadReporte ??
+          _reportDatasource.getReporteById)(widget.reporteId);
       VpgLogger.info('Reporte cargado: ${reporteData?.reporte.id}');
       if (mounted) {
         setState(() {
@@ -294,6 +300,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
     }
 
     final currentPhoto = PhotoRef.fromRow(imagenes[_selectedImageIndex]);
+    // Una foto archivada no se pide: se muestra su cuadro y no hay zoom.
+    final currentArchived = ReportPhotos.isArchived(imagenes[_selectedImageIndex]);
 
     return AdaptiveCard(
       padding: EdgeInsets.zero,
@@ -304,14 +312,16 @@ class _ReportDetailViewState extends State<ReportDetailView> {
             children: [
               // Imagen clickeable para zoom
               GestureDetector(
-                onTap: () => _showImageZoomDialog(theme),
+                onTap: currentArchived ? null : () => _showImageZoomDialog(theme),
                 child: MouseRegion(
-                  cursor: SystemMouseCursors.zoomIn,
+                  cursor: currentArchived
+                      ? SystemMouseCursors.basic
+                      : SystemMouseCursors.zoomIn,
                   child: ClipRRect(
                     borderRadius:
                         const BorderRadius.vertical(top: Radius.circular(12)),
-                    child: AspectRatio(
-                      aspectRatio: 16 / 10,
+                    child: ArchivedPhotoSlot(
+                      archived: currentArchived,
                       child: SignedPhoto(
                         photo: currentPhoto,
                         fit: BoxFit.cover,
@@ -322,6 +332,7 @@ class _ReportDetailViewState extends State<ReportDetailView> {
               ),
 
               // Icono de zoom
+              if (!currentArchived)
               Positioned(
                 top: 12,
                 right: 12,
@@ -436,6 +447,7 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                       itemBuilder: (context, index) {
                         final isSelected = index == _selectedImageIndex;
                         final photo = PhotoRef.fromRow(imagenes[index]);
+                        final archived = ReportPhotos.isArchived(imagenes[index]);
                         return GestureDetector(
                           onTap: () =>
                               setState(() => _selectedImageIndex = index),
@@ -465,8 +477,11 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(5),
                               child: Opacity(
-                                opacity: isSelected ? 1.0 : 0.6,
-                                child: SignedPhoto(
+                                // La archivada no se atenúa: su ícono perdería contraste (WCAG 1.4.11).
+                                opacity: isSelected || archived ? 1.0 : 0.6,
+                                child: archived
+                                    ? const ArchivedPhotoBox(compact: true)
+                                    : SignedPhoto(
                                   photo: photo,
                                   fit: BoxFit.cover,
                                   compact: true,
@@ -1572,6 +1587,8 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
   @override
   Widget build(BuildContext context) {
     final photo = PhotoRef.fromRow(widget.imagenes[_currentIndex]);
+    final currentArchived =
+        ReportPhotos.isArchived(widget.imagenes[_currentIndex]);
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -1586,7 +1603,13 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
               transformationController: _transformController,
               minScale: 0.5,
               maxScale: 6.0,
-              child: SignedPhoto(
+              child: currentArchived
+                  ? SizedBox(
+                      width: MediaQuery.sizeOf(context).width * 0.6,
+                      height: MediaQuery.sizeOf(context).height * 0.6,
+                      child: const ArchivedPhotoBox(onDark: true),
+                    )
+                  : SignedPhoto(
                 photo: photo,
                 fit: BoxFit.contain,
                 loadingColor: Colors.white,

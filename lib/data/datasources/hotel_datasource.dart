@@ -180,6 +180,7 @@ class HotelDatasource {
     double? ph;
     double? cloro;
     PhotoRef? primeraImagen;
+    var portadaArchivada = false;
     ({bool critico, bool atencion}) estadoMediciones =
         (critico: false, atencion: false);
 
@@ -210,16 +211,18 @@ class HotelDatasource {
       // Calcular estado de mediciones (crítico/atención)
       estadoMediciones = _calcularEstadoMediciones(mediciones);
 
-      // Extraer primera imagen
-      // Solo fotos ya llegadas: una pendiente no tiene nada que cargar.
-      final imagenes = ReportPhotos.fromRows(
-        (reporte['reporte_imagenes'] as List?)?.cast<Map<String, dynamic>>() ??
-            const [],
-      ).loaded;
-      if (imagenes.isNotEmpty) {
-        final foto = PhotoRef.fromRow(imagenes.first);
+      // Portada: primera foto que se pueda pedir. Una pendiente no tiene nada
+      // que cargar y una archivada (histórico) ya no se pide.
+      final filas =
+          (reporte['reporte_imagenes'] as List?)?.cast<Map<String, dynamic>>() ??
+              const <Map<String, dynamic>>[];
+      final portada = ReportPhotos.firstDisplayable(filas);
+      if (portada != null) {
+        final foto = PhotoRef.fromRow(portada);
         if (foto.url.isNotEmpty) primeraImagen = foto;
       }
+      portadaArchivada =
+          portada == null && ReportPhotos.fromRows(filas).hasArchived;
     }
 
     // Calcular estado usando el PEOR CASO entre estado del reporte y mediciones
@@ -249,6 +252,7 @@ class HotelDatasource {
       tieneObservaciones:
           (reporte?['observaciones'] as String?)?.isNotEmpty ?? false,
       primeraImagen: primeraImagen,
+      portadaArchivada: portadaArchivada,
       propiedades: propiedades,
     );
   }

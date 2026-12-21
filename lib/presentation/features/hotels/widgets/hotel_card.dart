@@ -4,6 +4,7 @@ import 'package:gustagua_ui/gustagua_ui.dart';
 import '../../../../domain/entities/hotel_con_estado.dart';
 import '../../../../domain/entities/photo_ref.dart';
 import '../../../../domain/entities/piscina_estado.dart';
+import '../../../widgets/archived_photo_box.dart';
 import '../../../widgets/signed_photo.dart';
 
 /// Card de hotel para el grid.
@@ -29,6 +30,9 @@ class HotelCard extends StatelessWidget {
         break;
       }
     }
+    // Sin foto utilizable pero con fotos archivadas: aviso en vez del ícono.
+    final portadaArchivada = imagenMostrar == null &&
+        hotel.piscinas.any((piscina) => piscina.portadaArchivada);
 
     return AdaptiveCard(
       onTap: onTap,
@@ -49,13 +53,15 @@ class HotelCard extends StatelessWidget {
                     ),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: imagenMostrar != null
-                      ? SignedPhoto(
-                          photo: imagenMostrar,
-                          compact: true,
-                          retryOnTap: false,
-                        )
-                      : Center(
+                  child: portadaArchivada
+                      ? const ArchivedPhotoBox(titleOnly: true)
+                      : imagenMostrar != null
+                          ? SignedPhoto(
+                              photo: imagenMostrar,
+                              compact: true,
+                              retryOnTap: false,
+                            )
+                          : Center(
                           child: Icon(
                             Icons.hotel,
                             size: 48,

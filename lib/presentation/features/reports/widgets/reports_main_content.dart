@@ -13,17 +13,24 @@ import 'report_card.dart';
 final String reportsLoadErrorMessage = adminLoadErrorMessage('los reportes');
 
 /// Centro de la vista de reportes: totales, filtros activos y la lista.
+///
+/// Con [scrollHeader] (ventanas angostas o bajas, donde la barra superior ya
+/// ocupa lugar) los totales y los filtros aplicados se desplazan junto con la
+/// lista, para que esta siga alcanzable con 320 px de alto o con el texto
+/// ampliado (WCAG 1.4.10 y 1.4.4).
 class ReportsMainContent extends StatelessWidget {
   const ReportsMainContent({
     super.key,
     required this.viewModel,
     required this.scrollController,
     required this.onOpenReport,
+    this.scrollHeader = false,
   });
 
   final ReportsListViewModel viewModel;
   final ScrollController scrollController;
   final void Function(ReporteConDatos reporte) onOpenReport;
+  final bool scrollHeader;
 
   @override
   Widget build(BuildContext context) {
@@ -32,28 +39,80 @@ class ReportsMainContent extends StatelessWidget {
     final selectedFilters = vm.selectedFilters;
     final reportes = vm.reportes;
 
+    final header = [
+      _StatsBar(
+        total: vm.totalReportes,
+        pendientes: vm.pendientesRevision,
+        revisados: vm.revisados,
+      ),
+      if (selectedFilters.isNotEmpty)
+        ActiveFiltersBar(
+          selectedFilters: selectedFilters,
+          onRemoveFilter: vm.removeFilter,
+          onClearAll: vm.clearFilters,
+        ),
+      const Divider(height: 1),
+    ];
+
+    final emptyState = vm.loadFailed
+        ? AdminLoadError(
+            message: reportsLoadErrorMessage,
+            onRetry: () => unawaited(vm.refresh()),
+          )
+        : _EmptyState(theme: theme);
+
+    if (scrollHeader) {
+      if (reportes.isEmpty) {
+        return SingleChildScrollView(
+          child: Column(
+            children: [
+              ...header,
+              SizedBox(height: 320, child: emptyState),
+            ],
+          ),
+        );
+      }
+      final extra = vm.isLoadingMore ? 1 : 0;
+      return RefreshIndicator(
+        onRefresh: vm.refresh,
+        child: ListView.builder(
+          controller: scrollController,
+          itemCount: 1 + reportes.length + extra,
+          itemBuilder: (context, index) {
+            if (index == 0) return Column(children: header);
+            final i = index - 1;
+            if (i == reportes.length) {
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: CircularProgressIndicator(),
+                ),
+              );
+            }
+            final reporteData = reportes[i];
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                i == 0 ? 16 : 0,
+                16,
+                i == reportes.length - 1 && extra == 0 ? 16 : 0,
+              ),
+              child: ReportCard(
+                reporteData: reporteData,
+                onTap: () => onOpenReport(reporteData),
+              ),
+            );
+          },
+        ),
+      );
+    }
+
     return Column(
       children: [
-        _StatsBar(
-          total: vm.totalReportes,
-          pendientes: vm.pendientesRevision,
-          revisados: vm.revisados,
-        ),
-        if (selectedFilters.isNotEmpty)
-          ActiveFiltersBar(
-            selectedFilters: selectedFilters,
-            onRemoveFilter: vm.removeFilter,
-            onClearAll: vm.clearFilters,
-          ),
-        const Divider(height: 1),
+        ...header,
         Expanded(
           child: reportes.isEmpty
-              ? (vm.loadFailed
-                  ? AdminLoadError(
-                      message: reportsLoadErrorMessage,
-                      onRetry: () => unawaited(vm.refresh()),
-                    )
-                  : _EmptyState(theme: theme))
+              ? emptyState
               : RefreshIndicator(
                   onRefresh: vm.refresh,
                   child: ListView.builder(

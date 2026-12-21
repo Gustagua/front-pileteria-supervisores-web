@@ -194,6 +194,7 @@ class _ReportsViewState extends State<ReportsView>
             viewModel: vm,
             scrollController: _scrollController,
             onOpenReport: _openReportDetail,
+            scrollHeader: !showFiltersPanel,
           ),
         ),
         if (showReviewPanel) ...[

@@ -28,16 +28,6 @@ import '../../../../support/report_test_helpers.dart';
 /// marca cuando lo arregla. Capturas: con `QA_SHOTS_DIR=<carpeta>` (nunca se
 /// commitean).
 
-// QA #45: el flujo de revisión (se abre desde «Iniciar revisión») muestra
-// «Error: Exception: …» al fallar «Marcar revisado» y «Error cargando
-// reporte: …» al fallar la carga.
-const _skipRevisionCruda = true;
-
-// QA #45: con la ventana de 320 × 256 (zoom 400 % en una pantalla de 1024 px
-// de alto) o con el texto al 200 % en 320 × 400, los totales fijos de
-// `ReportsMainContent` (más la barra nueva) no entran y la columna desborda.
-const _skipAltoChico = true;
-
 // QA #45: «Filtros aplicados» (`ActiveFiltersBar`, lib-ui) desborda a 320 px
 // con el texto al 200 % (issue de seguimiento en lib-ui ya propuesto).
 const _skipFiltrosAplicados = true;
@@ -306,13 +296,13 @@ void main() {
     testWidgets('lista a 320 × 256, texto x1: sin desbordes', (tester) async {
       await _montarLista(tester, _datasource(), ancho: 320, alto: 256);
       expect(tester.takeException(), isNull);
-    }, skip: _skipAltoChico);
+    });
 
     testWidgets('lista a 320 × 400, texto x2: sin desbordes', (tester) async {
       await _montarLista(tester, _datasource(),
           ancho: 320, alto: 400, textScale: 2);
       expect(tester.takeException(), isNull);
-    }, skip: _skipAltoChico);
+    });
 
     for (final escala in [1.0, 2.0]) {
       testWidgets(
@@ -602,7 +592,7 @@ void main() {
         findsOneWidget,
       );
       await tester.pump(const Duration(seconds: 7));
-    }, skip: _skipRevisionCruda);
+    });
   });
 
   group('Navegación', () {

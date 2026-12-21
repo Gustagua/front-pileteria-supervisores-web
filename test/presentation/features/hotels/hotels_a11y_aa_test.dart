@@ -231,6 +231,36 @@ void main() {
     });
   });
 
+  group('Totales del encabezado de la grilla (WCAG 1.4.1 y 1.1.1)', () {
+    for (final c in [(1280.0, 1.0), (320.0, 2.0)]) {
+      testWidgets('rótulo visible y nombre accesible, ${_rotulo(c)}',
+          (tester) async {
+        final handle = tester.ensureSemantics();
+        await _montarGrilla(tester, c);
+        final encabezado = find.byType(HotelsHeader);
+        for (final estado
+            in PiscinaEstado.values.where((e) => e != PiscinaEstado.celeste)) {
+          expect(
+            find.descendant(of: encabezado, matching: find.text(estado.label)),
+            findsOneWidget,
+            reason: estado.label,
+          );
+          expect(
+            find.descendant(
+                of: encabezado,
+                matching:
+                    find.bySemanticsLabel(RegExp('^\\d+ ${estado.label}\$'))),
+            findsOneWidget,
+            reason: estado.label,
+          );
+        }
+        _todoALaVista(tester, encabezado, c.$1);
+        expect(tester.takeException(), isNull);
+        handle.dispose();
+      });
+    }
+  });
+
   group('Reflow AA del detalle', () {
     for (final c in _configs) {
       for (final verificados in [true, false]) {

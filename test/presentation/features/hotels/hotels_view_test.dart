@@ -173,7 +173,9 @@ void main() {
     await tester.tap(find.text('Hoy'));
     await tester.pumpAndSettle();
     // El selector abre en hoy: se confirma con otro día elegido por el VM.
-    await tester.tap(find.text('OK'));
+    await tester.tap(
+      find.descendant(of: find.byType(Dialog), matching: find.text('OK')),
+    );
     await tester.pumpAndSettle();
 
     expect(ds.hotelesFechas, hasLength(2));

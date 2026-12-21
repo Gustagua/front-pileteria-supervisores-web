@@ -274,7 +274,7 @@ class HotelProductsSection extends StatelessWidget {
                           style: theme.textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.w600,
                             color: theme.brightness == Brightness.dark
-                                ? Colors.blue
+                                ? Colors.blue.shade300
                                 : const Color(0xFF0D47A1),
                           ),
                         ),

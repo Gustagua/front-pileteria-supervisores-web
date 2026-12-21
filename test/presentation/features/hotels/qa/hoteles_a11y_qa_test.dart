@@ -222,11 +222,7 @@ void main() {
           ignorarIconos: _decorativos,
         );
         expect(fallos.toSet(), isEmpty, reason: fallos.toSet().join('; '));
-      },
-          skip: brillo == Brightness.light
-              ? _hallazgo('QA #50: «+N» de la tarjeta de hotel (onSurface al '
-                  '50 %) llega a 3,98:1 en tema claro, bajo 4,5:1')
-              : false);
+      });
 
       testWidgets('detalle con reportes por revisar en tema ${brillo.name}',
           (tester) async {
@@ -237,12 +233,7 @@ void main() {
           ignorarIconos: _decorativos,
         );
         expect(fallos.toSet(), isEmpty, reason: fallos.toSet().join('; '));
-      },
-          skip: brillo == Brightness.dark
-              ? _hallazgo('QA #50: las cantidades de «Productos Usados Hoy» '
-                  '(Colors.blue sobre su tinte) llegan a 4,37:1 en tema '
-                  'oscuro, bajo 4,5:1')
-              : false);
+      });
 
       testWidgets(
           'detalle verificado, sin horarios ni productos, en tema ${brillo.name}',
@@ -335,10 +326,7 @@ void main() {
       expect(encabezado.length, greaterThanOrEqualTo(4),
           reason: 'etiquetas: ${etiquetas.join(' | ')}');
       semantica.dispose();
-    },
-        skip: _hallazgo('QA #50: los totales del encabezado de la grilla son '
-            'un punto de color y un número sin nombre accesible '
-            '(WCAG 1.1.1 y 1.4.1)'));
+    });
 
     testWidgets('la tarjeta de hotel se anuncia con nombre, estado y resumen',
         (tester) async {

@@ -132,6 +132,16 @@ class HotelsHeader extends StatelessWidget {
   }
 
   Widget _resumenChip(ThemeData theme, PiscinaEstado estado, int count) {
+    // El punto de color y el número no dicen a qué estado corresponden: el
+    // nombre accesible es «6 OK», «2 Atención», etc.
+    return Semantics(
+      label: '$count ${estado.label}',
+      excludeSemantics: true,
+      child: _resumenChipVisual(theme, estado, count),
+    );
+  }
+
+  Widget _resumenChipVisual(ThemeData theme, PiscinaEstado estado, int count) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
@@ -157,6 +167,16 @@ class HotelsHeader extends StatelessWidget {
               fontWeight: FontWeight.bold,
               color: estado.onTint(theme.brightness),
               fontSize: 16,
+            ),
+          ),
+          const SizedBox(width: 6),
+          // Rótulo visible: el color solo no alcanza (WCAG 1.4.1).
+          Text(
+            estado.label,
+            style: TextStyle(
+              fontWeight: FontWeight.w500,
+              color: estado.onTint(theme.brightness),
+              fontSize: 13,
             ),
           ),
         ],

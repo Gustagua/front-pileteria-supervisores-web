@@ -17,6 +17,7 @@ import 'package:gpg_web/presentation/features/hotels/viewmodels/hotel_detail_vie
 import 'package:gpg_web/presentation/features/hotels/viewmodels/hotels_view_model.dart';
 import 'package:gpg_web/presentation/features/hotels/widgets/hotel_card.dart';
 import 'package:gpg_web/presentation/features/hotels/widgets/hotel_pool_card.dart';
+import 'package:gustagua_ui/gustagua_ui.dart';
 
 import '../../../../support/fake_hotel_datasource.dart';
 import '../../../../support/report_test_helpers.dart';
@@ -33,6 +34,14 @@ bool _hallazgo(String motivo) => Platform.environment['QA_VERIFICAR'] != '1';
 
 final _marco = GlobalKey();
 
+/// Tema de producción (`GustaguaTheme`) con Roboto, que es el que ve la
+/// persona; los demás tests usan el tema por defecto de Material.
+ThemeData _temaReal(Brightness brillo) {
+  final base =
+      brillo == Brightness.dark ? GustaguaTheme.dark : GustaguaTheme.light;
+  return base.copyWith(textTheme: base.textTheme.apply(fontFamily: 'Roboto'));
+}
+
 /// Monta [home] con tema claro u oscuro, tamaño y escala de texto dados,
 /// dentro de un marco que se puede capturar.
 Future<void> _pantalla(
@@ -42,6 +51,7 @@ Future<void> _pantalla(
   double alto = 900,
   double textScale = 1,
   Brightness brillo = Brightness.light,
+  bool temaReal = false,
 }) async {
   tester.view.physicalSize = Size(ancho, alto);
   tester.view.devicePixelRatio = 1;
@@ -51,11 +61,13 @@ Future<void> _pantalla(
       key: _marco,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          fontFamily: 'Roboto',
-          brightness: brillo,
-        ),
+        theme: temaReal
+            ? _temaReal(brillo)
+            : ThemeData(
+                useMaterial3: true,
+                fontFamily: 'Roboto',
+                brightness: brillo,
+              ),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(textScale)),
@@ -87,6 +99,7 @@ Future<(HotelsViewModel, FakeHotelDatasource)> _montarGrilla(
   double alto = 900,
   double textScale = 1,
   Brightness brillo = Brightness.light,
+  bool temaReal = false,
   DateTime Function()? now,
 }) async {
   final datasource = ds ?? FakeHotelDatasource();
@@ -101,6 +114,7 @@ Future<(HotelsViewModel, FakeHotelDatasource)> _montarGrilla(
     alto: alto,
     textScale: textScale,
     brillo: brillo,
+    temaReal: temaReal,
   );
   await tester.pump();
   await tester.pump();
@@ -166,6 +180,7 @@ Future<FakeHotelDatasource> _montarDetalle(
   double alto = 900,
   double textScale = 1,
   Brightness brillo = Brightness.light,
+  bool temaReal = false,
   VoidCallback? onBack,
   VoidCallback? onReload,
 }) async {
@@ -191,6 +206,7 @@ Future<FakeHotelDatasource> _montarDetalle(
     alto: alto,
     textScale: textScale,
     brillo: brillo,
+    temaReal: temaReal,
   );
   await tester.pump();
   await tester.pump();
@@ -743,5 +759,107 @@ void main() {
       }
       expect(fallan, isEmpty, reason: fallan.join(', '));
     });
+  });
+
+  group('Re-verificación #37 (2.ª): contraste real de los textos sobre tinte',
+      () {
+    final esPanel =
+        RegExp(r'^(\d{2}:\d{2}|[\d.,]+ ?(kg|l|g|ml|u)|Sin reportes para hoy)$');
+
+    /// Recorre los `Text` con color opaco propio cuyo `Container` más cercano
+    /// tiene un tinte translúcido y mide el contraste contra el tinte mezclado
+    /// con el fondo. [panel] elige los horarios y productos del panel del
+    /// detalle; si no, los totales, la insignia de estado y los chips.
+    List<String> fallosDeContraste(WidgetTester tester, {required bool panel}) {
+      final fallan = <String>[];
+      final tema = Theme.of(tester.element(find.byType(Scaffold).first));
+      final fondos = {
+        'scaffold': tema.scaffoldBackgroundColor,
+        'surface': tema.colorScheme.surface,
+        'card': tema.cardColor,
+      };
+      var medidos = 0;
+      for (final e in tester.elementList(find.byType(Text))) {
+        final texto = e.widget as Text;
+        final color = texto.style?.color;
+        if (color == null || color.a < 1) continue;
+        if (esPanel.hasMatch((texto.data ?? '').replaceAll('\n', ' ')) !=
+            panel) {
+          continue;
+        }
+        final deco = e.findAncestorWidgetOfExactType<Container>()?.decoration;
+        if (deco is! BoxDecoration || deco.color == null) continue;
+        final tinte = deco.color!;
+        if (tinte.a >= 1 || tinte.a == 0) continue;
+        medidos++;
+        fondos.forEach((nombre, base) {
+          final c = _contraste(color, Color.alphaBlend(tinte, base));
+          if (c < 4.5) {
+            fallan.add('«${texto.data}» sobre $nombre ${c.toStringAsFixed(2)}');
+          }
+        });
+      }
+      expect(medidos, greaterThan(0), reason: 'no se midió ningún texto');
+      return fallan;
+    }
+
+    HotelConEstado hotelDe(PiscinaEstado estado) {
+      final sinReporte = estado == PiscinaEstado.gris;
+      return hotelFixture('c-1', nombre: 'Hotel Luna', piscinas: [
+        for (final (i, ph, cl) in [(1, 7.4, 1.5), (2, 7.7, 2.8), (3, 6.8, 3.4)])
+          piscinaFixture(i,
+              estado: estado,
+              reporteId: sinReporte ? null : i * 10,
+              ph: ph,
+              cloro: cl),
+      ]);
+    }
+
+    for (final brillo in Brightness.values) {
+      final dark = brillo == Brightness.dark;
+      final motivo = 'tema oscuro: el texto en el color de estado '
+          '(rojo, 4,34 a 4,39:1) sobre su tinte queda bajo 4,5:1; '
+          'PiscinaEstado.onTint y el chip devuelven el color pleno';
+
+      testWidgets('grilla: totales por estado en tema ${brillo.name}',
+          (tester) async {
+        await _montarGrilla(tester,
+            ds: _variados(), brillo: brillo, temaReal: true);
+        final fallan = fallosDeContraste(tester, panel: false);
+        expect(fallan, isEmpty, reason: fallan.join('; '));
+      }, skip: dark && _hallazgo(motivo));
+
+      testWidgets(
+          'detalle: insignia de estado y chips de pH y cloro, cada estado, '
+          'en tema ${brillo.name}', (tester) async {
+        final fallan = <String>[];
+        for (final estado in PiscinaEstado.values) {
+          await _montarDetalle(tester, hotelDe(estado),
+              brillo: brillo, temaReal: true);
+          fallan.addAll(fallosDeContraste(tester, panel: false));
+          await tester.pumpWidget(const SizedBox());
+        }
+        expect(fallan, isEmpty, reason: fallan.toSet().join('; '));
+      }, skip: dark && _hallazgo(motivo));
+
+      testWidgets(
+          'detalle: horarios, cantidades y «Sin reportes para hoy» del panel '
+          'en tema ${brillo.name}', (tester) async {
+        final fallan = <String>[];
+        for (final estado in [PiscinaEstado.verde, PiscinaEstado.gris]) {
+          await _montarDetalle(tester, hotelDe(estado),
+              brillo: brillo, temaReal: true);
+          await avanzar(tester);
+          fallan.addAll(fallosDeContraste(tester, panel: true));
+          await tester.pumpWidget(const SizedBox());
+        }
+        expect(fallan, isEmpty, reason: fallan.toSet().join('; '));
+      },
+          skip: !dark &&
+              _hallazgo('tema claro: la hora de entrada/salida (verde y '
+                  'naranja), la cantidad de producto (azul) y «Sin reportes '
+                  'para hoy» (gris) usan el color pleno: 1,99 a 2,81:1, '
+                  'preexistente en develop'));
+    }
   });
 }

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../data/datasources/report_datasource.dart';
 import '../../../domain/entities/report_photos.dart';
+import '../../widgets/discarded_photos_notice.dart';
 import '../../widgets/pending_photos_notice.dart';
 import '../../../core/logger.dart';
 
@@ -247,13 +248,19 @@ class _ReportDetailViewState extends State<ReportDetailView> {
 
   Widget _buildImageSection(ThemeData theme) {
     final section = _buildImageCard(theme);
-    if (!photos.hasPending) return section;
+    if (!photos.hasPending && !photos.hasDiscarded) return section;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         section,
-        const SizedBox(height: 12),
-        PendingPhotosNotice(photos: photos),
+        if (photos.hasPending) ...[
+          const SizedBox(height: 12),
+          PendingPhotosNotice(photos: photos),
+        ],
+        if (photos.hasDiscarded) ...[
+          const SizedBox(height: 12),
+          DiscardedPhotosNotice(photos: photos),
+        ],
       ],
     );
   }

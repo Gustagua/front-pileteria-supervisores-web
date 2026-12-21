@@ -4,6 +4,7 @@ import 'package:gustagua_ui/gustagua_ui.dart';
 
 import '../../data/datasources/report_datasource.dart';
 import '../../domain/entities/report_photos.dart';
+import 'discarded_photos_notice.dart';
 import 'pending_photos_notice.dart';
 
 /// Widget compartido para mostrar el contenido de un reporte.
@@ -66,13 +67,19 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
 
   Widget _buildImageSection(ThemeData theme) {
     final section = _buildImageCard(theme);
-    if (!photos.hasPending) return section;
+    if (!photos.hasPending && !photos.hasDiscarded) return section;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         section,
-        const SizedBox(height: 12),
-        PendingPhotosNotice(photos: photos),
+        if (photos.hasPending) ...[
+          const SizedBox(height: 12),
+          PendingPhotosNotice(photos: photos),
+        ],
+        if (photos.hasDiscarded) ...[
+          const SizedBox(height: 12),
+          DiscardedPhotosNotice(photos: photos),
+        ],
       ],
     );
   }

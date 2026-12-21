@@ -50,11 +50,6 @@ class _SyncThrowSigner implements PhotoUrlSigner {
   }
 }
 
-/// Los tests que documentan un hallazgo se omiten (el motivo va en el nombre,
-/// con el prefijo `QA #14:`); con `QA_VERIFICAR=1` se corren igual, para
-/// comprobar el arreglo antes de sacar la marca.
-final _omitir = Platform.environment['QA_VERIFICAR'] != '1';
-
 const _foto = PhotoRef(id: 1, url: 'https://fotos.test/1.jpg');
 
 Future<void> _cargarFuentes() async {
@@ -257,7 +252,6 @@ void main() {
         expect(nodo.label, isNot(contains('Tocá para reintentar')));
         handle.dispose();
       },
-      skip: _omitir,
     );
 
     testWidgets(
@@ -272,7 +266,6 @@ void main() {
         expect(indicador.semanticsLabel, isNotEmpty);
         handle.dispose();
       },
-      skip: _omitir,
     );
   });
 

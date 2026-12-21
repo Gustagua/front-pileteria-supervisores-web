@@ -128,6 +128,19 @@ Future<void> _capturar(WidgetTester tester, String nombre) async {
   });
 }
 
+/// Píxeles crudos del marco, para comparar dos estados.
+Future<List<int>> _pixeles(WidgetTester tester) async {
+  late List<int> datos;
+  await tester.runAsync(() async {
+    final limite =
+        tester.renderObject(find.byKey(_marco)) as RenderRepaintBoundary;
+    final imagen = await limite.toImage();
+    final bytes = await imagen.toByteData();
+    datos = bytes!.buffer.asUint8List().toList();
+  });
+  return datos;
+}
+
 /// Deja correr los pedidos de red de la imagen (en el test responden 400).
 Future<void> _asentar(WidgetTester tester) async {
   for (var i = 0; i < 6; i++) {
@@ -312,6 +325,58 @@ void main() {
         expect(signer.calls, 2);
       },
     );
+
+    for (final oscuro in [false, true]) {
+      testWidgets(
+        'el reintento con foco por teclado se ve (captura ${oscuro ? 'oscuro' : 'claro'}) y Enter reintenta',
+        (tester) async {
+          final signer = _Signer(failFor: {1});
+          await _montar(
+            tester,
+            _foto200(service: PhotoUrlService(signer)),
+            ancho: 375,
+            oscuro: oscuro,
+          );
+          await tester.pump();
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump(const Duration(milliseconds: 400));
+          await _capturar(
+            tester,
+            'fotos-error-foco-${oscuro ? 'oscuro' : 'claro'}',
+          );
+          final antes = signer.calls.length;
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pump();
+          expect(signer.calls.length, greaterThan(antes));
+        },
+      );
+    }
+
+    for (final oscuro in [false, true]) {
+      testWidgets(
+        'QA #14: el reintento con foco de teclado cambia lo que se ve (tema ${oscuro ? 'oscuro' : 'claro'}, WCAG 2.4.7)',
+        (tester) async {
+          final signer = _Signer(failFor: {1});
+          await _montar(
+            tester,
+            _foto200(service: PhotoUrlService(signer)),
+            ancho: 375,
+            oscuro: oscuro,
+          );
+          await tester.pump();
+          final sinFoco = await _pixeles(tester);
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump(const Duration(milliseconds: 400));
+          final conFoco = await _pixeles(tester);
+          expect(
+            conFoco,
+            isNot(equals(sinFoco)),
+            reason: 'el foco del InkWell queda tapado por el Container opaco',
+          );
+        },
+        skip: _omitir,
+      );
+    }
 
     testWidgets('desmontar mientras pide el link no lanza ni deja pendientes',
         (tester) async {

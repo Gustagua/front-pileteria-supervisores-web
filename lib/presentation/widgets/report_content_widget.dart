@@ -305,6 +305,7 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
                                   fit: BoxFit.cover,
                                   compact: true,
                                   retryOnTap: false,
+                                  thumbnail: true,
                                 ),
                               ),
                             ),

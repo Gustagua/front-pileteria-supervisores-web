@@ -454,6 +454,7 @@ class _HotelDetailViewState extends State<HotelDetailView> {
                             photo: piscina.primeraImagen!,
                             compact: true,
                             retryOnTap: false,
+                            thumbnail: true,
                           ),
                   ),
                   // Badge de estado en esquina superior izquierda

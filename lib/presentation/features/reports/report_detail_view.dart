@@ -486,6 +486,7 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                                   fit: BoxFit.cover,
                                   compact: true,
                                   retryOnTap: false,
+                                  thumbnail: true,
                                 ),
                               ),
                             ),

@@ -242,9 +242,14 @@ void main() {
       await _montar(tester, ds);
       await tester.pump();
 
-      expect(find.textContaining('Error cargando reporte'), findsOneWidget);
+      // Aviso (SnackBar) y estado de error en el lugar del detalle, con el
+      // mismo texto; «no encontrado» es solo para un reporte que no existe.
+      expect(
+          find.text('No pudimos cargar el reporte. Revisá la conexión y volvé a intentar.'),
+          findsNWidgets(2));
+      expect(find.textContaining('Exception'), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(find.text('Reporte no encontrado'), findsOneWidget);
+      expect(find.text('Reporte no encontrado'), findsNothing);
 
       ds.failOn.clear();
       await tester.tap(find.text('Reintentar'));
@@ -356,7 +361,9 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.textContaining('Error: Exception: boom'), findsOneWidget);
+      expect(find.text('No pudimos marcar el reporte como revisado. Probá de nuevo.'),
+          findsOneWidget);
+      expect(find.textContaining('Exception'), findsNothing);
       expect(avisos, 0);
       final boton = tester.widget<FilledButton>(_botonRevisar());
       expect(boton.onPressed, isNotNull);

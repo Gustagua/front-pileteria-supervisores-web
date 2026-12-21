@@ -3,6 +3,7 @@ import 'package:gustagua_core/gustagua_core.dart';
 
 import '../../../../core/logger.dart';
 import '../../../../data/datasources/report_datasource.dart';
+import '../../admin/widgets/admin_load_error.dart';
 
 /// En qué paso está la revisión en serie.
 enum ReviewPhase {
@@ -156,7 +157,8 @@ class ReviewFlowViewModel extends ChangeNotifier {
     } catch (e, stack) {
       VpgLogger.error('Error cargando reporte', error: e, stack: stack);
       if (generation != _generation) return;
-      _error = 'Error cargando reporte: $e';
+      // El detalle técnico va solo al reporte de errores (arriba).
+      _error = adminLoadErrorMessage('el reporte');
       _isLoading = false;
       notifyListeners();
     }

@@ -11,14 +11,19 @@ import 'report_detail_view.dart';
 import 'viewmodels/reports_list_view_model.dart';
 import 'widgets/reports_filters_panel.dart';
 import 'widgets/reports_main_content.dart';
+import 'widgets/reports_narrow_bar.dart';
 import 'widgets/reports_review_panel.dart';
 
 /// Vista de lista de reportes estilo legacy.
 ///
-/// Layout de 3 columnas:
+/// Layout de 3 columnas (desde 1200 px):
 /// - Izquierda: panel de filtros expansibles
 /// - Centro: lista de reportes con totales
 /// - Derecha: panel de revisión
+///
+/// En ventanas angostas (reflow, WCAG 1.4.10) las columnas laterales pasan a
+/// una barra superior: bajo 1200 px, un botón «Filtros» abre el panel como
+/// hoja; bajo 800 px, «Iniciar revisión» también va en la barra.
 ///
 /// El estado y los datos viven en [ReportsListViewModel]; acá quedan el
 /// scroll infinito, la navegación y los avisos.
@@ -40,6 +45,14 @@ class _ReportsViewState extends State<ReportsView>
       );
   final ScrollController _scrollController = ScrollController();
   int _shownErrors = 0;
+  bool _isFiltersOpen = false;
+  bool _isReviewOpen = false;
+
+  /// Desde este ancho el panel de filtros es una columna fija.
+  static const double _filtersBreakpoint = 1200;
+
+  /// Desde este ancho el panel de revisión es una columna fija.
+  static const double _reviewBreakpoint = 800;
 
   @override
   bool get wantKeepAlive => true;
@@ -65,10 +78,9 @@ class _ReportsViewState extends State<ReportsView>
   void _onChanged() {
     if (!mounted || _viewModel.loadErrorCount == _shownErrors) return;
     _shownErrors = _viewModel.loadErrorCount;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-          content: Text('Error cargando reportes: ${_viewModel.loadError}')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(reportsLoadErrorMessage)));
   }
 
   void _onScroll() {
@@ -78,7 +90,34 @@ class _ReportsViewState extends State<ReportsView>
     }
   }
 
+  /// Abre el panel de filtros como hoja (ventanas angostas). Un segundo toque
+  /// mientras está abierta no apila otra.
+  Future<void> _openFilters() async {
+    if (_isFiltersOpen) return;
+    _isFiltersOpen = true;
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (sheetContext) => ListenableBuilder(
+          listenable: _viewModel,
+          builder: (_, __) => SizedBox(
+            height: MediaQuery.sizeOf(sheetContext).height,
+            child: ReportsFiltersPanel(
+              viewModel: _viewModel,
+              onClose: () => Navigator.pop(sheetContext),
+            ),
+          ),
+        ),
+      );
+    } finally {
+      _isFiltersOpen = false;
+    }
+  }
+
   Future<void> _startReviewFlow() async {
+    if (_isReviewOpen) return;
     final ids = _viewModel.pendientesIds;
     if (ids.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -89,15 +128,20 @@ class _ReportsViewState extends State<ReportsView>
 
     VpgLogger.info('Iniciando flujo de revisión con ${ids.length} reportes');
 
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ReviewFlowView(
-          reporteIds: ids,
-          onCompleted: _viewModel.refresh,
+    // Un doble toque no abre dos veces el flujo.
+    _isReviewOpen = true;
+    final Object? result;
+    try {
+      result = await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              ReviewFlowView(reporteIds: ids, onCompleted: _viewModel.refresh),
         ),
-      ),
-    );
+      );
+    } finally {
+      _isReviewOpen = false;
+    }
 
     if (result == true) {
       unawaited(_viewModel.refresh());
@@ -131,53 +175,56 @@ class _ReportsViewState extends State<ReportsView>
   Widget _buildBody(BuildContext context, ReportsListViewModel vm) {
     final theme = Theme.of(context);
     final width = MediaQuery.of(context).size.width;
-    final isWide = width > 1200;
-    final isMedium = width > 800;
+    final showFiltersPanel = width >= _filtersBreakpoint;
+    final showReviewPanel = width >= _reviewBreakpoint;
 
     if (vm.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    Widget mainContent() => ReportsMainContent(
-          viewModel: vm,
-          scrollController: _scrollController,
-          onOpenReport: _openReportDetail,
-        );
-
-    Widget reviewPanel(double width) => SizedBox(
-          width: width,
-          child: ReportsReviewPanel(
-            pendientes: vm.pendientesRevision,
-            canStart: vm.pendientesIds.isNotEmpty,
-            onStart: _startReviewFlow,
-          ),
-        );
-
-    // 3 columnas en pantallas anchas
-    if (isWide) {
-      return Row(
-        children: [
+    final row = Row(
+      children: [
+        if (showFiltersPanel) ...[
           SizedBox(width: 280, child: ReportsFiltersPanel(viewModel: vm)),
           VerticalDivider(width: 1, color: theme.dividerColor),
-          Expanded(flex: 5, child: mainContent()),
-          VerticalDivider(width: 1, color: theme.dividerColor),
-          reviewPanel(320),
         ],
-      );
-    }
-
-    // 2 columnas en pantallas medianas
-    if (isMedium) {
-      return Row(
-        children: [
-          Expanded(flex: 5, child: mainContent()),
+        Expanded(
+          flex: 5,
+          child: ReportsMainContent(
+            viewModel: vm,
+            scrollController: _scrollController,
+            onOpenReport: _openReportDetail,
+            scrollHeader: !showFiltersPanel,
+          ),
+        ),
+        if (showReviewPanel) ...[
           VerticalDivider(width: 1, color: theme.dividerColor),
-          reviewPanel(280),
+          SizedBox(
+            width: showFiltersPanel ? 320 : 280,
+            child: ReportsReviewPanel(
+              pendientes: vm.pendientesRevision,
+              canStart: vm.pendientesIds.isNotEmpty,
+              onStart: _startReviewFlow,
+            ),
+          ),
         ],
-      );
-    }
+      ],
+    );
 
-    // Una columna en pantallas chicas
-    return mainContent();
+    // Con el panel de filtros a la vista no hace falta la barra superior.
+    if (showFiltersPanel) return row;
+
+    return Column(
+      children: [
+        ReportsNarrowBar(
+          onOpenFilters: _openFilters,
+          hasActiveFilters: vm.hasActiveFilters,
+          showReview: !showReviewPanel,
+          onStartReview: vm.pendientesIds.isNotEmpty ? _startReviewFlow : null,
+        ),
+        const Divider(height: 1),
+        Expanded(child: row),
+      ],
+    );
   }
 }

@@ -145,11 +145,15 @@ void main() {
     final vm = await _montar(tester, ds);
     await tester.pump();
 
-    expect(find.textContaining('Error cargando reportes'), findsOneWidget);
+    // Aviso (SnackBar) y estado de error en el lugar de la lista, con el
+    // mismo texto y sin la excepción.
+    expect(
+        find.text('No pudimos cargar los reportes. Revisá la conexión y volvé a intentar.'),
+        findsNWidgets(2));
+    expect(find.textContaining('Exception'), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     // No se confunde con «sin reportes» y ofrece reintentar.
     expect(find.text('No hay reportes para mostrar'), findsNothing);
-    expect(find.text('No se pudieron cargar los reportes'), findsOneWidget);
 
     ds
       ..failOn.clear()
@@ -308,17 +312,21 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byType(ReportCard), findsOneWidget);
-    expect(find.text('Filtros'), findsNothing);
+    // Sin el panel a la vista: «Filtros» e «Iniciar revisión» van en la barra.
+    expect(find.ancestor(of: find.text('Filtros'), matching: find.bySubtype<OutlinedButton>()), findsOneWidget);
+    expect(find.text('Iniciar revisión'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('pantalla mediana: dos columnas, sin panel de filtros', (
+  testWidgets('pantalla mediana: dos columnas y botón «Filtros»', (
     tester,
   ) async {
     final ds = _datasource()..paginas.add(_page(1));
     await _montar(tester, ds, ancho: 1000);
 
-    expect(find.text('Filtros'), findsNothing);
+    // El panel de filtros no entra: se abre desde el botón de la barra.
+    expect(find.ancestor(of: find.text('Filtros'), matching: find.bySubtype<OutlinedButton>()), findsOneWidget);
+    expect(find.text('Hotel'), findsNothing);
     expect(find.text('Revisión'), findsOneWidget);
     expect(find.byType(ReportCard), findsOneWidget);
   });

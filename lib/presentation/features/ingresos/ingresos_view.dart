@@ -8,6 +8,7 @@ import 'viewmodels/ingresos_view_model.dart';
 import 'widgets/ingresos_chart_card.dart';
 import 'widgets/ingresos_filter_panel.dart';
 import 'widgets/ingresos_filters_bar.dart';
+import 'widgets/ingresos_load_error.dart';
 import 'widgets/ingresos_records_panel.dart';
 import 'widgets/ingresos_stats_section.dart';
 
@@ -55,15 +56,26 @@ class _IngresosViewState extends State<IngresosView>
     super.dispose();
   }
 
-  /// Avisa cada vez que falla una carga.
+  /// Avisa cada vez que falla una carga. Sin registros que mostrar el aviso
+  /// es el estado de error de la lista (con «Reintentar»); si ya había
+  /// registros, es un aviso que los deja a la vista. Nunca muestra la
+  /// excepción: va solo a Sentry.
   void _onChanged() {
     if (!mounted || _viewModel.loadErrorCount == _shownErrors) return;
     _shownErrors = _viewModel.loadErrorCount;
+    if (_viewModel.ingresos.isEmpty) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-          content: Text('Error cargando ingresos: ${_viewModel.loadError}')),
+        content: const Text(ingresosRefreshErrorMessage),
+        action: SnackBarAction(
+          label: 'Reintentar',
+          onPressed: _retry,
+        ),
+      ),
     );
   }
+
+  void _retry() => unawaited(_viewModel.reload());
 
   void _onScroll() {
     if (_scrollController.position.pixels >=
@@ -104,6 +116,8 @@ class _IngresosViewState extends State<IngresosView>
         hasMore: vm.hasMore,
         isLoadingMore: vm.isLoadingMore,
         scrollController: _scrollController,
+        loadFailed: vm.loadError != null,
+        onRetry: _retry,
       );
 
   Widget _buildWideLayout(IngresosViewModel vm) {
@@ -155,6 +169,7 @@ class _IngresosViewState extends State<IngresosView>
         _buildFiltersBar(vm),
         Expanded(
           child: SingleChildScrollView(
+            controller: _scrollController,
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
@@ -169,6 +184,9 @@ class _IngresosViewState extends State<IngresosView>
                 IngresosRecordsPanel.buildMobileList(
                   ingresos: vm.ingresos,
                   theme: Theme.of(context),
+                  isLoadingMore: vm.isLoadingMore,
+                  loadFailed: vm.loadError != null,
+                  onRetry: _retry,
                 ),
               ],
             ),

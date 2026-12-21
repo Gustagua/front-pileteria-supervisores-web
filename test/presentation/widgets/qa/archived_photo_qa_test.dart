@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpg_web/data/datasources/report_datasource.dart';
 import 'package:gpg_web/domain/entities/hotel_con_estado.dart';
+import 'package:gpg_web/domain/entities/report_photos.dart';
 import 'package:gpg_web/domain/entities/piscina_con_estado.dart';
 import 'package:gpg_web/domain/entities/piscina_estado.dart';
 import 'package:gpg_web/presentation/features/hotels/widgets/hotel_card.dart';
@@ -451,6 +452,50 @@ void main() {
         expect(find.byIcon(Icons.add), findsNothing);
       });
     });
+  });
+
+  group('convive con pendientes y descartadas (merge de #29)', () {
+    final filas = [
+      {'id': 1, 'url': 'https://fotos.test/1.jpg', 'estado_foto': 'vinculada'},
+      {
+        'id': 2,
+        'url': 'https://fotos.test/2.jpg',
+        'estado_foto': 'vinculada',
+        'estado_archivo': 'archivada',
+      },
+      {'id': 3, 'url': null, 'estado_foto': 'pendiente'},
+      {'id': 4, 'url': null, 'estado_foto': 'descartada'},
+    ];
+
+    for (final (ancho, escala) in [(1280.0, 1.0), (375.0, 2.0)]) {
+      testWidgets('archivada + pendiente + descartada a $ancho px', (
+        tester,
+      ) async {
+        await _cargarFuentes();
+        await _montar(
+          tester,
+          ReportContentWidget(reporteData: _reporte(filas)),
+          ancho: ancho,
+          alto: 1600,
+          textScale: escala,
+          ignorarDesbordes: escala > 1,
+        );
+        await _capturar(tester, 'convive-${ancho.toInt()}');
+        // La archivada no cuenta como pendiente ni descartada, y no se pide.
+        final fotos = ReportPhotos.fromRows(filas);
+        expect(fotos.loaded, hasLength(2));
+        expect(fotos.pendingCount, 1);
+        expect(fotos.discardedCount, 1);
+        expect(fotos.archivedCount, 1);
+        expect(find.text(fotos.discardedLabel), findsOneWidget);
+        expect(find.text(fotos.missingLabel), findsOneWidget);
+        expect(
+          _urlsPedidas(tester).where((u) => u.endsWith('/2.jpg')),
+          isEmpty,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('casos límite', () {

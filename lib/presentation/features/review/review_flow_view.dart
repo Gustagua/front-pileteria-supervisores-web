@@ -6,6 +6,7 @@ import 'package:gustagua_ui/gustagua_ui.dart';
 
 import '../../../core/service_locator.dart';
 import '../../widgets/report_content_widget.dart';
+import '../reports/report_detail_view.dart' show reportMarkErrorMessage;
 import 'viewmodels/review_flow_view_model.dart';
 
 /// Flujo de revisión de reportes con navegación por teclado.
@@ -78,7 +79,7 @@ class _ReviewFlowViewState extends State<ReviewFlowView> {
     if (_vm.markErrorCount != _shownMarkErrors) {
       _shownMarkErrors = _vm.markErrorCount;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: ${_vm.markError}')),
+        const SnackBar(content: Text(reportMarkErrorMessage)),
       );
     }
     if (_vm.phase == _shownPhase) return;

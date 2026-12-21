@@ -140,7 +140,10 @@ void main() {
       await tester.tap(find.text('Marcar revisado'));
       await tester.pump();
       await tester.pump();
-      expect(find.textContaining('Error: Exception: boom'), findsOneWidget);
+      expect(
+          find.text('No pudimos marcar el reporte como revisado. Probá de nuevo.'),
+          findsOneWidget);
+      expect(find.textContaining('Exception'), findsNothing);
       expect(find.text('Hotel 1'), findsOneWidget);
       expect(tester.widget<ElevatedButton>(_marcar()).onPressed, isNotNull);
 
@@ -372,7 +375,11 @@ void main() {
       _ds.loader = (id) async => throw Exception('sin red');
       await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Error cargando reporte'), findsOneWidget);
+      expect(
+          find.text(
+              'No pudimos cargar el reporte. Revisá la conexión y volvé a intentar.'),
+          findsOneWidget);
+      expect(find.textContaining('sin red'), findsNothing);
       expect(find.text('Reintentar'), findsOneWidget);
 
       _ds.loader = (id) async => _reportes[id];

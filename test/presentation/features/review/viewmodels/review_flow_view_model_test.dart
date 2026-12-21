@@ -446,7 +446,8 @@ void main() {
       final vm = _vm(ds, [1, 2]);
       addTearDown(vm.dispose);
       await vm.start();
-      expect(vm.error, contains('Error cargando reporte'));
+      expect(vm.error,
+          'No pudimos cargar el reporte. Revisá la conexión y volvé a intentar.');
       expect(vm.isLoading, isFalse);
       expect(vm.canMarkReviewed, isFalse);
 

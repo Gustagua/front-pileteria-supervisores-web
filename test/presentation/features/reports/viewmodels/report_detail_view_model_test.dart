@@ -60,10 +60,39 @@ void main() {
       expect(vm.isLoading, isFalse);
       expect(vm.loadError, isA<Exception>());
       expect(vm.loadErrorCount, 1);
+      // Falló la consulta: no es lo mismo que un reporte que no existe.
+      expect(vm.loadFailed, isTrue);
 
       ds.failOn.clear();
       await vm.load();
       expect(vm.loadError, isNull);
+      expect(vm.loadFailed, isFalse);
+      expect(vm.reporte?.id, 1);
+      vm.dispose();
+    });
+
+    test('reporte que no existe: no es un fallo de carga', () async {
+      ds.reporte = null;
+      final vm = armar();
+
+      await vm.load();
+
+      expect(vm.data, isNull);
+      expect(vm.loadError, isNull);
+      expect(vm.loadFailed, isFalse);
+      vm.dispose();
+    });
+
+    test('una recarga fallida con el reporte ya cargado no lo oculta', () async {
+      ds.reporte = reporteFixture(id: 1);
+      final vm = armar();
+      await vm.load();
+
+      ds.failOn.add('getReporteById');
+      await vm.load();
+
+      expect(vm.loadError, isNotNull);
+      expect(vm.loadFailed, isFalse);
       expect(vm.reporte?.id, 1);
       vm.dispose();
     });

@@ -693,4 +693,55 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('Re-verificación #49/#50: texto decidido y contraste restante', () {
+    testWidgets(
+        'los avisos de error dicen el texto decidido por el orquestador',
+        (tester) async {
+      final ds = _variados()..failOn.add('getHotelesConEstado');
+      await _montarGrilla(tester, ds: ds);
+      await avanzar(tester);
+      expect(
+        find.text(
+          'No pudimos cargar los hoteles. Revisá la conexión y volvé a '
+          'intentar.',
+        ),
+        findsOneWidget,
+      );
+    },
+        skip: _hallazgo('el aviso de la grilla dice «Revisá tu conexión y '
+            'probá de nuevo», no el texto decidido «Revisá la conexión y '
+            'volvé a intentar»'));
+
+    testWidgets('el aviso del panel dice el texto decidido', (tester) async {
+      final ds = FakeHotelDatasource()..failOn.add('getIngresosPileteroDelDia');
+      await _montarDetalle(tester, _hotelDetalle(), ds: ds);
+      await avanzar(tester);
+      expect(
+        find.text(
+          'No pudimos cargar los datos del hotel. Revisá la conexión y volvé '
+          'a intentar.',
+        ),
+        findsWidgets,
+      );
+    },
+        skip: _hallazgo('el aviso del panel dice «Probá de nuevo», no el '
+            'texto decidido «Revisá la conexión y volvé a intentar»'));
+
+    testWidgets(
+        'contraste ≥ 4,5:1 del texto en el color de estado sobre su tinte '
+        '(totales del encabezado y estado del detalle)', (tester) async {
+      final fondo = ThemeData(useMaterial3: true).colorScheme.surface;
+      final fallan = <String>[];
+      for (final e in PiscinaEstado.values) {
+        final tinte = Color.alphaBlend(e.color.withValues(alpha: 0.15), fondo);
+        final c = _contraste(e.color, tinte);
+        if (c < 4.5) fallan.add('${e.label} ${c.toStringAsFixed(2)}');
+      }
+      expect(fallan, isEmpty, reason: fallan.join(', '));
+    },
+        skip: _hallazgo('los totales del encabezado de la grilla y la '
+            'insignia de estado del detalle siguen usando el color de estado '
+            'como texto sobre su tinte, bajo 4,5:1'));
+  });
 }

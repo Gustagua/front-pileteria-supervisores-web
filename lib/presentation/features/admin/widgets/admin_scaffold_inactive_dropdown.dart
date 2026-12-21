@@ -9,6 +9,7 @@ class _InactiveItemsDropdown<T> extends StatefulWidget {
     required this.columns,
     required this.cellBuilder,
     required this.onEdit,
+    this.canEdit,
   });
 
   final ThemeData theme;
@@ -17,6 +18,7 @@ class _InactiveItemsDropdown<T> extends StatefulWidget {
   final List<AdminColumn> columns;
   final Widget Function(T item, AdminColumn column) cellBuilder;
   final void Function(T item) onEdit;
+  final bool Function(T item)? canEdit;
 
   @override
   State<_InactiveItemsDropdown<T>> createState() =>
@@ -85,11 +87,13 @@ class _InactiveItemsDropdownState<T> extends State<_InactiveItemsDropdown<T>> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            IconButton(
-                              icon: const Icon(Icons.edit_outlined, size: 20),
-                              onPressed: () => widget.onEdit(item),
-                              tooltip: 'Editar',
-                            ),
+                            if (widget.canEdit?.call(item) ?? true)
+                              IconButton(
+                                icon:
+                                    const Icon(Icons.edit_outlined, size: 20),
+                                onPressed: () => widget.onEdit(item),
+                                tooltip: 'Editar',
+                              ),
                           ],
                         ),
                       ),

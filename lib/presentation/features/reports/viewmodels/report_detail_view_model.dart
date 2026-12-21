@@ -71,8 +71,15 @@ class ReportDetailViewModel extends ChangeNotifier {
   List<Map<String, dynamic>> get tareas => _data?.tareas ?? const [];
   List<Map<String, dynamic>> get items => _data?.items ?? const [];
 
-  /// Falta revisar: hay reporte y todavía no tiene revisor.
-  bool get canMarkReviewed => _data != null && reporte?.revisorId == null;
+  /// Sin revisar y con fotos que no llegaron: no se puede marcar revisado
+  /// hasta que lleguen («Rev. sin fotos», decisión de Cristian del 21/12/2026).
+  bool get isWaitingPhotos =>
+      _data != null && reporte?.revisorId == null && photos.hasPending;
+
+  /// Falta revisar: hay reporte, todavía no tiene revisor y ya llegaron todas
+  /// sus fotos.
+  bool get canMarkReviewed =>
+      _data != null && reporte?.revisorId == null && !photos.hasPending;
 
   /// Clasificación de las tareas del reporte (atrasadas, realizadas tarde…).
   ReportTasksAnalysis get tasks {
@@ -144,6 +151,7 @@ class ReportDetailViewModel extends ChangeNotifier {
     final userId = _currentUserId();
     final data = _data;
     if (_isMarking || userId == null || data == null) return false;
+    if (data.photos.hasPending) return false;
 
     _isMarking = true;
     notifyListeners();

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -34,23 +33,21 @@ class WorkerDatasource {
   }
 
   /// Obtiene los códigos de roles de un usuario.
+  ///
+  /// Si la consulta falla, el error se propaga: «sin roles» y «no se pudo
+  /// consultar» no son lo mismo (el shell decide con esto quién entra).
   Future<List<String>> getUserRoles(String userId) async {
-    try {
-      final response = await _client
-          .schema('worker')
-          .from('user_roles')
-          .select('roles(codigo)')
-          .eq('user_id', userId);
+    final response = await _client
+        .schema('worker')
+        .from('user_roles')
+        .select('roles(codigo)')
+        .eq('user_id', userId);
 
-      if (response.isEmpty) return [];
-      
-      return (response as List)
-          .map((e) => e['roles']['codigo'] as String)
-          .toList();
-    } catch (e) {
-      debugPrint('Error fetching user roles: $e');
-      return [];
-    }
+    // Un rol inactivo no llega embebido (la política lo oculta): se ignora.
+    return (response as List)
+        .map((e) => (e['roles'] as Map<String, dynamic>?)?['codigo'])
+        .whereType<String>()
+        .toList();
   }
 
   /// Verifica si un usuario tiene un rol específico.

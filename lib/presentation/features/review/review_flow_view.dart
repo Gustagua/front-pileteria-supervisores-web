@@ -1,164 +1,132 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:gustagua_core/gustagua_core.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 
-import '../../../data/datasources/report_datasource.dart';
+import '../../../core/service_locator.dart';
 import '../../widgets/report_content_widget.dart';
+import 'viewmodels/review_flow_view_model.dart';
 
 /// Flujo de revisión de reportes con navegación por teclado.
-/// 
-/// Réplica exacta del comportamiento legacy:
+///
+/// Réplica del comportamiento legacy:
 /// - Lista de IDs de reportes a revisar
 /// - Navegación con teclado (←/→/Enter/S/Esc)
 /// - Progreso visible en AppBar
 /// - Botones de navegación en bottom bar
 /// - Usa ReportContentWidget compartido
+///
+/// Un reporte con fotos pendientes no se puede marcar revisado: queda
+/// «Esperando fotos» y se sigue con los demás. Al terminar la serie se
+/// consulta de nuevo a los que esperaban y se ofrecen los que ya recibieron
+/// sus fotos.
+///
+/// El estado vive en [ReviewFlowViewModel]; acá quedan el diseño, el teclado
+/// y los avisos.
 class ReviewFlowView extends StatefulWidget {
   const ReviewFlowView({
     super.key,
     required this.reporteIds,
     this.onCompleted,
+    this.viewModel,
   });
 
   final List<int> reporteIds;
   final VoidCallback? onCompleted;
+
+  /// Para inyectar un ViewModel en los tests (la vista no lo descarta).
+  final ReviewFlowViewModel? viewModel;
 
   @override
   State<ReviewFlowView> createState() => _ReviewFlowViewState();
 }
 
 class _ReviewFlowViewState extends State<ReviewFlowView> {
-  final ReportDatasource _reportDatasource = ReportDatasource();
+  late final ReviewFlowViewModel _viewModel = widget.viewModel ??
+      ReviewFlowViewModel(
+        reporteIds: widget.reporteIds,
+        datasource: ServiceLocator.instance.reportDatasource,
+      );
   final FocusNode _focusNode = FocusNode();
 
-  int _currentIndex = 0;
-  ReporteConDatos? _currentReporte;
-  bool _isLoading = true;
-  bool _isMarking = false;
-  String? _error;
-  int _revisados = 0;
+  ReviewPhase _shownPhase = ReviewPhase.reviewing;
+  int _shownMarkErrors = 0;
 
-  int get _total => widget.reporteIds.length;
+  ReviewFlowViewModel get _vm => _viewModel;
 
   @override
   void initState() {
     super.initState();
-    _loadCurrentReport();
+    _viewModel.addListener(_onChanged);
+    unawaited(_viewModel.start());
     _focusNode.requestFocus();
   }
 
   @override
   void dispose() {
+    _viewModel.removeListener(_onChanged);
+    if (widget.viewModel == null) _viewModel.dispose();
     _focusNode.dispose();
     super.dispose();
   }
 
-  Future<void> _loadCurrentReport() async {
-    if (_currentIndex >= widget.reporteIds.length) {
-      _showCompletionDialog();
-      return;
-    }
-
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
-
-    try {
-      final reporteId = widget.reporteIds[_currentIndex];
-      final reporteData = await _reportDatasource.getReporteById(reporteId);
-
-      setState(() {
-        _currentReporte = reporteData;
-        _isLoading = false;
-      });
-
-      // Si ya está revisado, saltar al siguiente
-      if (reporteData?.reporte.revisorId != null) {
-        _siguiente();
-      }
-    } catch (e) {
-      setState(() {
-        _error = 'Error cargando reporte: $e';
-        _isLoading = false;
-      });
-    }
-  }
-
-  Future<void> _marcarYSiguiente() async {
-    final user = SupabaseClientConfig.auth.currentUser;
-    if (_isMarking || user == null || _currentReporte == null) return;
-
-    setState(() => _isMarking = true);
-
-    try {
-      await _reportDatasource.marcarRevisado(
-        _currentReporte!.reporte.id,
-        user.id,
+  /// Avisa cada error al marcar y abre el diálogo que corresponde al pasar a
+  /// otra fase (llegaron fotos, resumen final).
+  void _onChanged() {
+    if (!mounted) return;
+    if (_vm.markErrorCount != _shownMarkErrors) {
+      _shownMarkErrors = _vm.markErrorCount;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: ${_vm.markError}')),
       );
-
-      setState(() => _revisados++);
-      _siguiente();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isMarking = false);
+    }
+    if (_vm.phase == _shownPhase) return;
+    _shownPhase = _vm.phase;
+    switch (_shownPhase) {
+      case ReviewPhase.photosArrived:
+        _showPhotosArrivedDialog();
+      case ReviewPhase.finished:
+        _showCompletionDialog();
+      case ReviewPhase.reviewing:
+      case ReviewPhase.checkingWaiting:
+        break;
     }
   }
 
-  void _siguiente() {
-    setState(() => _currentIndex++);
-    _loadCurrentReport();
+  void _close() {
+    Navigator.pop(context);
+    Navigator.pop(context);
+    widget.onCompleted?.call();
   }
 
-  void _anterior() {
-    if (_currentIndex > 0) {
-      setState(() => _currentIndex--);
-      _loadCurrentReport();
-    }
-  }
-
-  void _saltar() => _siguiente();
-
-  void _showCompletionDialog() {
-    final theme = Theme.of(context);
-    showDialog(
+  void _showPhotosArrivedDialog() {
+    final count = _vm.arrivedIds.length;
+    showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.check_circle, color: Colors.green, size: 32),
-            SizedBox(width: 12),
-            Text('Revisión completada'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Has revisado $_revisados de $_total reportes.'),
-            if (_revisados < _total) ...[
-              const SizedBox(height: 8),
-              Text(
-                '${_total - _revisados} reportes fueron saltados.',
-                style: theme.textTheme.bodySmall,
-              ),
-            ],
-          ],
+        title: const Text('Llegaron fotos'),
+        content: Text(
+          count == 1
+              ? 'Ya llegaron las fotos de 1 reporte que estaba esperando. '
+                  '¿Lo revisás ahora?'
+              : 'Ya llegaron las fotos de $count reportes que estaban '
+                  'esperando. ¿Los revisás ahora?',
         ),
         actions: [
-          AdaptiveButton(
-            text: 'Volver al Dashboard',
+          TextButton(
             onPressed: () {
               Navigator.pop(context);
+              _vm.finishWithoutArrived();
+            },
+            child: const Text('Terminar'),
+          ),
+          AdaptiveButton(
+            text: 'Revisar ahora',
+            onPressed: () {
               Navigator.pop(context);
-              widget.onCompleted?.call();
+              _vm.reviewArrived();
             },
           ),
         ],
@@ -166,12 +134,86 @@ class _ReviewFlowViewState extends State<ReviewFlowView> {
     );
   }
 
+  void _showCompletionDialog() {
+    final theme = Theme.of(context);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.check_circle, color: Colors.green, size: 32),
+            SizedBox(width: 12),
+            Flexible(child: Text('Revisión completada')),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Has revisado ${_vm.reviewed} de ${_vm.total} reportes.'),
+            if (_vm.skipped > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                '${_vm.skipped} reportes fueron saltados.',
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+            if (_vm.waitingCount > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                _vm.waitingCount == 1
+                    ? '1 reporte sigue esperando fotos. Volvé a consultar más '
+                        'tarde o revisalo desde Reportes cuando lleguen.'
+                    : '${_vm.waitingCount} reportes siguen esperando fotos. '
+                        'Volvé a consultar más tarde o revisalos desde '
+                        'Reportes cuando lleguen.',
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+            if (_vm.recheckFailures > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                _vm.recheckFailures == 1
+                    ? 'No pudimos consultar 1 reporte: no sabemos si llegaron '
+                        'sus fotos.'
+                    : 'No pudimos consultar ${_vm.recheckFailures} reportes: '
+                        'no sabemos si llegaron sus fotos.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          if (_vm.waitingCount > 0)
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                unawaited(_vm.recheck());
+              },
+              child: const Text('Volver a consultar'),
+            ),
+          AdaptiveButton(
+            text: 'Volver al Dashboard',
+            onPressed: _close,
+          ),
+        ],
+      ),
+    );
+  }
+
   void _confirmExit() {
-    showDialog(
+    final waiting = _vm.waitingCount;
+    showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('¿Salir de la revisión?'),
-        content: Text('Has revisado $_revisados de $_total reportes.\n¿Deseas salir?'),
+        content: Text(
+          'Has revisado ${_vm.reviewed} de ${_vm.total} reportes.'
+          '${waiting > 0 ? '\n$waiting esperan fotos.' : ''}\n¿Deseas salir?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -180,11 +222,7 @@ class _ReviewFlowViewState extends State<ReviewFlowView> {
           AdaptiveButton(
             text: 'Salir',
             type: AdaptiveButtonType.secondary,
-            onPressed: () {
-              Navigator.pop(context);
-              Navigator.pop(context);
-              widget.onCompleted?.call();
-            },
+            onPressed: _close,
           ),
         ],
       ),
@@ -192,59 +230,72 @@ class _ReviewFlowViewState extends State<ReviewFlowView> {
   }
 
   void _handleKeyEvent(KeyEvent event) {
-    if (event is KeyDownEvent) {
-      if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
-          event.logicalKey == LogicalKeyboardKey.enter ||
-          event.logicalKey == LogicalKeyboardKey.space) {
-        if (!_isLoading && !_isMarking) _marcarYSiguiente();
-      } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
-        _anterior();
-      } else if (event.logicalKey == LogicalKeyboardKey.escape) {
-        _confirmExit();
-      } else if (event.logicalKey == LogicalKeyboardKey.keyS) {
-        _saltar();
-      }
+    if (event is! KeyDownEvent) return;
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.arrowRight ||
+        key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.space) {
+      if (!_vm.isLoading && !_vm.isMarking) unawaited(_vm.confirm());
+    } else if (key == LogicalKeyboardKey.arrowLeft) {
+      _vm.previous();
+    } else if (key == LogicalKeyboardKey.escape) {
+      _confirmExit();
+    } else if (key == LogicalKeyboardKey.keyS) {
+      _vm.next();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return KeyboardListener(
       focusNode: _focusNode,
       onKeyEvent: _handleKeyEvent,
-      child: Scaffold(
-        appBar: _buildAppBar(theme),
-        body: _buildBody(theme),
-        bottomNavigationBar: _buildBottomBar(theme),
+      child: ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) {
+          final theme = Theme.of(context);
+          return Scaffold(
+            appBar: _buildAppBar(theme),
+            body: _buildBody(theme),
+            bottomNavigationBar: _buildBottomBar(theme),
+          );
+        },
       ),
     );
   }
 
   PreferredSizeWidget _buildAppBar(ThemeData theme) {
+    final position = _vm.seriesLength == 0
+        ? 0
+        : (_vm.index + 1).clamp(1, _vm.seriesLength);
     return AppBar(
       leading: IconButton(
         icon: const Icon(Icons.close),
+        tooltip: 'Salir de la revisión',
         onPressed: _confirmExit,
       ),
       title: Row(
         children: [
           const Icon(Icons.verified),
           const SizedBox(width: 12),
-          const Text('Flujo de Revisión'),
+          const Flexible(
+            child: Text('Flujo de Revisión', overflow: TextOverflow.ellipsis),
+          ),
           const SizedBox(width: 16),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.onPrimary.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              '${_currentIndex + 1} / $_total',
-              style: TextStyle(
-                fontSize: 14,
-                color: theme.colorScheme.onPrimary,
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.onPrimary.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                '$position / ${_vm.seriesLength}',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: theme.colorScheme.onPrimary,
+                ),
               ),
             ),
           ),
@@ -253,33 +304,52 @@ class _ReviewFlowViewState extends State<ReviewFlowView> {
       actions: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              Text(
-                '$_revisados revisados',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: theme.colorScheme.onPrimary,
-                ),
+          child: Center(
+            child: Text(
+              '${_vm.reviewed} revisados',
+              style: TextStyle(
+                fontSize: 14,
+                color: theme.colorScheme.onPrimary,
               ),
-              const SizedBox(width: 12),
-              SizedBox(
-                width: 100,
-                child: LinearProgressIndicator(
-                  value: _total > 0 ? _currentIndex / _total : 0,
-                  backgroundColor: theme.colorScheme.onPrimary.withValues(alpha: 0.3),
-                  valueColor: AlwaysStoppedAnimation(theme.colorScheme.onPrimary),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ],
+      // El avance ocupa todo el ancho: no compite con el título en pantallas
+      // angostas ni con el texto ampliado.
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(4),
+        child: LinearProgressIndicator(
+          value: _vm.seriesLength > 0
+              ? (_vm.index / _vm.seriesLength).clamp(0.0, 1.0)
+              : 0,
+          backgroundColor: theme.colorScheme.onPrimary.withValues(alpha: 0.3),
+          valueColor: AlwaysStoppedAnimation(theme.colorScheme.onPrimary),
+        ),
+      ),
     );
   }
 
   Widget _buildBody(ThemeData theme) {
-    if (_isLoading) {
+    if (_vm.phase == ReviewPhase.checkingWaiting) {
+      return const Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(height: 16),
+            Text('Buscando fotos nuevas...'),
+          ],
+        ),
+      );
+    }
+
+    if (_vm.phase != ReviewPhase.reviewing) {
+      // Fotos que llegaron o resumen final: el diálogo ya está abierto.
+      return const SizedBox.shrink();
+    }
+
+    if (_vm.isLoading) {
       return const Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -292,37 +362,43 @@ class _ReviewFlowViewState extends State<ReviewFlowView> {
       );
     }
 
-    if (_error != null) {
+    if (_vm.error != null) {
       return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.error_outline, size: 64, color: theme.colorScheme.error),
-            const SizedBox(height: 16),
-            Text(_error!, style: theme.textTheme.bodyLarge),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AdaptiveButton(
-                  text: 'Saltar',
-                  type: AdaptiveButtonType.outline,
-                  onPressed: _saltar,
-                ),
-                const SizedBox(width: 12),
-                AdaptiveButton(
-                  text: 'Reintentar',
-                  icon: Icons.refresh,
-                  onPressed: _loadCurrentReport,
-                ),
-              ],
-            ),
-          ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.error_outline,
+                  size: 64, color: theme.colorScheme.error),
+              const SizedBox(height: 16),
+              Text(_vm.error!, style: theme.textTheme.bodyLarge),
+              const SizedBox(height: 16),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  AdaptiveButton(
+                    text: 'Saltar',
+                    type: AdaptiveButtonType.outline,
+                    onPressed: _vm.next,
+                  ),
+                  AdaptiveButton(
+                    text: 'Reintentar',
+                    icon: Icons.refresh,
+                    onPressed: () => unawaited(_vm.reload()),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       );
     }
 
-    if (_currentReporte == null) {
+    final current = _vm.current;
+    if (current == null) {
       return const Center(child: Text('Reporte no encontrado'));
     }
 
@@ -333,7 +409,8 @@ class _ReviewFlowViewState extends State<ReviewFlowView> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1400),
           child: ReportContentWidget(
-            reporteData: _currentReporte!,
+            key: ValueKey(current.reporte.id),
+            reporteData: current,
             showKeyboardHints: true, // Muestra los atajos de teclado
           ),
         ),
@@ -342,6 +419,9 @@ class _ReviewFlowViewState extends State<ReviewFlowView> {
   }
 
   Widget _buildBottomBar(ThemeData theme) {
+    final isWaiting = _vm.isWaitingPhotos;
+    final canNavigate = _vm.phase == ReviewPhase.reviewing && !_vm.isMarking;
+    final pendientes = (_vm.seriesLength - _vm.index).clamp(0, _vm.seriesLength);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -354,36 +434,103 @@ class _ReviewFlowViewState extends State<ReviewFlowView> {
           ),
         ],
       ),
-      child: Row(
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 12,
         children: [
-          AdaptiveButton(
-            text: 'Anterior',
-            icon: Icons.arrow_back,
-            type: AdaptiveButtonType.outline,
-            onPressed: _currentIndex > 0 ? _anterior : null,
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              AdaptiveButton(
+                text: 'Anterior',
+                icon: Icons.arrow_back,
+                type: AdaptiveButtonType.outline,
+                onPressed:
+                    canNavigate && _vm.index > 0 ? _vm.previous : null,
+              ),
+              AdaptiveButton(
+                text: 'Saltar',
+                icon: Icons.skip_next,
+                type: AdaptiveButtonType.outline,
+                onPressed: canNavigate ? _vm.next : null,
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          AdaptiveButton(
-            text: 'Saltar',
-            icon: Icons.skip_next,
-            type: AdaptiveButtonType.outline,
-            onPressed: _saltar,
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isWaiting) const _WaitingPhotosBadge(),
+              Text(
+                '$pendientes pendientes',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+              ),
+              if (_vm.waitingCount > 0)
+                Text(
+                  _vm.waitingCount == 1
+                      ? '1 espera fotos'
+                      : '${_vm.waitingCount} esperan fotos',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  ),
+                ),
+            ],
           ),
-          const Spacer(),
-          Text(
-            '${_total - _currentIndex} pendientes',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-            ),
-          ),
-          const Spacer(),
-          SizedBox(
-            width: 200,
-            child: AdaptiveButton(
+          if (isWaiting)
+            AdaptiveButton(
+              text: 'Seguir, esperando fotos',
+              icon: Icons.hourglass_top,
+              type: AdaptiveButtonType.secondary,
+              onPressed: canNavigate ? _vm.next : null,
+            )
+          else
+            AdaptiveButton(
               text: 'Marcar revisado',
               icon: Icons.verified,
-              isLoading: _isMarking,
-              onPressed: _isMarking ? null : _marcarYSiguiente,
+              width: 200,
+              isLoading: _vm.isMarking,
+              onPressed: _vm.canMarkReviewed
+                  ? () => unawaited(_vm.markAndNext())
+                  : null,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Indicador de que el reporte actual espera fotos y por eso no se puede
+/// marcar revisado.
+class _WaitingPhotosBadge extends StatelessWidget {
+  const _WaitingPhotosBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.hourglass_top, size: 16, color: color),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              'Esperando fotos',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],

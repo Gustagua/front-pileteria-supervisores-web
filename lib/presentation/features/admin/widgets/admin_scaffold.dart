@@ -29,6 +29,7 @@ class AdminSectionScaffold<T> extends StatelessWidget {
     this.onSort,
     this.isActiveFilter,
     this.inactiveLabel = 'Inactivos',
+    this.canEdit,
   });
 
   final String title;
@@ -40,6 +41,9 @@ class AdminSectionScaffold<T> extends StatelessWidget {
   /// Si es `null`, no se muestra el botón «Nuevo» (la sección no permite altas).
   final VoidCallback? onAdd;
   final void Function(T item) onEdit;
+
+  /// Si está y devuelve `false` para un ítem, la fila no ofrece «Editar».
+  final bool Function(T item)? canEdit;
   final bool isLoading;
   final String searchHint;
   final void Function(String)? onSearch;
@@ -352,6 +356,7 @@ class AdminSectionScaffold<T> extends StatelessWidget {
                 columns: columns,
                 cellBuilder: cellBuilder,
                 onEdit: onEdit,
+                canEdit: canEdit,
               );
             },
           ),
@@ -375,11 +380,12 @@ class AdminSectionScaffold<T> extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined, size: 20),
-                  onPressed: () => onEdit(item),
-                  tooltip: 'Editar',
-                ),
+                if (canEdit?.call(item) ?? true)
+                  IconButton(
+                    icon: const Icon(Icons.edit_outlined, size: 20),
+                    onPressed: () => onEdit(item),
+                    tooltip: 'Editar',
+                  ),
               ],
             ),
           ),

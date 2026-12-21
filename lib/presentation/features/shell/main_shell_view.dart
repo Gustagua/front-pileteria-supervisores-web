@@ -9,13 +9,20 @@ import '../admin/admin_view.dart';
 import '../hotels/hotels_view.dart';
 import '../reports/reports_view.dart';
 import '../ingresos/ingresos_view.dart';
+import 'shell_access.dart';
+import 'widgets/shell_message_view.dart';
 
 /// Tipo de pestaña activa.
 enum MainTab { hoteles, reportes, ingresos, admin }
 
 /// Shell principal con navegación por tabs.
 ///
-/// Contiene: Hoteles | Reportes | Ingresos
+/// Contiene: Hoteles | Reportes | Ingresos | Admin
+///
+/// Solo entran un admin y un supervisor de piletería ([ShellAccess]): con
+/// cualquier otro rol se muestra el aviso «Esta web es para supervisores» y
+/// ninguna sección. La pestaña Admin la ven los dos, pero el supervisor solo
+/// ve Trabajadores (edición de perfil) y Presets.
 ///
 /// La barra superior se adapta al ancho (reflow AA, WCAG 1.4.10): por debajo
 /// de [wideBreakpoint] px (ajustado por la escala de texto) las pestañas pasan
@@ -44,12 +51,16 @@ class MainShellView extends StatefulWidget {
   /// Cierre de sesión. Por defecto, `signOut` de Supabase.
   final Future<void> Function()? onSignOut;
 
-  /// Contenido de cada pestaña. Por defecto, las vistas reales.
-  final List<Widget> Function(bool isAdmin)? bodyBuilder;
+  /// Contenido de cada pestaña (siempre 4). Por defecto, las vistas reales.
+  final List<Widget> Function(ShellAccess access)? bodyBuilder;
 
   @override
   State<MainShellView> createState() => _MainShellViewState();
 }
+
+/// En qué paso está la entrada: cargando roles, sin poder verificarlos, sin
+/// un rol de la web, o lista.
+enum _ShellPhase { loading, error, denied, ready }
 
 class _MainShellViewState extends State<MainShellView>
     with SingleTickerProviderStateMixin {
@@ -58,9 +69,10 @@ class _MainShellViewState extends State<MainShellView>
       widget.workerDatasource ?? WorkerDatasource();
 
   WorkerProfile? _currentUser;
-  List<String> _userRoles = [];
-  bool _isLoadingUser = true;
-  bool _hasAdminRole = false;
+  ShellAccess _access = const ShellAccess([]);
+  _ShellPhase _phase = _ShellPhase.loading;
+  bool _isSigningOut = false;
+  bool _isLoadingRoles = false;
 
   @override
   void initState() {
@@ -74,61 +86,113 @@ class _MainShellViewState extends State<MainShellView>
     super.dispose();
   }
 
+  /// Carga los roles (obligatorios: deciden si entra) y el perfil (solo para
+  /// mostrar el nombre). Si no se pueden verificar los roles no se asume
+  /// ninguno: se avisa y se ofrece reintentar.
   Future<void> _loadCurrentUser() async {
+    if (_isLoadingRoles) return;
+    _isLoadingRoles = true;
+    setState(() => _phase = _ShellPhase.loading);
+
     final userId = widget.currentUserId != null
         ? widget.currentUserId!()
         : SupabaseClientConfig.auth.currentUser?.id;
+
+    ShellAccess? access;
+    WorkerProfile? profile;
     if (userId != null) {
       try {
-        // Cargar perfil y roles en paralelo
-        final profileFuture = _workerDatasource.getProfileById(userId);
-        final rolesFuture = _workerDatasource.getUserRoles(userId);
-
-        final results = await Future.wait([profileFuture, rolesFuture]);
-        _currentUser = results[0] as WorkerProfile?;
-        _userRoles = results[1] as List<String>;
-
-        _hasAdminRole = _userRoles.contains('admin');
+        final profileFuture = _workerDatasource
+            .getProfileById(userId)
+            .then<WorkerProfile?>((p) => p)
+            .catchError((Object e) {
+          debugPrint('Error loading user profile: $e');
+          return null;
+        });
+        final roles = await _workerDatasource.getUserRoles(userId);
+        access = ShellAccess(roles);
+        profile = await profileFuture;
       } catch (e) {
-        debugPrint('Error loading user profile: $e');
+        debugPrint('Error loading user roles: $e');
       }
     }
-    if (mounted) {
-      setState(() {
-        _isLoadingUser = false;
-        // Actualizar el TabController con el número correcto de tabs
-        final tabCount = _hasAdminRole ? 4 : 3;
-        _tabController = TabController(length: tabCount, vsync: this);
-      });
-    }
+    _isLoadingRoles = false;
+    if (!mounted) return;
+    setState(() {
+      _currentUser = profile;
+      if (access == null) {
+        _phase = _ShellPhase.error;
+        return;
+      }
+      _access = access;
+      if (!access.canEnter) {
+        _phase = _ShellPhase.denied;
+        return;
+      }
+      _tabController ??= TabController(length: _tabLabels.length, vsync: this);
+      _phase = _ShellPhase.ready;
+    });
   }
 
+  /// Cierra la sesión. Un segundo toque mientras corre el primero no hace
+  /// nada; si falla se avisa y el botón vuelve a habilitarse.
   Future<void> _logout() async {
-    final onSignOut = widget.onSignOut;
-    if (onSignOut != null) {
-      await onSignOut();
-      return;
+    if (_isSigningOut) return;
+    setState(() => _isSigningOut = true);
+    try {
+      final onSignOut = widget.onSignOut;
+      if (onSignOut != null) {
+        await onSignOut();
+      } else {
+        await SupabaseClientConfig.auth.signOut();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No pudimos cerrar la sesión. Reintentá.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSigningOut = false);
     }
-    await SupabaseClientConfig.auth.signOut();
   }
 
-  List<String> get _tabLabels => [
-        'Hoteles',
-        'Reportes',
-        'Ingresos',
-        if (_hasAdminRole) 'Admin',
-      ];
+  static const _tabLabels = ['Hoteles', 'Reportes', 'Ingresos', 'Admin'];
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final themeNotifier = context.watch<ThemeNotifier>();
 
-    if (_tabController == null) {
-      return Scaffold(
-        backgroundColor: theme.colorScheme.surface,
-        body: const Center(child: CircularProgressIndicator()),
-      );
+    switch (_phase) {
+      case _ShellPhase.loading:
+        return Scaffold(
+          backgroundColor: theme.colorScheme.surface,
+          body: const Center(child: CircularProgressIndicator()),
+        );
+      case _ShellPhase.denied:
+        return ShellMessageView(
+          icon: Icons.lock_outline,
+          title: 'No tenés acceso a esta web',
+          message: 'Esta web es para supervisores. '
+              'Para cargar reportes usá la app de pileteros.',
+          onSignOut: _logout,
+          isSigningOut: _isSigningOut,
+        );
+      case _ShellPhase.error:
+        return ShellMessageView(
+          icon: Icons.error_outline,
+          title: 'No pudimos verificar tu acceso',
+          message: 'Revisá tu conexión y volvé a intentar. '
+              'Si sigue fallando, cerrá la sesión y entrá de nuevo.',
+          onSignOut: _logout,
+          isSigningOut: _isSigningOut,
+          onRetry: _loadCurrentUser,
+        );
+      case _ShellPhase.ready:
+        break;
     }
 
     return Scaffold(
@@ -168,12 +232,12 @@ class _MainShellViewState extends State<MainShellView>
       body: TabBarView(
         controller: _tabController!,
         physics: const NeverScrollableScrollPhysics(),
-        children: widget.bodyBuilder?.call(_hasAdminRole) ??
+        children: widget.bodyBuilder?.call(_access) ??
             [
               const HotelsView(),
               const ReportsView(),
               const IngresosView(),
-              if (_hasAdminRole) AdminView(isAdmin: _hasAdminRole),
+              AdminView(isAdmin: _access.isAdmin),
             ],
       ),
     );
@@ -202,8 +266,7 @@ class _MainShellViewState extends State<MainShellView>
         const SizedBox(width: 8),
 
         // Usuario y acciones
-        if (!_isLoadingUser)
-          Flexible(child: _buildUserSection(theme, isCompact: false)),
+        Flexible(child: _buildUserSection(theme, isCompact: false)),
       ],
     );
   }
@@ -242,7 +305,7 @@ class _MainShellViewState extends State<MainShellView>
         ),
         _buildEnvironmentBadge(theme, isCompact: true),
         _buildThemeToggle(theme, themeNotifier),
-        if (!_isLoadingUser) _buildUserSection(theme, isCompact: true),
+        _buildUserSection(theme, isCompact: true),
       ],
     );
   }
@@ -338,10 +401,7 @@ class _MainShellViewState extends State<MainShellView>
         labelPadding: const EdgeInsets.symmetric(horizontal: 16),
         padding: const EdgeInsets.all(2),
         tabs: [
-          const Tab(text: 'Hoteles', height: 32),
-          const Tab(text: 'Reportes', height: 32),
-          const Tab(text: 'Ingresos', height: 32),
-          if (_hasAdminRole) const Tab(text: 'Admin', height: 32),
+          for (final label in _tabLabels) Tab(text: label, height: 32),
         ],
       ),
     );

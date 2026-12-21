@@ -491,11 +491,13 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
                 children: [
                   Icon(Icons.pending, color: Colors.orange.shade700),
                   const SizedBox(width: 12),
-                  Text(
-                    'Pendiente de revisión',
-                    style: TextStyle(
-                      color: Colors.orange.shade700,
-                      fontWeight: FontWeight.w500,
+                  Flexible(
+                    child: Text(
+                      'Pendiente de revisión',
+                      style: TextStyle(
+                        color: Colors.orange.shade700,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],
@@ -783,7 +785,14 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
             ),
           ),
           const SizedBox(height: 8),
-          _buildShortcut(theme, 'Enter / →', 'Marcar y siguiente'),
+          _buildShortcut(
+            theme,
+            'Enter / →',
+            // Con fotos pendientes no se puede marcar: solo se sigue.
+            photos.hasPending
+                ? 'Seguir (queda esperando fotos)'
+                : 'Marcar y siguiente',
+          ),
           _buildShortcut(theme, '←', 'Anterior'),
           _buildShortcut(theme, 'S', 'Saltar'),
           _buildShortcut(theme, 'Esc', 'Salir'),
@@ -812,7 +821,7 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
             ),
           ),
           const SizedBox(width: 8),
-          Text(action, style: theme.textTheme.bodySmall),
+          Expanded(child: Text(action, style: theme.textTheme.bodySmall)),
         ],
       ),
     );

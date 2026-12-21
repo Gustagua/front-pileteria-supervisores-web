@@ -374,7 +374,6 @@ void main() {
             reason: 'el foco del InkWell queda tapado por el Container opaco',
           );
         },
-        skip: _omitir,
       );
     }
 

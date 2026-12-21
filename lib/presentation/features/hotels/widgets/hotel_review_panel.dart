@@ -67,7 +67,7 @@ class HotelReviewPanel extends StatelessWidget {
             HotelSchedulesSection(viewModel: viewModel, onRetry: onRetry),
 
             // === SECCIÓN: Productos Usados ===
-            HotelProductsSection(viewModel: viewModel),
+            HotelProductsSection(viewModel: viewModel, onRetry: onRetry),
             const SizedBox(height: 16),
           ],
         ),

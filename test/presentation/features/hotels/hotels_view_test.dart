@@ -117,7 +117,9 @@ void main() {
     await tester.pump();
 
     expect(find.byType(HotelCard), findsNWidgets(2));
-    expect(find.textContaining('No pudimos actualizar los hoteles'),
+    expect(
+        find.text('No pudimos cargar los hoteles. '
+            'Revisá la conexión y volvé a intentar.'),
         findsOneWidget);
     expect(find.textContaining('Exception'), findsNothing);
 

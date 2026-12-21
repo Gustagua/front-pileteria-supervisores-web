@@ -54,8 +54,10 @@ class _HotelsViewState extends State<HotelsView>
     if (_viewModel.hoteles.isEmpty) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content:
-            const Text('No pudimos actualizar los hoteles. Probá de nuevo.'),
+        content: const Text(
+          'No pudimos cargar los hoteles. '
+          'Revisá la conexión y volvé a intentar.',
+        ),
         action: SnackBarAction(
           label: 'Reintentar',
           onPressed: () => unawaited(_viewModel.reload()),
@@ -126,28 +128,33 @@ class _HotelsViewState extends State<HotelsView>
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.cloud_off_outlined,
-              size: 64,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'No pudimos cargar los hoteles. '
-              'Revisá la conexión y volvé a intentar.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: () => unawaited(_viewModel.reload()),
-              icon: const Icon(Icons.refresh),
-              label: const Text('Reintentar'),
-            ),
-          ],
+        // Región viva: el lector de pantalla anuncia el aviso al aparecer.
+        child: Semantics(
+          liveRegion: true,
+          container: true,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.cloud_off_outlined,
+                size: 64,
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'No pudimos cargar los hoteles. '
+                'Revisá la conexión y volvé a intentar.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium,
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () => unawaited(_viewModel.reload()),
+                icon: const Icon(Icons.refresh),
+                label: const Text('Reintentar'),
+              ),
+            ],
+          ),
         ),
       ),
     );

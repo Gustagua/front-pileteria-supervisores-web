@@ -13,8 +13,8 @@ class HotelSchedulesSection extends StatelessWidget {
 
   final HotelDetailViewModel viewModel;
 
-  /// Reintento después de un fallo: un solo botón, en esta sección, porque
-  /// las dos secciones del panel se cargan juntas.
+  /// Reintento después de un fallo. Las dos secciones del panel se cargan
+  /// juntas: cualquiera de los dos botones recarga ambas.
   final VoidCallback onRetry;
 
   @override
@@ -177,9 +177,16 @@ class HotelSchedulesSection extends StatelessWidget {
 
 /// Sección «Productos Usados Hoy» del panel de un hotel.
 class HotelProductsSection extends StatelessWidget {
-  const HotelProductsSection({super.key, required this.viewModel});
+  const HotelProductsSection({
+    super.key,
+    required this.viewModel,
+    required this.onRetry,
+  });
 
   final HotelDetailViewModel viewModel;
+
+  /// Reintento después de un fallo (recarga las dos secciones del panel).
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -220,7 +227,7 @@ class HotelProductsSection extends StatelessWidget {
               ),
             )
           else if (viewModel.loadError != null)
-            const _PanelError()
+            _PanelError(onRetry: onRetry)
           else if (viewModel.productos.isEmpty)
             Text(
               'Sin productos registrados',
@@ -284,33 +291,40 @@ class HotelProductsSection extends StatelessWidget {
 }
 
 /// Aviso de que no se pudieron cargar los datos del panel (distinto de «sin
-/// registros»), con «Reintentar» si [onRetry] está.
+/// registros»), con «Reintentar».
 class _PanelError extends StatelessWidget {
-  const _PanelError({this.onRetry});
+  const _PanelError({required this.onRetry});
 
-  final VoidCallback? onRetry;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.error_outline, size: 18, color: theme.colorScheme.error),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'No pudimos cargar los datos del hotel. '
-                'Revisá la conexión y volvé a intentar.',
-                style: theme.textTheme.bodyMedium,
+    // Región viva: el lector de pantalla anuncia el aviso cuando aparece.
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.error_outline,
+                size: 18,
+                color: theme.colorScheme.error,
               ),
-            ),
-          ],
-        ),
-        if (onRetry != null) ...[
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'No pudimos cargar los datos del hotel. '
+                  'Revisá la conexión y volvé a intentar.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           TextButton.icon(
             onPressed: onRetry,
@@ -318,7 +332,7 @@ class _PanelError extends StatelessWidget {
             label: const Text('Reintentar'),
           ),
         ],
-      ],
+      ),
     );
   }
 }

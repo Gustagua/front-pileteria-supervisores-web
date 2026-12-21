@@ -129,11 +129,9 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(12),
                     ),
-                    child: AspectRatio(
-                      aspectRatio: 16 / 10,
-                      child: currentArchived
-                          ? const ArchivedPhotoBox()
-                          : Image.network(
+                    child: ArchivedPhotoSlot(
+                      archived: currentArchived,
+                      child: Image.network(
                         currentUrl,
                         fit: BoxFit.cover,
                         loadingBuilder: (context, child, progress) {
@@ -1252,7 +1250,8 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Controles de zoom
+                    // Controles de zoom (una foto archivada no tiene qué ampliar)
+                    if (!currentArchived) ...[
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -1297,6 +1296,7 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
                     ),
 
                     const SizedBox(height: 16),
+                    ],
 
                     // Dots de paginación
                     if (widget.imagenes.length > 1)
@@ -1326,6 +1326,7 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
                         }),
                       ),
 
+                    if (!currentArchived) ...[
                     const SizedBox(height: 8),
 
                     // Hint
@@ -1333,6 +1334,7 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
                       'Doble click para zoom • Arrastra para mover',
                       style: TextStyle(color: Colors.white60, fontSize: 12),
                     ),
+                    ],
                   ],
                 ),
               ),

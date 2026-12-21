@@ -72,6 +72,8 @@ double _extensionOculta(WidgetTester tester) {
     of: find.byType(ArchivedPhotoBox).first,
     matching: find.byType(Scrollable),
   );
+  // Sin Scrollable el cuadro crece con su texto: nada queda oculto.
+  if (scroll.evaluate().isEmpty) return 0;
   return tester.state<ScrollableState>(scroll).position.maxScrollExtent;
 }
 
@@ -332,7 +334,6 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    // QA #10: ver el motivo en el `skip` del grupo.
     group('hallazgo 375 px', () {
       testWidgets(
           '375 px: el texto del cuadro principal entra sin '
@@ -350,9 +351,7 @@ void main() {
         expect(_extensionOculta(tester), 0,
             reason: 'parte del texto queda fuera del cuadro');
       });
-    },
-        skip: 'QA #10: al 200 % en 375 px el cuadro «Foto archivada» corta su '
-            'texto explicativo (hay que desplazar dentro del cuadro 16:10)');
+    });
   });
 
   group('accesibilidad', () {
@@ -433,7 +432,6 @@ void main() {
       expect(await _contrasteIcono(tester, no), greaterThanOrEqualTo(3.0));
     });
 
-    // QA #10: ver el motivo en el `skip` del grupo.
     group('hallazgos', () {
       testWidgets(
           'el visor de una archivada no ofrece zoom ni dice «Doble '
@@ -447,9 +445,7 @@ void main() {
         expect(find.textContaining('Doble click para zoom'), findsNothing);
         expect(find.byIcon(Icons.add), findsNothing);
       });
-    },
-        skip: 'QA #10: visor de archivada: controles y ayuda de zoom sin '
-            'nada que ampliar (menor)');
+    });
   });
 
   group('casos límite', () {
@@ -483,8 +479,8 @@ void main() {
     });
 
     testWidgets(
-        'visor sobre la archivada: doble toque y «+» no rompen ni '
-        'piden la imagen', (tester) async {
+        'visor sobre la archivada: doble toque no rompe ni '
+        'pide la imagen', (tester) async {
       await _montar(
         tester,
         ReportContentWidget(reporteData: _mixta()),
@@ -499,8 +495,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       await tester.tap(caja, warnIfMissed: false);
       await tester.pump(const Duration(milliseconds: 400));
-      await tester.tap(find.byIcon(Icons.add).last, warnIfMissed: false);
-      await tester.pump(const Duration(milliseconds: 100));
+      // Decisión §2 (#10): sin barra de zoom sobre una archivada.
+      expect(find.byIcon(Icons.add), findsNothing);
       expect(find.text(_titulo), findsWidgets);
       expect(
         _urlsPedidas(tester).where((u) => u.endsWith('/2.jpg')),

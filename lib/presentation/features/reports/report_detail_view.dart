@@ -306,11 +306,9 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                   child: ClipRRect(
                     borderRadius:
                         const BorderRadius.vertical(top: Radius.circular(12)),
-                    child: AspectRatio(
-                      aspectRatio: 16 / 10,
-                      child: currentArchived
-                          ? const ArchivedPhotoBox()
-                          : Image.network(
+                    child: ArchivedPhotoSlot(
+                      archived: currentArchived,
+                      child: Image.network(
                         currentUrl,
                         fit: BoxFit.cover,
                         loadingBuilder: (context, child, progress) {

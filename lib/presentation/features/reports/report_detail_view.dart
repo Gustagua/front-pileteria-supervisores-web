@@ -129,7 +129,12 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                   isMarking: vm.isMarking,
                   onPressed: _markReviewed,
                 )
-              : null,
+              : vm.isWaitingPhotos
+                  ? _WaitingPhotosBar(
+                      isLoading: vm.isLoading,
+                      onReload: vm.load,
+                    )
+                  : null,
         ),
       ),
     );
@@ -178,6 +183,69 @@ class _ReviewActionBar extends StatelessWidget {
                     : const Icon(Icons.verified),
                 label: const Text('Marcar revisado'),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Barra de un reporte con fotos pendientes: no se puede marcar revisado
+/// hasta que lleguen. Dice qué pasa y qué hacer: volver a consultar.
+class _WaitingPhotosBar extends StatelessWidget {
+  const _WaitingPhotosBar({required this.isLoading, required this.onReload});
+
+  final bool isLoading;
+  final Future<void> Function() onReload;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: theme.scaffoldBackgroundColor,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 4,
+              offset: const Offset(0, -2),
+            ),
+          ],
+        ),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 16,
+          runSpacing: 8,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Esperando fotos',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    'No se puede marcar revisado hasta que lleguen todas las '
+                    'fotos. Volvé a consultar para ver si ya llegaron.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            OutlinedButton.icon(
+              onPressed: isLoading ? null : () => unawaited(onReload()),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Volver a consultar'),
             ),
           ],
         ),

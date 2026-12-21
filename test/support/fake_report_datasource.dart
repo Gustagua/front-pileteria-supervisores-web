@@ -108,6 +108,13 @@ class FakeReportDatasource extends ReportDatasource {
   /// Si está, `getReporteById` espera.
   Future<void> Function()? reporteGate;
 
+  /// Si está, `getReporteById` devuelve lo que arme para cada id (manda sobre
+  /// [reporte]); permite cambiar la respuesta entre consultas.
+  Future<ReporteConDatos?> Function(int id)? loader;
+
+  /// Si está, `marcarRevisado` espera.
+  Future<void> Function()? marcarGate;
+
   void _maybeFail(String method) {
     calls.add(method);
     if (failOn.contains(method)) throw error;
@@ -181,6 +188,7 @@ class FakeReportDatasource extends ReportDatasource {
   Future<ReporteConDatos?> getReporteById(int id) async {
     calls.add('getReporteById:$id');
     if (failOn.contains('getReporteById')) throw error;
+    if (loader != null) return loader!(id);
     if (reporteGate != null) await reporteGate!();
     return reporte;
   }
@@ -188,6 +196,7 @@ class FakeReportDatasource extends ReportDatasource {
   @override
   Future<void> marcarRevisado(int reporteId, String revisorId) async {
     calls.add('marcarRevisado:$reporteId');
+    if (marcarGate != null) await marcarGate!();
     if (failOn.contains('marcarRevisado')) throw error;
     marcados.add((reporteId, revisorId));
   }

@@ -16,6 +16,8 @@ class TrabajadoresSection extends StatelessWidget {
   const TrabajadoresSection({
     super.key,
     required this.canCreate,
+    this.supervisorMode = false,
+    this.currentUserId,
     this.datasource,
     this.viewModel,
   });
@@ -23,6 +25,17 @@ class TrabajadoresSection extends StatelessWidget {
   /// Solo un admin da de alta trabajadores. Es una comodidad de la pantalla:
   /// la barrera real es el 403 de `create-worker`.
   final bool canCreate;
+
+  /// Vista del supervisor de piletería («Sup. edita», decisión de Cristian del
+  /// 21/12/2026): edita nombre, teléfono y estado de los pileteros de sus
+  /// clientes. No da de alta, no gestiona roles ni clientes, no cambia el
+  /// apellido y no se edita a sí mismo. Las reglas las impone el servidor
+  /// (`update_worker_profile`); esto solo evita ofrecer lo que va a fallar.
+  final bool supervisorMode;
+
+  /// Id de quien tiene la sesión (solo importa con [supervisorMode]). Por
+  /// defecto, el de Supabase.
+  final String? Function()? currentUserId;
 
   /// Para inyectar un datasource en los tests: con él se arma el ViewModel.
   final AdminDatasource? datasource;
@@ -36,18 +49,32 @@ class TrabajadoresSection extends StatelessWidget {
       viewModel: viewModel,
       create: () => TrabajadoresViewModel(
         datasource: datasource ?? ServiceLocator.instance.adminDatasource,
+        loadAccessCatalogs: !supervisorMode,
       ),
       errorPrefix: 'Error cargando trabajadores',
-      builder: (context, vm) => _TrabajadoresView(vm, canCreate: canCreate),
+      builder: (context, vm) => _TrabajadoresView(
+        vm,
+        canCreate: canCreate && !supervisorMode,
+        supervisorMode: supervisorMode,
+        currentUserId: currentUserId ??
+            () => SupabaseClientConfig.auth.currentUser?.id,
+      ),
     );
   }
 }
 
 class _TrabajadoresView extends StatelessWidget {
-  const _TrabajadoresView(this.vm, {required this.canCreate});
+  const _TrabajadoresView(
+    this.vm, {
+    required this.canCreate,
+    required this.supervisorMode,
+    required this.currentUserId,
+  });
 
   final TrabajadoresViewModel vm;
   final bool canCreate;
+  final bool supervisorMode;
+  final String? Function() currentUserId;
 
   @override
   Widget build(BuildContext context) {
@@ -61,12 +88,16 @@ class _TrabajadoresView extends StatelessWidget {
       onSearch: vm.setSearch,
       isActiveFilter: (item) => item.activo,
       inactiveLabel: 'Trabajadores inactivos',
-      columns: const [
-        AdminColumn(id: 'nombre', label: 'Nombre', flex: 2, sortable: true),
-        AdminColumn(id: 'telefono', label: 'Teléfono', flex: 1),
-        AdminColumn(id: 'roles', label: 'Roles', flex: 1),
-        AdminColumn(id: 'cuentas', label: 'Clientes', flex: 1),
-        AdminColumn(id: 'activo', label: 'Estado', flex: 1, sortable: true),
+      columns: [
+        const AdminColumn(
+            id: 'nombre', label: 'Nombre', flex: 2, sortable: true),
+        const AdminColumn(id: 'telefono', label: 'Teléfono', flex: 1),
+        if (!supervisorMode) ...const [
+          AdminColumn(id: 'roles', label: 'Roles', flex: 1),
+          AdminColumn(id: 'cuentas', label: 'Clientes', flex: 1),
+        ],
+        const AdminColumn(
+            id: 'activo', label: 'Estado', flex: 1, sortable: true),
       ],
       sortColumnId: vm.sortColumnId,
       sortAscending: vm.sortAscending,
@@ -124,7 +155,13 @@ class _TrabajadoresView extends StatelessWidget {
         };
       },
       onAdd: canCreate ? () => showWorkerCreateDialog(context, vm) : null,
-      onEdit: (item) => showWorkerEditDialog(context, vm, item),
+      canEdit: supervisorMode ? (item) => item.id != currentUserId() : null,
+      onEdit: (item) => showWorkerEditDialog(
+        context,
+        vm,
+        item,
+        canEditLastName: !supervisorMode,
+      ),
     );
   }
 }

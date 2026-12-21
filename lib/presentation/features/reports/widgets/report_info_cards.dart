@@ -101,11 +101,13 @@ class ReportInfoCard extends StatelessWidget {
                   const SizedBox(width: 12),
                   // El texto usa el color de la superficie: el naranja sobre
                   // su tinte no llega a 4,5:1.
-                  Text(
-                    'Pendiente de revisión',
-                    style: TextStyle(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.w500,
+                  Flexible(
+                    child: Text(
+                      'Pendiente de revisión',
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],

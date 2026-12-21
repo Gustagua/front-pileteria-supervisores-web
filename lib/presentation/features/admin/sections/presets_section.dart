@@ -12,7 +12,16 @@ import '../widgets/preset_wizard/preset_wizard_view.dart';
 /// Los presets permiten crear configuraciones predefinidas de tareas
 /// que luego se pueden aplicar rápidamente a nuevas piscinas.
 class PresetsSection extends StatelessWidget {
-  const PresetsSection({super.key, this.viewModel});
+  const PresetsSection({
+    super.key,
+    this.canApplyToPools = true,
+    this.viewModel,
+  });
+
+  /// «Aplicar a piletas» cambia las tareas de las piscinas, que solo edita el
+  /// admin (política de `tareas_piscina`): al supervisor, que sí edita los
+  /// presets, no se le ofrece.
+  final bool canApplyToPools;
 
   /// Para inyectar un ViewModel en los tests.
   final PresetsViewModel? viewModel;
@@ -25,15 +34,17 @@ class PresetsSection extends StatelessWidget {
         datasource: ServiceLocator.instance.adminDatasource,
       ),
       errorPrefix: 'Error cargando presets',
-      builder: (context, vm) => _PresetsView(vm),
+      builder: (context, vm) =>
+          _PresetsView(vm, canApplyToPools: canApplyToPools),
     );
   }
 }
 
 class _PresetsView extends StatelessWidget {
-  const _PresetsView(this.vm);
+  const _PresetsView(this.vm, {required this.canApplyToPools});
 
   final PresetsViewModel vm;
+  final bool canApplyToPools;
 
   Future<void> _applyToPoolsDialog(
     BuildContext context,
@@ -106,11 +117,14 @@ class _PresetsView extends StatelessWidget {
       items: vm.filteredItems,
       isLoading: vm.isLoading,
       onSearch: vm.setSearch,
-      columns: const [
-        AdminColumn(id: 'nombre', label: 'Nombre', flex: 2, sortable: true),
-        AdminColumn(id: 'descripcion', label: 'Descripción', flex: 3),
-        AdminColumn(id: 'tareas', label: 'Tareas', flex: 2, sortable: true),
-        AdminColumn(id: 'acciones', label: 'Acciones', flex: 2),
+      columns: [
+        const AdminColumn(
+            id: 'nombre', label: 'Nombre', flex: 2, sortable: true),
+        const AdminColumn(id: 'descripcion', label: 'Descripción', flex: 3),
+        const AdminColumn(
+            id: 'tareas', label: 'Tareas', flex: 2, sortable: true),
+        if (canApplyToPools)
+          const AdminColumn(id: 'acciones', label: 'Acciones', flex: 2),
       ],
       sortColumnId: vm.sortColumnId,
       sortAscending: vm.sortAscending,

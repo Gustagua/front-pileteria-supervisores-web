@@ -12,10 +12,16 @@ import 'sections/trabajadores_section.dart';
 import 'sections/presets_section.dart';
 
 /// Vista principal de administración con navegación lateral.
+///
+/// El admin ve todas las secciones. El supervisor de piletería («Sup. edita»,
+/// decisión de Cristian del 21/12/2026) ve solo Trabajadores (edita el perfil
+/// de los pileteros de sus clientes) y Presets (comunes, los edita cualquier
+/// supervisor). Es una comodidad de la pantalla: el permiso lo da el servidor.
 class AdminView extends StatefulWidget {
   const AdminView({super.key, required this.isAdmin});
 
-  /// El alta de trabajadores solo se ofrece a quien tiene el rol admin.
+  /// `true` para el admin; `false` para el supervisor, que ve menos secciones
+  /// y sin el alta de trabajadores.
   final bool isAdmin;
 
   @override
@@ -25,7 +31,25 @@ class AdminView extends StatefulWidget {
 class _AdminViewState extends State<AdminView> {
   int _selectedIndex = 0;
 
-  List<_AdminSection> get _sections => [
+  List<_AdminSection> get _sections => widget.isAdmin
+      ? _adminSections
+      : [
+          const _AdminSection(
+            icon: Icons.people_outlined,
+            label: 'Trabajadores',
+            widget: TrabajadoresSection(
+              canCreate: false,
+              supervisorMode: true,
+            ),
+          ),
+          const _AdminSection(
+            icon: Icons.tune_outlined,
+            label: 'Presets',
+            widget: PresetsSection(canApplyToPools: false),
+          ),
+        ];
+
+  List<_AdminSection> get _adminSections => [
     const _AdminSection(
       icon: Icons.business_outlined,
       label: 'Clientes',
@@ -36,10 +60,10 @@ class _AdminViewState extends State<AdminView> {
       label: 'Piscinas',
       widget: PiscinasSection(),
     ),
-    _AdminSection(
+    const _AdminSection(
       icon: Icons.people_outlined,
       label: 'Trabajadores',
-      widget: TrabajadoresSection(canCreate: widget.isAdmin),
+      widget: TrabajadoresSection(canCreate: true),
     ),
     const _AdminSection(
       icon: Icons.category_outlined,

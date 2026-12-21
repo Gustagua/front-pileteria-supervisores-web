@@ -78,15 +78,21 @@ Future<void> _montar(
         ),
         home: MainShellView(
           workerDatasource: _FakeWorkerDatasource(
-            roles: admin ? ['admin'] : ['supervisor'],
+            roles: admin ? ['admin'] : ['supervisor_pileteria'],
             nombre: nombre,
           ),
           currentUserId: () => 'u-1',
           onSignOut: () async => _cierres++,
-          bodyBuilder: (isAdmin) => [
+          bodyBuilder: (access) => [
             for (final t in ['Hoteles', 'Reportes', 'Ingresos'])
               Center(child: Text('Contenido de $t')),
-            if (isAdmin) const Center(child: Text('Contenido de Admin')),
+            Center(
+              child: Text(
+                access.isAdmin
+                    ? 'Contenido de Admin'
+                    : 'Contenido de Admin (supervisor)',
+              ),
+            ),
           ],
         ),
       ),
@@ -129,7 +135,7 @@ void main() {
         for (final admin in [true, false]) {
           testWidgets(
             'ancho ${ancho.toInt()} px, texto al ${(escala * 100).toInt()} %, '
-            '${admin ? 'con' : 'sin'} rol admin',
+            'con rol ${admin ? 'admin' : 'supervisor'}',
             (tester) async {
               await _montar(
                 tester,
@@ -181,13 +187,14 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('sin rol admin el menú no ofrece Admin', (tester) async {
+    testWidgets('el supervisor también ve la sección Admin en el menú',
+        (tester) async {
       await _montar(tester, ancho: 320, admin: false);
       await tester.tap(_menuSecciones);
       await tester.pumpAndSettle();
       expect(find.widgetWithText(CheckedPopupMenuItem<int>, 'Admin'),
-          findsNothing);
-      expect(find.byType(CheckedPopupMenuItem<int>), findsNWidgets(3));
+          findsOneWidget);
+      expect(find.byType(CheckedPopupMenuItem<int>), findsNWidgets(4));
     });
 
     testWidgets('el menú también cabe con el texto al 200 %', (tester) async {
@@ -231,7 +238,7 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('con sesión sin perfil el cierre de sesión sigue disponible',
+    testWidgets('sin sesión no se asume ningún rol: aviso con salida',
         (tester) async {
       tester.view.physicalSize = const Size(320, 700);
       tester.view.devicePixelRatio = 1;
@@ -248,13 +255,15 @@ void main() {
                 SizedBox(),
                 SizedBox(),
                 SizedBox(),
+                SizedBox(),
               ],
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byTooltip('Cerrar sesión'), findsOneWidget);
+      expect(find.text('No pudimos verificar tu acceso'), findsOneWidget);
+      expect(find.text('Cerrar sesión'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

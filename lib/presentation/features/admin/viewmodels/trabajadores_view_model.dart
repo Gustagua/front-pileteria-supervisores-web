@@ -11,7 +11,14 @@ import 'form_values.dart';
 /// Además de los trabajadores carga los clientes y los roles disponibles, y
 /// concentra las altas, ediciones y asignaciones de roles y clientes.
 class TrabajadoresViewModel extends AdminListViewModel<WorkerProfile> {
-  TrabajadoresViewModel({required super.datasource});
+  /// [loadAccessCatalogs] en `false` (vista del supervisor) no pide los
+  /// clientes ni los roles: solo se usan para asignarlos, y eso es del admin.
+  TrabajadoresViewModel({
+    required super.datasource,
+    this.loadAccessCatalogs = true,
+  });
+
+  final bool loadAccessCatalogs;
 
   List<Cuenta> _cuentas = const [];
   List<Map<String, dynamic>> _roles = const [];
@@ -36,6 +43,10 @@ class TrabajadoresViewModel extends AdminListViewModel<WorkerProfile> {
 
   @override
   Future<void Function()> fetch() async {
+    if (!loadAccessCatalogs) {
+      final workers = await datasource.getWorkers();
+      return () => items = workers;
+    }
     final results = await Future.wait([
       datasource.getWorkers(),
       datasource.getCuentas(),
@@ -71,15 +82,17 @@ class TrabajadoresViewModel extends AdminListViewModel<WorkerProfile> {
   // ------------------------------------------------------------------
 
   /// Arma el mapa de la edición: los textos vacíos se guardan como `null`.
+  ///
+  /// Con [apellido] `null` (el supervisor no lo edita) la clave no se envía.
   static Map<String, dynamic> buildEditData({
     required String nombre,
-    required String apellido,
+    String? apellido,
     required String telefono,
     required bool activo,
   }) =>
       {
         'nombre': trimmedOrNull(nombre),
-        'apellido': trimmedOrNull(apellido),
+        if (apellido != null) 'apellido': trimmedOrNull(apellido),
         'telefono': trimmedOrNull(telefono),
         'activo': activo,
       };

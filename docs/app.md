@@ -151,6 +151,25 @@ class DashboardView extends StatelessWidget {
 }
 ```
 
+### Acceso por rol (decisiones de Cristian, 21/12/2026)
+
+Es una comodidad de la pantalla: el permiso real lo dan la RLS y las funciones del servidor.
+
+- **Web por rol**: solo entran `admin` y `supervisor_pileteria` (`presentation/features/shell/shell_access.dart`).
+  Quien no tenga esos roles ve «Esta web es para supervisores. Para cargar reportes usá la app de pileteros.» y
+  ninguna sección. Si no se pueden verificar los roles (falla la consulta) no se asume ninguno: se avisa y se
+  ofrece reintentar o cerrar sesión.
+- **Admin** de Administración: las 9 secciones. **Supervisor**: solo Trabajadores y Presets.
+  - Trabajadores del supervisor: edita nombre, teléfono y estado de los pileteros de sus clientes (el apellido
+    se ve pero no se edita; no se edita a sí mismo). Sin alta, roles ni clientes: eso es solo del admin.
+  - Presets: son comunes y los edita cualquier supervisor, sin filtrar por cuenta. «Aplicar a piletas» queda
+    solo para el admin (cambia las tareas de las piscinas, que solo el admin escribe).
+- **Revisar con fotos pendientes**: un reporte con fotos que no llegaron no se puede marcar revisado. En el
+  detalle queda «Esperando fotos» con «Volver a consultar». En la revisión en serie
+  (`review/viewmodels/review_flow_view_model.dart`) queda «Esperando fotos» y se sigue con los demás; al
+  terminar la serie se consulta de nuevo a los que esperaban: los que ya recibieron sus fotos se ofrecen para
+  revisar y los otros siguen esperando (resumen con «Volver a consultar»).
+
 ---
 
 ## TODO
@@ -158,5 +177,4 @@ class DashboardView extends StatelessWidget {
 > Esta documentación está en desarrollo. Secciones pendientes:
 > - Flujo de aprobación de reportes
 > - Integración con IoT
-> - Permisos y roles
 > - Exportación de datos

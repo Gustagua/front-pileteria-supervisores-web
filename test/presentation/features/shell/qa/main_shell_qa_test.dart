@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gpg_web/core/theme_notifier.dart';
 import 'package:gpg_web/data/datasources/worker_datasource.dart';
 import 'package:gpg_web/presentation/features/shell/main_shell_view.dart';
+import 'package:gpg_web/presentation/features/shell/shell_access.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 import 'package:provider/provider.dart';
 
@@ -66,11 +67,10 @@ Future<void> _cargarFuentes() async {
 
 /// Cuerpo con un campo de texto en «Hoteles», para ver si el estado de la
 /// vista sobrevive a los cambios de ancho.
-List<Widget> _cuerpo(bool admin) => [
+List<Widget> _cuerpo(ShellAccess access) => [
       const Center(child: TextField(key: Key('campo'))),
-      for (final t in ['Reportes', 'Ingresos'])
+      for (final t in ['Reportes', 'Ingresos', 'Admin'])
         Center(child: Text('Contenido de $t')),
-      if (admin) const Center(child: Text('Contenido de Admin')),
     ];
 
 Future<void> _fijarVentana(
@@ -144,13 +144,10 @@ String _foco() {
 //   excepción (PopupMenuButton desmontado) y la selección se pierde.
 // - _skipCarga: el estado de carga del shell es un spinner sin texto ni
 //   etiqueta (ya estaba antes del PR).
-// - _skipSalir: si signOut falla, la excepción queda sin atrapar y sin aviso
-//   (ya estaba antes del PR).
 // - _skipAlineacion: la barra ancha dejó de estar pegada a la derecha
 //   (Spacer + Flexible se reparten el sobrante): regresión del PR.
 const bool _skipMenuAbierto = true;
 const bool _skipCarga = true;
-const bool _skipSalir = true;
 const bool _skipAlineacion = true;
 
 void main() {
@@ -379,16 +376,18 @@ void main() {
   });
 
   group('Estados de la barra', () {
-    testWidgets('error al cargar el perfil: la barra sigue usable (320 y 1280)',
+    testWidgets(
+        'error al cargar los roles: aviso con reintentar y salida (320 y 1280)',
         (tester) async {
       for (final ancho in [320.0, 1280.0]) {
         await _montar(tester, ancho: ancho, ds: _Fake()..error = 'sin red');
         expect(tester.takeException(), isNull);
-        expect(_cerrarSesion, findsOneWidget);
-        expect(
-            find.byType(TabBar).evaluate().isNotEmpty ||
-                _menu.evaluate().isNotEmpty,
-            isTrue);
+        expect(find.text('No pudimos verificar tu acceso'), findsOneWidget);
+        expect(find.text('Reintentar'), findsOneWidget);
+        expect(find.text('Cerrar sesión'), findsOneWidget);
+        // Sin rol verificado no se entra a ninguna sección.
+        expect(find.byType(TabBar), findsNothing);
+        expect(_menu, findsNothing);
       }
     });
 
@@ -421,7 +420,7 @@ void main() {
       await tester.pump();
       expect(find.byType(SnackBar), findsOneWidget);
       expect(_cerrarSesion, findsOneWidget);
-    }, skip: _skipSalir);
+    });
   });
 
   group('Barra ancha: alineación', () {

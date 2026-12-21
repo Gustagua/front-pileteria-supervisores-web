@@ -3,23 +3,30 @@ import 'package:gustagua_core/gustagua_core.dart';
 
 import '../../viewmodels/trabajadores_view_model.dart';
 import '../../widgets/admin_scaffold.dart';
+import '../worker_form_rules.dart';
 
 /// Diálogo para editar los datos de un trabajador.
+///
+/// Con [canEditLastName] en `false` (supervisor) el apellido se muestra pero
+/// no se edita ni se envía: el servidor lo ignora para ese rol.
 Future<void> showWorkerEditDialog(
   BuildContext context,
   TrabajadoresViewModel vm,
-  WorkerProfile item,
-) async {
+  WorkerProfile item, {
+  bool canEditLastName = true,
+}) async {
   final nombreController = TextEditingController(text: item.nombre);
   final apellidoController = TextEditingController(text: item.apellido ?? '');
   final telefonoController = TextEditingController(text: item.telefono ?? '');
   var activo = item.activo;
+  var isSaving = false;
 
   await showDialog(
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setDialogState) => AdminFormDialog(
         title: 'Editar Trabajador',
+        isLoading: isSaving,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -30,6 +37,7 @@ Future<void> showWorkerEditDialog(
             const SizedBox(height: 16),
             TextField(
               controller: apellidoController,
+              enabled: canEditLastName,
               decoration: const InputDecoration(labelText: 'Apellido'),
             ),
             const SizedBox(height: 16),
@@ -48,22 +56,28 @@ Future<void> showWorkerEditDialog(
           ],
         ),
         onSave: () async {
+          // Un segundo toque mientras guarda no envía otra vez.
+          if (isSaving) return;
           final data = TrabajadoresViewModel.buildEditData(
             nombre: nombreController.text,
-            apellido: apellidoController.text,
+            apellido: canEditLastName ? apellidoController.text : null,
             telefono: telefonoController.text,
             activo: activo,
           );
 
           final navigator = Navigator.of(context);
           final messenger = ScaffoldMessenger.of(context);
+          setDialogState(() => isSaving = true);
           try {
             await vm.updateWorker(item.id, data);
             if (context.mounted) navigator.pop();
           } catch (e) {
             messenger.showSnackBar(
-              SnackBar(content: Text('Error: $e')),
+              SnackBar(content: Text(workerEditErrorMessage(e))),
             );
+          } finally {
+            // Si el diálogo sigue abierto, el botón vuelve a habilitarse.
+            if (context.mounted) setDialogState(() => isSaving = false);
           }
         },
       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/services/photo_thumbnail_url.dart';
 import '../../data/services/photo_url_service.dart';
 import '../../domain/entities/photo_ref.dart';
 
@@ -20,6 +21,11 @@ const photoLoadingLabel = 'Cargando foto';
 ///
 /// Estados: pidiendo el link o cargando (indicador de progreso), cargada y
 /// con error (nunca queda un indicador trabado).
+///
+/// Con [thumbnail] pide una versión liviana (Cloudflare Image
+/// Transformations, ver [PhotoThumbnailUrls]) en vez del original. Si esa
+/// miniatura no carga, cae al original sin pedir otro link. Sin [thumbnail]
+/// (foto grande y visor con zoom) siempre carga el original a calidad plena.
 class SignedPhoto extends StatefulWidget {
   const SignedPhoto({
     super.key,
@@ -31,6 +37,8 @@ class SignedPhoto extends StatefulWidget {
     this.errorIconColor,
     this.compact = false,
     this.retryOnTap = true,
+    this.thumbnail = false,
+    this.thumbnails,
   });
 
   final PhotoRef photo;
@@ -53,6 +61,12 @@ class SignedPhoto extends StatefulWidget {
   /// Si es `false`, tocar el error no reintenta (el toque sigue al padre).
   final bool retryOnTap;
 
+  /// Pide una miniatura en vez del original (tiras de fotos y portadas).
+  final bool thumbnail;
+
+  /// Armador de miniaturas; por defecto el de la app.
+  final PhotoThumbnailUrls? thumbnails;
+
   @override
   State<SignedPhoto> createState() => _SignedPhotoState();
 }
@@ -62,6 +76,7 @@ class _SignedPhotoState extends State<SignedPhoto> {
   bool _resolving = false;
   bool _failed = false;
   bool _autoRetried = false;
+  bool _thumbnailFailed = false;
   bool _retryFocused = false;
   int _attempt = 0;
 
@@ -79,6 +94,7 @@ class _SignedPhotoState extends State<SignedPhoto> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.photo != widget.photo) {
       _autoRetried = false;
+      _thumbnailFailed = false;
       _url = null;
       _failed = false;
       _resolve();
@@ -113,9 +129,15 @@ class _SignedPhotoState extends State<SignedPhoto> {
     }
   }
 
-  /// La imagen no cargó: el link pudo vencer. Se pide uno nuevo una vez.
-  void _onImageError() {
+  /// La imagen no cargó. Si era una miniatura, se prueba con el original (el
+  /// mismo link); si era el original, el link pudo vencer y se pide uno nuevo
+  /// una vez.
+  void _onImageError({bool wasThumbnail = false}) {
     if (!mounted || _resolving || _failed) return;
+    if (wasThumbnail) {
+      setState(() => _thumbnailFailed = true);
+      return;
+    }
     if (_autoRetried) {
       setState(() => _failed = true);
       return;
@@ -128,6 +150,7 @@ class _SignedPhotoState extends State<SignedPhoto> {
   void _retry() {
     if (_resolving) return;
     _autoRetried = false;
+    _thumbnailFailed = false;
     _service.invalidate(widget.photo);
     _resolve();
   }
@@ -142,6 +165,34 @@ class _SignedPhotoState extends State<SignedPhoto> {
     final url = _url;
     if (_resolving || url == null) return _buildLoading(background, null);
 
+    if (!widget.thumbnail || _thumbnailFailed) {
+      return _buildImage(url, background, isThumbnail: false);
+    }
+    // El ancho sale del recuadro y la densidad de la pantalla, redondeado a un
+    // escalón fijo para no multiplicar las transformaciones únicas.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = PhotoThumbnailUrls.stepFor(
+          constraints.maxWidth,
+          MediaQuery.devicePixelRatioOf(context),
+        );
+        final thumbUrl =
+            (widget.thumbnails ?? PhotoThumbnailUrls.instance)
+                .thumbnail(url, width: width);
+        return _buildImage(
+          thumbUrl ?? url,
+          background,
+          isThumbnail: thumbUrl != null,
+        );
+      },
+    );
+  }
+
+  Widget _buildImage(
+    String url,
+    Color background, {
+    required bool isThumbnail,
+  }) {
     return Image.network(
       url,
       key: ValueKey('$url#$_attempt'),
@@ -156,7 +207,9 @@ class _SignedPhotoState extends State<SignedPhoto> {
         );
       },
       errorBuilder: (_, __, ___) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _onImageError());
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _onImageError(wasThumbnail: isThumbnail),
+        );
         return _buildLoading(background, null);
       },
     );

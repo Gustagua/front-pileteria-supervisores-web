@@ -60,6 +60,7 @@ class HotelCard extends StatelessWidget {
                               photo: imagenMostrar,
                               compact: true,
                               retryOnTap: false,
+                              thumbnail: true,
                             )
                           : Center(
                           child: Icon(

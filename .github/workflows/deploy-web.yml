@@ -64,7 +64,8 @@ jobs:
             --dart-define=SUPABASE_PUBLISHABLE_KEY_PROD=${{ secrets.SUPABASE_PUBLISHABLE_KEY_PROD }} \
             --dart-define=SENTRY_DSN=${{ secrets.SENTRY_DSN }} \
             --dart-define=SENTRY_ENVIRONMENT=production \
-            --dart-define=SENTRY_RELEASE=${SENTRY_RELEASE}
+            --dart-define=SENTRY_RELEASE=${SENTRY_RELEASE} \
+            --dart-define=PHOTO_TRANSFORMATIONS=${{ vars.PHOTO_TRANSFORMATIONS }}
 
       # Los source maps se suben a Sentry en cada deploy y NO se publican con la web. Sin token (todavía
       # no existe la cuenta de Sentry) se salta la subida; los .map se borran igual.

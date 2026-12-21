@@ -55,6 +55,15 @@ La web reporta sus errores a **Sentry**, el mismo centro de información que el 
 - **Source maps**: el deploy compila con `--source-maps`, los sube a Sentry (`@sentry/cli`, release `gpg_web@<versión del tag>`) y **borra los `.map` antes de publicar**: no se sirven con la web. Secretos de Actions: `SENTRY_AUTH_TOKEN` (token propio solo para versiones y source maps), `SENTRY_ORG` y `SENTRY_PROJECT`; sin ellos se salta la subida y el deploy sigue.
 - Cuenta y proyecto de Sentry (una organización y un proyecto por app, cada uno con su DSN): los crea Cristian o un agente con Chrome con su OK; el DSN va como secreto `SENTRY_DSN`.
 
+### Miniaturas y portadas livianas (Cloudflare Image Transformations)
+
+Las tiras de miniaturas del detalle de reporte y las portadas de hotel y piscina piden una versión chica de la foto (`https://<host>/cdn-cgi/image/width=<ancho>,quality=80,fit=scale-down/<ruta>`, `lib/data/services/photo_thumbnail_url.dart`). La foto grande del detalle y el visor con zoom **siguen cargando el original a calidad plena** (se necesita el detalle para inspeccionar el agua). El almacenamiento no cambia: el original sigue en R2.
+
+- **Apagado por defecto.** Primero hay que habilitar *Image Transformations* en la zona de Cloudflare que sirve las fotos (lo hace Cristian o infra; no se hace desde el repo). Después se enciende con la variable de Actions `PHOTO_TRANSFORMATIONS=true` (`vars`, no secreto; `deploy-web.yml` la pasa como `--dart-define`).
+- `PHOTO_TRANSFORM_HOSTS` (opcional, lista separada por comas): hosts cuyas fotos se transforman; por defecto los dominios de ADR-009 (`media.gustagua.com`, `cdn.gustagua.com`, `dev-cdn.gustagua.com`). Las fotos de otro host se piden tal cual.
+- Si una miniatura no carga (por ejemplo, la zona no tiene las Transformations), la app cae al original con el mismo link, sin pedir otro.
+- **Costo**: Cloudflare cuenta una transformación por imagen única y conjunto de parámetros por mes. Gratis hasta 5.000; después USD 0,50 por 1.000 (`format` y `quality` no suman). El ancho se redondea a 160, 320, 640 o 960 px, así que cada foto genera pocas transformaciones (la tira usa 1 escalón; la portada, 1 o 2). Ejemplo: 3.000 fotos distintas vistas en un mes, con 2 escalones cada una, son 6.000 únicas, o sea 1.000 pagas = USD 0,50. Ver `docs/miniaturas-fotos.md`.
+
 ### Deuda conocida de tests
 
 Hoy solo existe `test/integration/*` (requiere Supabase) y está fuera de `bin/check.sh`; el check corre `pub get`, `flutter analyze` (warnings fatales; ver `docs/lint-baseline.md`) y los tests unitarios de `test/`.

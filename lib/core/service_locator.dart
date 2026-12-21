@@ -1,6 +1,7 @@
 import 'package:gustagua_core/gustagua_core.dart';
 
 import '../data/datasources/admin_datasource.dart';
+import '../data/datasources/hotel_datasource.dart';
 import '../data/datasources/ingreso_datasource.dart';
 import '../data/datasources/report_datasource.dart';
 
@@ -70,4 +71,12 @@ class ServiceLocator {
   /// Reemplaza el datasource de opciones de filtro (solo para tests).
   set filterOptionsDatasource(FilterOptionsDatasource? value) =>
       _filterOptionsDatasource = value;
+
+  HotelDatasource? _hotelDatasource;
+
+  /// Datasource de Hoteles: lo comparten los ViewModels de Hoteles.
+  HotelDatasource get hotelDatasource => _hotelDatasource ??= HotelDatasource();
+
+  /// Reemplaza el datasource de Hoteles (solo para tests).
+  set hotelDatasource(HotelDatasource? value) => _hotelDatasource = value;
 }

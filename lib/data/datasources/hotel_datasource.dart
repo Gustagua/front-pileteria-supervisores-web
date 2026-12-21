@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/logger.dart';
 import '../../domain/entities/hotel_con_estado.dart';
+import '../../domain/entities/hotel_dia.dart';
 import '../../domain/entities/photo_ref.dart';
 import '../../domain/entities/piscina_con_estado.dart';
 import '../../domain/entities/piscina_estado.dart';
@@ -10,7 +11,12 @@ import '../../domain/entities/report_photos.dart';
 
 /// Datasource para obtener datos de hoteles y piscinas.
 class HotelDatasource {
-  SupabaseClient get _client => SupabaseClientConfig.client;
+  /// [client] permite inyectar un cliente (tests); sin él se usa el de la app.
+  HotelDatasource({SupabaseClient? client}) : _injectedClient = client;
+
+  final SupabaseClient? _injectedClient;
+
+  SupabaseClient get _client => _injectedClient ?? SupabaseClientConfig.client;
 
   /// Cache de rangos de mediciones (se carga una vez)
   Map<int, MedicionRangos>? _rangosPorTipo;
@@ -329,8 +335,7 @@ class HotelDatasource {
   }
 
   /// Obtiene los ingresos (entrada/salida) del piletero para un hotel en una fecha.
-  /// Retorna {entrada: DateTime?, salida: DateTime?, pileteroNombre: String?}
-  Future<Map<String, dynamic>> getIngresosPileteroDelDia(
+  Future<IngresosDelDia> getIngresosPileteroDelDia(
     String cuentaId, {
     DateTime? fecha,
   }) async {
@@ -388,16 +393,16 @@ class HotelDatasource {
       }
     }
 
-    return {
-      'entrada': entrada,
-      'salida': salida,
-      'pileteroNombre': pileteroNombre,
-    };
+    return IngresosDelDia(
+      entrada: entrada,
+      salida: salida,
+      pileteroNombre: pileteroNombre,
+    );
   }
 
   /// Obtiene todos los productos usados en un hotel para una fecha.
   /// Join: hotel → piscinas → reportes → reporte_items → stock.items
-  Future<List<Map<String, dynamic>>> getProductosUsadosDelDia(
+  Future<List<ProductoDelDia>> getProductosUsadosDelDia(
     String cuentaId, {
     DateTime? fecha,
   }) async {
@@ -426,12 +431,12 @@ class HotelDatasource {
       VpgLogger.queryResult('productos usados', rows.length);
 
       return rows
-          .map((row) => {
-                'item_id': row['item_id'],
-                'cantidad': (row['total_cantidad'] as num?)?.toDouble() ?? 0,
-                'nombre': row['item_nombre'] ?? 'Desconocido',
-                'unidad': row['unidad_abreviatura'] ?? '',
-              })
+          .map((row) => ProductoDelDia(
+                itemId: row['item_id'] as int?,
+                cantidad: (row['total_cantidad'] as num?)?.toDouble() ?? 0,
+                nombre: (row['item_nombre'] as String?) ?? 'Desconocido',
+                unidad: (row['unidad_abreviatura'] as String?) ?? '',
+              ))
           .toList();
     } catch (e, stack) {
       VpgLogger.warn(
@@ -443,7 +448,7 @@ class HotelDatasource {
     }
   }
 
-  Future<List<Map<String, dynamic>>> _getProductosUsadosDelDiaLegacy(
+  Future<List<ProductoDelDia>> _getProductosUsadosDelDiaLegacy(
     String cuentaId, {
     required DateTime fecha,
   }) async {
@@ -518,13 +523,14 @@ class HotelDatasource {
       final itemId = item['item_id'] as int;
       final stockItem = stockMap[itemId];
       final unidadData = stockItem?['unidades_medida'] as Map<String, dynamic>?;
-      return {
-        'item_id': itemId,
-        'cantidad': item['cantidad'],
-        'nombre':
-            item['nombre_snapshot'] ?? stockItem?['nombre'] ?? 'Desconocido',
-        'unidad': unidadData?['abreviatura'] ?? '',
-      };
+      return ProductoDelDia(
+        itemId: itemId,
+        cantidad: item['cantidad'] as double,
+        nombre: (item['nombre_snapshot'] as String?) ??
+            (stockItem?['nombre'] as String?) ??
+            'Desconocido',
+        unidad: (unidadData?['abreviatura'] as String?) ?? '',
+      );
     }).toList();
   }
 

@@ -74,6 +74,16 @@ class HotelConEstado {
       .where((p) => p.ultimoReporteId != null && !p.estaVerificado)
       .length;
 
+  /// IDs de los últimos reportes del día que todavía no se revisaron.
+  List<int> get reportesPorRevisarIds => piscinas
+      .where((p) => p.ultimoReporteId != null && !p.estaVerificado)
+      .map((p) => p.ultimoReporteId!)
+      .toList();
+
+  /// Hay al menos un reporte y todos están verificados.
+  bool get tieneTodosLosReportesVerificados =>
+      todosVerificados && piscinas.any((p) => p.ultimoReporteId != null);
+
   bool get todosVerificados =>
       piscinas.isNotEmpty &&
       piscinas.every(

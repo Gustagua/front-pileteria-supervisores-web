@@ -334,10 +334,14 @@ class ReportObservacionesCard extends StatelessWidget {
             children: [
               Icon(Icons.notes, color: theme.colorScheme.primary),
               const SizedBox(width: 12),
-              Text(
-                'Observaciones',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+              // Con texto ampliado el título pasa a la línea de abajo en vez de
+              // desbordar la fila.
+              Expanded(
+                child: Text(
+                  'Observaciones',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],
@@ -376,10 +380,14 @@ class ReportProductosCard extends StatelessWidget {
             children: [
               Icon(Icons.inventory_2, color: theme.colorScheme.primary),
               const SizedBox(width: 12),
-              Text(
-                'Productos utilizados',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+              // Con texto ampliado el título pasa a la línea de abajo en vez de
+              // desbordar la fila.
+              Expanded(
+                child: Text(
+                  'Productos utilizados',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],

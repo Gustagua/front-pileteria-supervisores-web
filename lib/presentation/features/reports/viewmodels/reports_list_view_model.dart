@@ -35,6 +35,8 @@ class ReportsListViewModel extends ChangeNotifier {
   int _totalReportes = 0;
   int _pendientesRevision = 0;
   List<int> _pendientesIds = const [];
+  bool _statsFailed = false;
+  int _statsInFlight = 0;
 
   // Filtros activos.
   String? _hotelId;
@@ -68,6 +70,13 @@ class ReportsListViewModel extends ChangeNotifier {
   /// La última carga falló y no hay nada para mostrar: la vista ofrece
   /// reintentar en vez de decir que no hay reportes.
   bool get loadFailed => _loadError != null && _reportes.isEmpty;
+
+  /// La última carga de los totales falló: la vista muestra un aviso con
+  /// «Reintentar» en vez de «0 / 0 / 0».
+  bool get statsFailed => _statsFailed;
+
+  /// Hay una carga de los totales en curso (el «Reintentar» queda inactivo).
+  bool get isLoadingStats => _statsInFlight > 0;
 
   int get totalReportes => _totalReportes;
   int get pendientesRevision => _pendientesRevision;
@@ -143,7 +152,16 @@ class ReportsListViewModel extends ChangeNotifier {
     }
   }
 
+  /// «Reintentar» del aviso de los totales. Un segundo toque mientras la
+  /// carga está en camino no dispara otra.
+  Future<void> reloadStats() async {
+    if (isLoadingStats) return;
+    await _loadStats();
+  }
+
   Future<void> _loadStats() async {
+    _statsInFlight++;
+    notifyListeners();
     try {
       final total = await datasource.getReportesCount();
       final pendientes =
@@ -153,9 +171,13 @@ class ReportsListViewModel extends ChangeNotifier {
       _totalReportes = total;
       _pendientesRevision = pendientes;
       _pendientesIds = ids;
+      _statsFailed = false;
+    } catch (e, stack) {
+      VpgLogger.error('Error cargando stats', error: e, stack: stack);
+      _statsFailed = true;
+    } finally {
+      _statsInFlight--;
       notifyListeners();
-    } catch (e) {
-      VpgLogger.error('Error cargando stats', error: e);
     }
   }
 
@@ -252,16 +274,32 @@ class ReportsListViewModel extends ChangeNotifier {
     return _filtersChanged();
   }
 
+  /// Si el «desde» queda después del «hasta», el «hasta» pasa a ese mismo día
+  /// (un rango invertido siempre vuelve vacío).
   Future<void> setFechaDesde(DateTime fecha) {
     _fechaDesde = fecha;
+    final hasta = _fechaHasta;
+    if (hasta != null && _soloFecha(fecha).isAfter(_soloFecha(hasta))) {
+      _fechaHasta = _finDelDia(fecha);
+    }
     return _filtersChanged();
   }
 
-  /// El «hasta» incluye todo ese día.
+  /// El «hasta» incluye todo ese día. Si queda antes del «desde», el «desde»
+  /// pasa a ese mismo día.
   Future<void> setFechaHasta(DateTime fecha) {
-    _fechaHasta = DateTime(fecha.year, fecha.month, fecha.day, 23, 59, 59);
+    _fechaHasta = _finDelDia(fecha);
+    final desde = _fechaDesde;
+    if (desde != null && _soloFecha(desde).isAfter(_soloFecha(fecha))) {
+      _fechaDesde = _soloFecha(fecha);
+    }
     return _filtersChanged();
   }
+
+  static DateTime _soloFecha(DateTime f) => DateTime(f.year, f.month, f.day);
+
+  static DateTime _finDelDia(DateTime f) =>
+      DateTime(f.year, f.month, f.day, 23, 59, 59);
 
   /// Marca o desmarca un estado de piscina (uno solo a la vez).
   Future<void> selectEstado(EstadoReporte estado, {required bool selected}) {

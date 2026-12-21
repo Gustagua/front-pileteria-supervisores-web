@@ -178,9 +178,7 @@ class _ReportsViewState extends State<ReportsView>
     final showFiltersPanel = width >= _filtersBreakpoint;
     final showReviewPanel = width >= _reviewBreakpoint;
 
-    if (vm.isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
+    if (vm.isLoading) return const _LoadingReports();
 
     final row = Row(
       children: [
@@ -225,6 +223,46 @@ class _ReportsViewState extends State<ReportsView>
         const Divider(height: 1),
         Expanded(child: row),
       ],
+    );
+  }
+}
+
+/// Carga inicial de la lista: el indicador con su texto, también como
+/// etiqueta para el lector de pantalla. Se desplaza si el alto no alcanza
+/// (ventana baja o texto ampliado).
+class _LoadingReports extends StatelessWidget {
+  const _LoadingReports();
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(
+                    semanticsLabel: reportsLoadingMessage,
+                  ),
+                  const SizedBox(height: 16),
+                  // La etiqueta del indicador ya lo dice: no se lee dos veces.
+                  ExcludeSemantics(
+                    child: Text(
+                      reportsLoadingMessage,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

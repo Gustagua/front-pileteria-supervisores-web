@@ -56,6 +56,7 @@ class _SignedPhotoState extends State<SignedPhoto> {
   bool _resolving = false;
   bool _failed = false;
   bool _autoRetried = false;
+  bool _retryFocused = false;
   int _attempt = 0;
 
   PhotoUrlService get _service => widget.service ?? PhotoUrlService.instance;
@@ -177,8 +178,8 @@ class _SignedPhotoState extends State<SignedPhoto> {
     // El texto necesita contraste AA (4,5:1); solo el ícono puede ir tenue.
     final textColor = widget.errorIconColor ??
         theme.colorScheme.onSurface.withValues(alpha: 0.7);
-    final content = Container(
-      color: widget.placeholderColor ?? theme.colorScheme.surface,
+    final background = widget.placeholderColor ?? theme.colorScheme.surface;
+    final content = Padding(
       padding: const EdgeInsets.all(4),
       // Con la letra al 200 % o en un recuadro chico, el aviso se desplaza en
       // vez de desbordar.
@@ -209,7 +210,7 @@ class _SignedPhotoState extends State<SignedPhoto> {
       return Semantics(
         label: photoLoadErrorMessage,
         excludeSemantics: true,
-        child: content,
+        child: ColoredBox(color: background, child: content),
       );
     }
     // InkWell recibe el foco con Tab y se activa con Enter o Espacio; la
@@ -217,11 +218,26 @@ class _SignedPhotoState extends State<SignedPhoto> {
     return Semantics(
       label: photoLoadErrorMessage,
       button: true,
+      // El fondo lo pinta el Material (no un Container sobre el InkWell): así
+      // el resaltado de foco y la onda del toque quedan visibles.
       child: Material(
-        type: MaterialType.transparency,
+        color: background,
         child: InkWell(
           onTap: _retry,
-          child: ExcludeSemantics(child: content),
+          onFocusChange: (focused) => setState(() => _retryFocused = focused),
+          child: ExcludeSemantics(
+            // Anillo de foco propio (WCAG 2.4.7): no depende de que el
+            // resaltado del InkWell se vea sobre el fondo.
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                border: _retryFocused
+                    ? Border.all(color: theme.colorScheme.primary, width: 3)
+                    : null,
+              ),
+              child: content,
+            ),
+          ),
         ),
       ),
     );

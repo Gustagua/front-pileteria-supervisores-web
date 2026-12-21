@@ -3,6 +3,7 @@ import 'package:gustagua_core/gustagua_core.dart';
 
 import '../../../../../core/service_locator.dart';
 import '../../viewmodels/copy_config_view_model.dart';
+import '../../widgets/admin_save_error.dart';
 
 /// Diálogo para copiar configuración de otra piscina.
 class CopyConfigDialog extends StatefulWidget {
@@ -54,6 +55,7 @@ class _CopyConfigDialogState extends State<CopyConfigDialog> {
   }
 
   Future<void> _copy() async {
+    AdminSaveNotice.clear();
     try {
       await _vm.copy();
       if (mounted) {
@@ -65,10 +67,11 @@ class _CopyConfigDialogState extends State<CopyConfigDialog> {
           ),
         );
       }
-    } catch (e) {
+    } catch (e, s) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
+        AdminSaveNotice.show(
+          ScaffoldMessenger.of(context),
+          reportAdminSaveError(e, s),
         );
       }
     }
@@ -93,7 +96,8 @@ class _CopyConfigDialogState extends State<CopyConfigDialog> {
           Text('Copiar configuración'),
         ],
       ),
-      content: SizedBox(
+      content: AdminSaveNoticeContent(
+        child: SizedBox(
         width: 400,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -189,6 +193,7 @@ class _CopyConfigDialogState extends State<CopyConfigDialog> {
               ),
             ],
           ],
+        ),
         ),
       ),
       actions: [

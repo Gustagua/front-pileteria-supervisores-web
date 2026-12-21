@@ -6,6 +6,7 @@ import '../widgets/admin_scaffold.dart';
 import '../widgets/admin_section_host.dart';
 import '../widgets/apply_preset_dialog.dart';
 import '../widgets/preset_wizard/preset_wizard_view.dart';
+import '../widgets/admin_save_error.dart';
 
 /// Sección de gestión de presets de tareas.
 ///
@@ -94,10 +95,10 @@ class _PresetsView extends StatelessWidget {
                   ),
                 );
               }
-            } catch (e) {
+            } catch (e, s) {
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Error: $e')),
+                  SnackBar(content: Text(reportAdminSaveError(e, s))),
                 );
               }
             }

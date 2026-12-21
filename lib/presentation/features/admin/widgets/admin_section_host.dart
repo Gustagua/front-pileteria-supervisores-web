@@ -76,6 +76,7 @@ class _AdminSectionHostState<VM extends AdminListViewModel<dynamic>>
           message: !vm.isLoading && vm.loadError != null
               ? adminLoadErrorMessage(widget.sectionLabel)
               : null,
+          hasFailed: vm.loadError != null,
           onRetry: () => unawaited(_viewModel.load()),
           child: widget.builder(context, vm),
         ),

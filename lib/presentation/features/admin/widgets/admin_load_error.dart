@@ -77,6 +77,7 @@ class AdminLoadErrorScope extends InheritedWidget {
     super.key,
     required this.message,
     required this.onRetry,
+    this.hasFailed = false,
     required super.child,
   });
 
@@ -86,10 +87,17 @@ class AdminLoadErrorScope extends InheritedWidget {
   /// Vuelve a cargar la sección.
   final VoidCallback onRetry;
 
+  /// La última carga terminada falló y todavía no salió una bien (también
+  /// mientras se reintenta). Mientras sea `true`, «Nuevo» y el buscador
+  /// quedan desactivados: no hay datos de apoyo para un alta.
+  final bool hasFailed;
+
   static AdminLoadErrorScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AdminLoadErrorScope>();
 
   @override
   bool updateShouldNotify(AdminLoadErrorScope oldWidget) =>
-      message != oldWidget.message || onRetry != oldWidget.onRetry;
+      message != oldWidget.message ||
+      onRetry != oldWidget.onRetry ||
+      hasFailed != oldWidget.hasFailed;
 }

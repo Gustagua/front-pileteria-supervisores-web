@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpg_web/presentation/features/admin/sections/trabajadores_section.dart';
 import 'package:gpg_web/presentation/features/admin/viewmodels/trabajadores_view_model.dart';
+import 'package:gpg_web/presentation/features/admin/widgets/admin_save_error.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
 import '../../../../support/admin_people_fixtures.dart';
@@ -149,7 +150,7 @@ void main() {
     expect(find.byType(Dialog), findsNothing);
   });
 
-  testWidgets('si guardar falla avisa «Error: …» y deja el diálogo abierto',
+  testWidgets('si guardar falla avisa «No pudimos guardar los cambios» y deja el diálogo abierto',
       (tester) async {
     final ds = _Fake()..failOn.add('updateWorker');
     await _montar(tester, ds);
@@ -159,7 +160,9 @@ void main() {
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Error: Exception: boom'), findsOneWidget);
+    expect(find.text(adminSaveErrorMessage), findsOneWidget);
+
+    expect(find.textContaining('Exception'), findsNothing);
     expect(find.byType(Dialog), findsOneWidget);
   });
 
@@ -182,7 +185,7 @@ void main() {
     expect(find.byType(Dialog), findsNothing);
   });
 
-  testWidgets('si falla guardar roles avisa «Error: …» y deja el diálogo',
+  testWidgets('si falla guardar roles avisa «No pudimos guardar los cambios» y deja el diálogo',
       (tester) async {
     final ds = _Fake()..failOn.add('assignRole');
     await _montar(tester, ds);
@@ -194,7 +197,9 @@ void main() {
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Error: Exception: boom'), findsOneWidget);
+    expect(find.text(adminSaveErrorMessage), findsOneWidget);
+
+    expect(find.textContaining('Exception'), findsNothing);
     expect(find.byType(Dialog), findsOneWidget);
   });
 
@@ -216,7 +221,7 @@ void main() {
     expect(find.byType(Dialog), findsNothing);
   });
 
-  testWidgets('si falla guardar clientes avisa «Error: …»', (tester) async {
+  testWidgets('si falla guardar clientes avisa «No pudimos guardar los cambios»', (tester) async {
     final ds = _Fake()..failOn.add('assignCuenta');
     await _montar(tester, ds);
 
@@ -227,6 +232,8 @@ void main() {
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Error: Exception: boom'), findsOneWidget);
+    expect(find.text(adminSaveErrorMessage), findsOneWidget);
+
+    expect(find.textContaining('Exception'), findsNothing);
   });
 }

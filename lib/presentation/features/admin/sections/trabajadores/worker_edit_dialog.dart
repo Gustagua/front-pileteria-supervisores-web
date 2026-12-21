@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
 import '../../viewmodels/trabajadores_view_model.dart';
+import '../../widgets/admin_save_error.dart';
 import '../../widgets/admin_scaffold.dart';
 import '../worker_form_rules.dart';
 import 'worker_phone_error.dart';
@@ -80,10 +81,9 @@ Future<void> showWorkerEditDialog(
           try {
             await vm.updateWorker(item.id, data);
             if (context.mounted) navigator.pop();
-          } catch (e) {
-            messenger.showSnackBar(
-              SnackBar(content: Text(workerEditErrorMessage(e))),
-            );
+          } catch (e, s) {
+            logAdminSaveError(e, s);
+            AdminSaveNotice.show(messenger, workerEditErrorMessage(e));
           } finally {
             // Si el diálogo sigue abierto, el botón vuelve a habilitarse.
             if (context.mounted) setDialogState(() => isSaving = false);

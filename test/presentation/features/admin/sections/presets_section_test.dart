@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpg_web/presentation/features/admin/sections/presets_section.dart';
 import 'package:gpg_web/presentation/features/admin/viewmodels/presets_view_model.dart';
+import 'package:gpg_web/presentation/features/admin/widgets/admin_save_error.dart';
 import 'package:gpg_web/presentation/features/admin/widgets/preset_wizard/preset_wizard_view.dart';
 
 import '../../../../support/fake_admin_datasource.dart';
@@ -184,7 +185,7 @@ void main() {
     expect(find.text('Preset actualizado'), findsOneWidget);
   });
 
-  testWidgets('si guardar falla avisa «Error: …» y deja el asistente abierto',
+  testWidgets('si guardar falla avisa «No pudimos guardar los cambios» y deja el asistente abierto',
       (tester) async {
     final ds = _Fake()..failOn.add('createPreset');
     await _montar(tester, ds);
@@ -193,7 +194,9 @@ void main() {
     await onSave(_resultado);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Error: Exception: boom'), findsOneWidget);
+    expect(find.text(adminSaveErrorMessage), findsOneWidget);
+
+    expect(find.textContaining('Exception'), findsNothing);
     expect(find.byType(PresetWizardView), findsOneWidget);
     expect(ds.ultimosItems, isNull);
   });

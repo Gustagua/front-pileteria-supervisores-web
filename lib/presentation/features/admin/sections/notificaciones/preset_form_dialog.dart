@@ -4,6 +4,7 @@ import '../../viewmodels/notificaciones_view_model.dart';
 import 'alert_rules.dart';
 import 'escalamiento_widgets.dart';
 import 'regla_editor.dart';
+import '../../widgets/admin_save_error.dart';
 
 /// Diálogo de alta y edición de un preset de alerta con sus niveles de
 /// escalamiento.
@@ -42,6 +43,7 @@ class _PresetFormDialogState extends State<PresetFormDialog> {
   }
 
   Future<void> _guardar() async {
+    AdminSaveNotice.clear();
     final messenger = ScaffoldMessenger.of(context);
     final error = validarNombrePreset(_nombre.text);
     if (error != null) {
@@ -59,10 +61,8 @@ class _PresetFormDialogState extends State<PresetFormDialog> {
     try {
       await widget.vm.save(data, id: widget.item?['id'] as int?);
       if (mounted) navigator.pop();
-    } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('Error: $e')),
-      );
+    } catch (e, s) {
+      AdminSaveNotice.show(messenger, reportAdminSaveError(e, s));
     }
   }
 
@@ -191,6 +191,10 @@ class _PresetFormDialogState extends State<PresetFormDialog> {
                   ],
                 ),
               ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: AdminSaveNoticeBanner(),
             ),
             // Actions
             Container(

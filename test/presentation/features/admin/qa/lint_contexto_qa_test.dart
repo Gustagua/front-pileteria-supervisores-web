@@ -1,12 +1,13 @@
 // QA #6 / PR #25: el lint estricto cambió, sin cambiar el comportamiento, cómo los
 // diálogos de Trabajadores toman el Navigator y el ScaffoldMessenger antes del
 // `await`. Estos tests fijan ese comportamiento (editar, roles y clientes):
-// guardar bien cierra el diálogo y avisa; guardar mal avisa «Error: …», deja el
+// guardar bien cierra el diálogo y avisa; guardar mal avisa «No pudimos guardar los cambios», deja el
 // diálogo abierto y no pierde lo tipeado.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpg_web/data/datasources/admin_datasource.dart';
 import 'package:gpg_web/presentation/features/admin/sections/trabajadores_section.dart';
+import 'package:gpg_web/presentation/features/admin/widgets/admin_save_error.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
 class _Fake extends AdminDatasource {
@@ -115,7 +116,7 @@ void main() {
     });
 
     testWidgets(
-        'guardar mal: avisa «Error: …», deja el diálogo abierto y conserva lo tipeado',
+        'guardar mal: avisa «No pudimos guardar los cambios», deja el diálogo abierto y conserva lo tipeado',
         (tester) async {
       final ds = _Fake()..errorAlActualizar = Exception('sin permiso');
       await _montar(tester, ds);
@@ -133,7 +134,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-          find.textContaining('Error: Exception: sin permiso'), findsOneWidget);
+          find.text(adminSaveErrorMessage), findsOneWidget);
       expect(find.text('Editar Trabajador'), findsOneWidget);
       expect(find.text('Ana María'), findsOneWidget);
       expect(ds.cargas, 1, reason: 'no recarga si falló');
@@ -169,7 +170,7 @@ void main() {
     });
 
     testWidgets(
-        'guardar mal: avisa «Error: …» y deja el diálogo con la selección',
+        'guardar mal: avisa «No pudimos guardar los cambios» y deja el diálogo con la selección',
         (tester) async {
       final ds = _Fake()..errorAlAsignarRol = Exception('rol rechazado');
       await _montar(tester, ds);
@@ -178,7 +179,7 @@ void main() {
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Error: Exception: rol rechazado'),
+      expect(find.text(adminSaveErrorMessage),
           findsOneWidget);
       expect(find.text('Roles de Ana'), findsOneWidget);
       expect(

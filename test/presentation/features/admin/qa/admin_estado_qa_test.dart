@@ -18,6 +18,7 @@ import 'package:gpg_web/presentation/features/admin/viewmodels/clientes_view_mod
 import 'package:gpg_web/presentation/features/admin/viewmodels/piscina_config_view_model.dart';
 import 'package:gpg_web/presentation/features/admin/viewmodels/trabajadores_view_model.dart';
 import 'package:gpg_web/presentation/features/admin/views/piscina_config/piscina_config_view.dart';
+import 'package:gpg_web/presentation/features/admin/widgets/admin_save_error.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
 import '../../../../support/admin_people_fixtures.dart' hide piscinaFixture;
@@ -313,7 +314,8 @@ void main() {
 
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Error: Exception: boom'), findsOneWidget);
+      expect(find.text(adminSaveErrorMessage), findsOneWidget);
+      expect(find.textContaining('Exception'), findsNothing);
       expect(find.text('Club Norte'), findsOneWidget);
 
       ds.failOn.clear();
@@ -486,7 +488,9 @@ void main() {
       await tester.tap(find.text('Guardar y salir'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Error guardando'), findsOneWidget);
+      expect(find.text(adminSaveErrorMessage), findsOneWidget);
+
+      expect(find.textContaining('Exception'), findsNothing);
       expect(find.byType(PiscinaConfigView), findsOneWidget);
       expect(find.widgetWithText(TextField, 'Otro nombre'), findsOneWidget);
     });

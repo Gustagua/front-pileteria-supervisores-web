@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'admin_save_error.dart';
+
 /// Diálogo genérico para formularios de admin.
 class AdminFormDialog extends StatelessWidget {
   const AdminFormDialog({
@@ -46,6 +48,9 @@ class AdminFormDialog extends StatelessWidget {
               // Desplazable: con texto ampliado o un aviso largo el contenido
               // no desborda el diálogo.
               Flexible(child: SingleChildScrollView(child: content)),
+              // El aviso de un guardado fallido va aquí, no en un SnackBar
+              // que quedaría debajo del fondo modal.
+              const AdminSaveNoticeBanner(),
               const SizedBox(height: 24),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
@@ -61,7 +66,12 @@ class AdminFormDialog extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   FilledButton(
-                    onPressed: isLoading || !canSave ? null : onSave,
+                    onPressed: isLoading || !canSave
+                        ? null
+                        : () {
+                            AdminSaveNotice.clear();
+                            onSave();
+                          },
                     child: isLoading
                         ? const SizedBox(
                             width: 16,

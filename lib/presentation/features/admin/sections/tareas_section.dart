@@ -4,6 +4,7 @@ import '../../../../core/service_locator.dart';
 import '../viewmodels/tareas_view_model.dart';
 import '../widgets/admin_scaffold.dart';
 import '../widgets/admin_section_host.dart';
+import '../widgets/admin_save_error.dart';
 
 /// Sección de gestión de tareas (catálogo).
 class TareasSection extends StatelessWidget {
@@ -75,10 +76,8 @@ class _TareasView extends StatelessWidget {
           try {
             await vm.save(data, id: item?['id'] as int?);
             if (context.mounted) navigator.pop();
-          } catch (e) {
-            messenger.showSnackBar(
-              SnackBar(content: Text('Error: $e')),
-            );
+          } catch (e, s) {
+            AdminSaveNotice.show(messenger, reportAdminSaveError(e, s));
           }
         },
       ),

@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 
+import '../../../../core/logger.dart';
 import '../../../../core/service_locator.dart';
 import '../viewmodels/apply_preset_view_model.dart';
+import 'admin_load_error.dart';
+import 'admin_save_error.dart';
 
 /// Diálogo para aplicar un preset a múltiples piscinas.
 class ApplyPresetDialog extends StatefulWidget {
@@ -59,22 +64,22 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
 
   Future<void> _loadPiscinas() async {
     final ok = await _vm.load();
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error cargando piscinas: ${_vm.loadError}')),
-      );
+    // El detalle técnico va solo al reporte de errores; el diálogo muestra
+    // el aviso con «Reintentar».
+    if (!ok) {
+      VpgLogger.error('Error cargando las piscinas', error: _vm.loadError);
     }
   }
 
   Future<void> _apply() async {
+    AdminSaveNotice.clear();
     try {
       final applied = await _vm.apply();
       if (mounted) Navigator.pop(context, applied);
-    } catch (e) {
+    } catch (e, s) {
+      final message = reportAdminSaveError(e, s);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$e')),
-        );
+        AdminSaveNotice.show(ScaffoldMessenger.of(context), message);
       }
     }
   }
@@ -113,11 +118,17 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
           ),
         ],
       ),
-      content: SizedBox(
+      content: AdminSaveNoticeContent(
+        child: SizedBox(
         width: 500,
         height: 450,
         child: _vm.isLoading
             ? const Center(child: CircularProgressIndicator())
+            : _vm.loadError != null
+            ? AdminLoadError(
+                message: adminLoadErrorMessage('las piscinas'),
+                onRetry: () => unawaited(_loadPiscinas()),
+              )
             : Column(
                 children: [
                   // Buscador
@@ -201,6 +212,7 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
                     ),
                 ],
               ),
+        ),
       ),
       actions: [
         TextButton(

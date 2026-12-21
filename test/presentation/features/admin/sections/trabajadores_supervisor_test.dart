@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpg_web/presentation/features/admin/sections/trabajadores_section.dart';
+import 'package:gpg_web/presentation/features/admin/widgets/admin_save_error.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -273,14 +274,15 @@ void main() {
       expect(_dialogo, findsNothing);
     });
 
-    testWidgets('otro error conserva el aviso «Error: …»', (tester) async {
+    testWidgets('otro error conserva el aviso «No pudimos guardar los cambios»', (tester) async {
       final ds = _Fake()..errorAlGuardar = Exception('boom');
       await _montar(tester, ds);
       await _abrirEdicionDe(tester, 'Pedro Piletero');
       await tester.tap(_guardar());
       await tester.pump();
       await tester.pump();
-      expect(find.textContaining('Error: Exception: boom'), findsOneWidget);
+      expect(find.text(adminSaveErrorMessage), findsOneWidget);
+      expect(find.textContaining('Exception'), findsNothing);
       expect(_dialogo, findsOneWidget);
     });
 

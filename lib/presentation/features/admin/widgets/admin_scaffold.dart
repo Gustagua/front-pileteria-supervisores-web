@@ -65,6 +65,9 @@ class AdminSectionScaffold<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final loadError = AdminLoadErrorScope.maybeOf(context);
+    // Con la carga fallida «Nuevo» y el buscador se apagan hasta que
+    // «Reintentar» salga bien: no hay datos para un alta ni qué buscar.
+    final loadFailed = loadError?.hasFailed ?? false;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -81,8 +84,8 @@ class AdminSectionScaffold<T> extends StatelessWidget {
         return _ScrollingPage(
           padding: padding,
           header: (searchKey) => isCompact
-              ? _buildCompactHeader(theme, searchKey)
-              : _buildWideHeader(theme, searchKey),
+              ? _buildCompactHeader(theme, searchKey, loadFailed)
+              : _buildWideHeader(theme, searchKey, loadFailed),
           body: isLoading
               ? const Center(child: CircularProgressIndicator())
               : loadError?.message != null
@@ -120,9 +123,10 @@ class AdminSectionScaffold<T> extends StatelessWidget {
     );
   }
 
-  Widget _buildSearchField(Key searchKey) {
+  Widget _buildSearchField(Key searchKey, {required bool enabled}) {
     return TextField(
       key: searchKey,
+      enabled: enabled,
       decoration: InputDecoration(
         hintText: searchHint,
         prefixIcon: const Icon(Icons.search, size: 20),
@@ -136,16 +140,20 @@ class AdminSectionScaffold<T> extends StatelessWidget {
   }
 
   /// Encabezado en una sola fila (ventanas anchas).
-  Widget _buildWideHeader(ThemeData theme, Key searchKey) {
+  Widget _buildWideHeader(ThemeData theme, Key searchKey, bool loadFailed) {
     return Row(
       children: [
         Expanded(child: _buildTitle(theme)),
-        if (onSearch != null) SizedBox(width: 250, child: _buildSearchField(searchKey)),
+        if (onSearch != null)
+          SizedBox(
+            width: 250,
+            child: _buildSearchField(searchKey, enabled: !loadFailed),
+          ),
         const SizedBox(width: 16),
         if (actions != null) ...actions!,
         if (onAdd != null)
           FilledButton.icon(
-            onPressed: onAdd,
+            onPressed: loadFailed ? null : onAdd,
             icon: const Icon(Icons.add),
             label: const Text('Nuevo'),
           ),
@@ -155,7 +163,11 @@ class AdminSectionScaffold<T> extends StatelessWidget {
 
   /// Encabezado apilado (ventanas angostas): título y botón «Nuevo» (solo
   /// ícono, con su etiqueta accesible) arriba; buscador flexible debajo.
-  Widget _buildCompactHeader(ThemeData theme, Key searchKey) {
+  Widget _buildCompactHeader(
+    ThemeData theme,
+    Key searchKey,
+    bool loadFailed,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -165,7 +177,7 @@ class AdminSectionScaffold<T> extends StatelessWidget {
             if (onAdd != null) ...[
               const SizedBox(width: 8),
               IconButton.filled(
-                onPressed: onAdd,
+                onPressed: loadFailed ? null : onAdd,
                 icon: const Icon(Icons.add),
                 tooltip: 'Nuevo',
               ),
@@ -174,7 +186,7 @@ class AdminSectionScaffold<T> extends StatelessWidget {
         ),
         if (onSearch != null) ...[
           const SizedBox(height: 12),
-          _buildSearchField(searchKey),
+          _buildSearchField(searchKey, enabled: !loadFailed),
         ],
         if (actions != null && actions!.isNotEmpty) ...[
           const SizedBox(height: 12),

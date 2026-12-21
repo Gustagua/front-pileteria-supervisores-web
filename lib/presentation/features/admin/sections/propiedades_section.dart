@@ -4,6 +4,7 @@ import '../../../../core/service_locator.dart';
 import '../viewmodels/propiedades_view_model.dart';
 import '../widgets/admin_scaffold.dart';
 import '../widgets/admin_section_host.dart';
+import '../widgets/admin_save_error.dart';
 
 /// Sección de gestión de propiedades (catálogo).
 /// Las propiedades definen características de piscinas y qué mediciones habilitan.
@@ -86,10 +87,8 @@ class _PropiedadesView extends StatelessWidget {
           try {
             await vm.save(data, id: item?['id'] as int?);
             if (context.mounted) navigator.pop();
-          } catch (e) {
-            messenger.showSnackBar(
-              SnackBar(content: Text('Error: $e')),
-            );
+          } catch (e, s) {
+            AdminSaveNotice.show(messenger, reportAdminSaveError(e, s));
           }
         },
       ),
@@ -113,7 +112,8 @@ class _PropiedadesView extends StatelessWidget {
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: Text('Mediciones: ${propiedad['nombre']}'),
-          content: SizedBox(
+          content: AdminSaveNoticeContent(
+            child: SizedBox(
             width: 400,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -175,6 +175,7 @@ class _PropiedadesView extends StatelessWidget {
                 }),
               ],
             ),
+            ),
           ),
           actions: [
             TextButton(
@@ -191,11 +192,11 @@ class _PropiedadesView extends StatelessWidget {
                       const SnackBar(content: Text('Mediciones actualizadas')),
                     );
                   }
-                } catch (e) {
+                } catch (e, s) {
+                  final message = reportAdminSaveError(e, s);
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Error: $e')),
-                    );
+                    AdminSaveNotice.show(
+                        ScaffoldMessenger.of(context), message);
                   }
                 }
               },

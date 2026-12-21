@@ -23,9 +23,14 @@ class ReportDetailView extends StatefulWidget {
     required this.reporteId,
     this.onReviewed,
     this.showKeyboardHints = false,
+    this.loadReporte,
   });
 
   final int reporteId;
+
+  /// Origen del reporte; por defecto `ReportDatasource.getReporteById`.
+  /// Se inyecta en los tests de vista (el datasource real usa Supabase).
+  final Future<ReporteConDatos?> Function(int reporteId)? loadReporte;
   final VoidCallback? onReviewed;
   final bool showKeyboardHints;
 
@@ -34,7 +39,7 @@ class ReportDetailView extends StatefulWidget {
 }
 
 class _ReportDetailViewState extends State<ReportDetailView> {
-  final ReportDatasource _reportDatasource = ReportDatasource();
+  late final ReportDatasource _reportDatasource = ReportDatasource();
 
   ReporteConDatos? _reporteData;
   bool _isLoading = true;
@@ -69,8 +74,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
   Future<void> _loadReporte() async {
     setState(() => _isLoading = true);
     try {
-      final reporteData =
-          await _reportDatasource.getReporteById(widget.reporteId);
+      final reporteData = await (widget.loadReporte ??
+          _reportDatasource.getReporteById)(widget.reporteId);
       VpgLogger.info('Reporte cargado: ${reporteData?.reporte.id}');
       if (mounted) {
         setState(() {

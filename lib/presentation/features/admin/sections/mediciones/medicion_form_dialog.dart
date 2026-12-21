@@ -106,6 +106,7 @@ class _MedicionFormDialogState extends State<MedicionFormDialog> {
   }
 
   Future<void> _guardar() async {
+    AdminSaveNotice.clear();
     final data = armarDatosMedicion(
       codigo: _codigo.text,
       nombre: _nombre.text,
@@ -123,9 +124,7 @@ class _MedicionFormDialogState extends State<MedicionFormDialog> {
       await widget.vm.save(data, id: widget.item?['id'] as int?);
       if (mounted) navigator.pop();
     } catch (e, s) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(reportAdminSaveError(e, s))),
-      );
+      AdminSaveNotice.show(messenger, reportAdminSaveError(e, s));
     }
   }
 
@@ -399,6 +398,8 @@ class _MedicionFormDialogState extends State<MedicionFormDialog> {
               ],
 
               const SizedBox(height: 24),
+
+              const AdminSaveNoticeBanner(),
 
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,

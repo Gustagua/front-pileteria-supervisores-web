@@ -397,6 +397,110 @@ void main() {
   });
 
   group('aviso de guardado', () {
+    testWidgets('sin diálogo abierto cae a un SnackBar', (tester) async {
+      late BuildContext ctx;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(body: Builder(builder: (c) {
+          ctx = c;
+          return const SizedBox();
+        })),
+      ));
+      AdminSaveNotice.show(ScaffoldMessenger.of(ctx), adminSaveErrorMessage);
+      await tester.pump();
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text(adminSaveErrorMessage), findsOneWidget);
+    });
+
+    group('dentro de un diálogo (#54)', () {
+      late BuildContext pagina;
+      var guardados = 0;
+
+      Future<void> abrir(WidgetTester tester, {double escala = 1}) async {
+        guardados = 0;
+        tester.view.physicalSize = const Size(600, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(MaterialApp(
+          builder: (context, c) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(escala)),
+            child: c!,
+          ),
+          home: Scaffold(
+            body: Builder(builder: (c) {
+              pagina = c;
+              return TextButton(
+                onPressed: () => showDialog<void>(
+                  context: c,
+                  builder: (_) => AdminFormDialog(
+                    title: 'Nuevo',
+                    content: const Text('Formulario'),
+                    onSave: () => guardados++,
+                  ),
+                ),
+                child: const Text('Abrir'),
+              );
+            }),
+          ),
+        ));
+        await tester.tap(find.text('Abrir'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('el aviso sale dentro del diálogo, no en un SnackBar, con '
+          'contraste AA', (tester) async {
+        final handle = tester.ensureSemantics();
+        await abrir(tester);
+        AdminSaveNotice.show(
+            ScaffoldMessenger.of(pagina), adminSaveErrorMessage);
+        await tester.pump();
+
+        expect(
+          find.descendant(
+            of: find.byType(Dialog),
+            matching: find.text(adminSaveErrorMessage),
+          ),
+          findsOneWidget,
+        );
+        expect(find.byType(SnackBar), findsNothing);
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        handle.dispose();
+      });
+
+      testWidgets('«Cerrar aviso» y un nuevo «Guardar» lo sacan',
+          (tester) async {
+        await abrir(tester);
+        AdminSaveNotice.show(
+            ScaffoldMessenger.of(pagina), adminSaveErrorMessage);
+        await tester.pump();
+        await tester.tap(find.byTooltip('Cerrar aviso'));
+        await tester.pump();
+        expect(find.text(adminSaveErrorMessage), findsNothing);
+
+        AdminSaveNotice.show(
+            ScaffoldMessenger.of(pagina), adminSaveErrorMessage);
+        await tester.pump();
+        await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
+        await tester.pump();
+        expect(guardados, 1);
+        expect(find.text(adminSaveErrorMessage), findsNothing);
+      });
+
+      testWidgets('al cerrar el diálogo el aviso no queda para el próximo',
+          (tester) async {
+        await abrir(tester);
+        AdminSaveNotice.show(
+            ScaffoldMessenger.of(pagina), adminSaveErrorMessage);
+        await tester.pump();
+        await tester.tap(find.text('Cancelar'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Abrir'));
+        await tester.pumpAndSettle();
+        expect(find.text(adminSaveErrorMessage), findsNothing);
+      });
+    });
+
     test('el texto es el decidido', () {
       expect(
         adminSaveErrorMessage,

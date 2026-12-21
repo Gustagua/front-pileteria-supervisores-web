@@ -77,9 +77,7 @@ class _TareasView extends StatelessWidget {
             await vm.save(data, id: item?['id'] as int?);
             if (context.mounted) navigator.pop();
           } catch (e, s) {
-            messenger.showSnackBar(
-              SnackBar(content: Text(reportAdminSaveError(e, s))),
-            );
+            AdminSaveNotice.show(messenger, reportAdminSaveError(e, s));
           }
         },
       ),

@@ -88,9 +88,7 @@ class _PropiedadesView extends StatelessWidget {
             await vm.save(data, id: item?['id'] as int?);
             if (context.mounted) navigator.pop();
           } catch (e, s) {
-            messenger.showSnackBar(
-              SnackBar(content: Text(reportAdminSaveError(e, s))),
-            );
+            AdminSaveNotice.show(messenger, reportAdminSaveError(e, s));
           }
         },
       ),
@@ -114,7 +112,8 @@ class _PropiedadesView extends StatelessWidget {
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: Text('Mediciones: ${propiedad['nombre']}'),
-          content: SizedBox(
+          content: AdminSaveNoticeContent(
+            child: SizedBox(
             width: 400,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -176,6 +175,7 @@ class _PropiedadesView extends StatelessWidget {
                 }),
               ],
             ),
+            ),
           ),
           actions: [
             TextButton(
@@ -193,10 +193,10 @@ class _PropiedadesView extends StatelessWidget {
                     );
                   }
                 } catch (e, s) {
+                  final message = reportAdminSaveError(e, s);
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(reportAdminSaveError(e, s))),
-                    );
+                    AdminSaveNotice.show(
+                        ScaffoldMessenger.of(context), message);
                   }
                 }
               },

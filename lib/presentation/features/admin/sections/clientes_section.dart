@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
+import '../../../../core/logger.dart';
 import '../../../../core/service_locator.dart';
 import '../../../../services/excel_export_service.dart';
 import '../dialogs/export_report_dialog.dart';
@@ -117,9 +118,7 @@ class _ClientesView extends StatelessWidget {
               await vm.save(data, id: item?.id);
               if (context.mounted) navigator.pop();
             } catch (e, s) {
-              messenger.showSnackBar(
-                SnackBar(content: Text(reportAdminSaveError(e, s))),
-              );
+              AdminSaveNotice.show(messenger, reportAdminSaveError(e, s));
             }
           },
         ),
@@ -190,11 +189,14 @@ class _ClientesView extends StatelessWidget {
           ),
         );
       }
-    } catch (e) {
+    } catch (e, s) {
+      // El detalle técnico va solo al reporte de errores.
+      VpgLogger.error('Error generando el reporte de la cuenta',
+          error: e, stack: s);
       if (context.mounted) {
         Navigator.of(context).pop(); // Cerrar loading
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error generando reporte: $e')),
+          const SnackBar(content: Text(adminExportErrorMessage)),
         );
       }
     }

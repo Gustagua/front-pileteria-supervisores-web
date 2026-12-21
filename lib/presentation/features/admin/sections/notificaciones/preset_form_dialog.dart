@@ -43,6 +43,7 @@ class _PresetFormDialogState extends State<PresetFormDialog> {
   }
 
   Future<void> _guardar() async {
+    AdminSaveNotice.clear();
     final messenger = ScaffoldMessenger.of(context);
     final error = validarNombrePreset(_nombre.text);
     if (error != null) {
@@ -61,9 +62,7 @@ class _PresetFormDialogState extends State<PresetFormDialog> {
       await widget.vm.save(data, id: widget.item?['id'] as int?);
       if (mounted) navigator.pop();
     } catch (e, s) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(reportAdminSaveError(e, s))),
-      );
+      AdminSaveNotice.show(messenger, reportAdminSaveError(e, s));
     }
   }
 
@@ -192,6 +191,10 @@ class _PresetFormDialogState extends State<PresetFormDialog> {
                   ],
                 ),
               ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: AdminSaveNoticeBanner(),
             ),
             // Actions
             Container(

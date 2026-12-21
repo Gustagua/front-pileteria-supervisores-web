@@ -55,6 +55,7 @@ class _CopyConfigDialogState extends State<CopyConfigDialog> {
   }
 
   Future<void> _copy() async {
+    AdminSaveNotice.clear();
     try {
       await _vm.copy();
       if (mounted) {
@@ -68,8 +69,9 @@ class _CopyConfigDialogState extends State<CopyConfigDialog> {
       }
     } catch (e, s) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(reportAdminSaveError(e, s))),
+        AdminSaveNotice.show(
+          ScaffoldMessenger.of(context),
+          reportAdminSaveError(e, s),
         );
       }
     }
@@ -94,7 +96,8 @@ class _CopyConfigDialogState extends State<CopyConfigDialog> {
           Text('Copiar configuración'),
         ],
       ),
-      content: SizedBox(
+      content: AdminSaveNoticeContent(
+        child: SizedBox(
         width: 400,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -190,6 +193,7 @@ class _CopyConfigDialogState extends State<CopyConfigDialog> {
               ),
             ],
           ],
+        ),
         ),
       ),
       actions: [

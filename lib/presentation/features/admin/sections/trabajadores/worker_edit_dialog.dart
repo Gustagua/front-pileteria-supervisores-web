@@ -83,9 +83,7 @@ Future<void> showWorkerEditDialog(
             if (context.mounted) navigator.pop();
           } catch (e, s) {
             logAdminSaveError(e, s);
-            messenger.showSnackBar(
-              SnackBar(content: Text(workerEditErrorMessage(e))),
-            );
+            AdminSaveNotice.show(messenger, workerEditErrorMessage(e));
           } finally {
             // Si el diálogo sigue abierto, el botón vuelve a habilitarse.
             if (context.mounted) setDialogState(() => isSaving = false);

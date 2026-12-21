@@ -145,9 +145,7 @@ class _PiscinasView extends StatelessWidget {
               await vm.save(data, id: item?.id);
               if (context.mounted) navigator.pop();
             } catch (e, s) {
-              messenger.showSnackBar(
-                SnackBar(content: Text(reportAdminSaveError(e, s))),
-              );
+              AdminSaveNotice.show(messenger, reportAdminSaveError(e, s));
             }
           },
         ),

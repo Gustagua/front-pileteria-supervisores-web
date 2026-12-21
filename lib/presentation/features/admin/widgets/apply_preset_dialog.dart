@@ -72,15 +72,14 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
   }
 
   Future<void> _apply() async {
+    AdminSaveNotice.clear();
     try {
       final applied = await _vm.apply();
       if (mounted) Navigator.pop(context, applied);
     } catch (e, s) {
       final message = reportAdminSaveError(e, s);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
+        AdminSaveNotice.show(ScaffoldMessenger.of(context), message);
       }
     }
   }
@@ -119,7 +118,8 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
           ),
         ],
       ),
-      content: SizedBox(
+      content: AdminSaveNoticeContent(
+        child: SizedBox(
         width: 500,
         height: 450,
         child: _vm.isLoading
@@ -212,6 +212,7 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
                     ),
                 ],
               ),
+        ),
       ),
       actions: [
         TextButton(

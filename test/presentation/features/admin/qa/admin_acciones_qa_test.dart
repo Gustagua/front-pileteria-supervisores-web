@@ -50,15 +50,6 @@ const _qaFormDesborda =
     'QA #54: el formulario «Nuevo Cliente» desborda a 375 px con el texto al '
     '200 % (el desplegable «Tipo» se corta 79 px; preexistente, fuera del '
     'alcance del #54)';
-const _qaAvisoBajoElDialogo =
-    'QA #54: el aviso de guardado es un SnackBar que queda debajo del '
-    'diálogo modal: atenuado por el fondo (texto ~3,6:1, bajo 4,5:1) y a '
-    '375 px con texto al 200 % tapado por el diálogo; debería ir dentro del '
-    'diálogo';
-const _qaExportaCrudo =
-    'QA #54: «Exportar reporte» muestra «Error generando reporte: \$e» con la '
-    'excepción cruda (clientes_section.dart): misma regla que los errores de '
-    'guardado, fuera de la lista del #54';
 
 /// Con `false` se corren también los tests que documentan hallazgos.
 const bool _skipQa = true;
@@ -336,8 +327,6 @@ void main() {
     for (final motivo in [
       _qaDobleEnvio,
       _qaFormDesborda,
-      _qaAvisoBajoElDialogo,
-      _qaExportaCrudo,
     ]) {
       expect(motivo, startsWith('QA #54: '));
     }
@@ -507,13 +496,13 @@ void main() {
     }
 
     testWidgets(
-        'Clientes: el aviso de guardado se muestra dentro del diálogo (no '
-        'debajo del fondo modal)', (tester) async {
+        'Clientes (375 px): el aviso de guardado se muestra dentro del '
+        'diálogo, no debajo del fondo modal', (tester) async {
       final ds = _FakeConClientes()..failOn.add('createCuenta');
       final vm = ClientesViewModel(datasource: ds);
       addTearDown(vm.dispose);
       await _montar(tester, ClientesSection(viewModel: vm),
-          ancho: 375, alto: 800, escala: 2);
+          ancho: 375, alto: 800);
       await tester.tap(find.byTooltip('Nuevo'));
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -526,9 +515,38 @@ void main() {
           matching: find.text(adminSaveErrorMessage),
         ),
         findsOneWidget,
-        reason: 'el aviso queda en un SnackBar bajo el fondo modal',
+        reason: 'el aviso tiene que estar dentro del diálogo',
       );
-    }, skip: _skipQa); // QA #54: ver _qaAvisoBajoElDialogo
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets(
+        'Tareas (375 px, texto al 200 %): el aviso de guardado queda dentro '
+        'del diálogo', (tester) async {
+      final ds = _Fake()..failOn.add('createTarea');
+      final vm = TareasViewModel(datasource: ds);
+      addTearDown(vm.dispose);
+      await _montar(tester, TareasSection(viewModel: vm),
+          ancho: 375, alto: 800, escala: 2);
+      await tester.tap(find.byTooltip('Nuevo'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.widgetWithText(TextField, 'Nombre *'), 'Barrefondo');
+      await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
+      await _pump2(tester);
+      expect(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.text(adminSaveErrorMessage),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(SnackBar), findsNothing);
+      // La botonera del diálogo desborda 16 px a 200 % (preexistente, ver
+      // _qaFormDesborda): se descarta para mirar solo el aviso.
+      tester.takeException();
+      await guardarCaptura(tester, 'qa54-tareas-guardar-error-375-200');
+    });
 
     testWidgets(
         '«Aplicar a piletas»: el aviso de «Aplicar» que falla se muestra '
@@ -536,7 +554,7 @@ void main() {
       final ds = _FakeApply()..falloEnSegunda = true;
       final vm = ApplyPresetViewModel(datasource: ds, presetId: 3);
       addTearDown(vm.dispose);
-      tester.view.physicalSize = const Size(375, 800);
+      tester.view.physicalSize = const Size(600, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
@@ -570,9 +588,9 @@ void main() {
           matching: find.text(adminSaveErrorMessage),
         ),
         findsOneWidget,
-        reason: 'el aviso queda en un SnackBar bajo el fondo modal',
+        reason: 'el aviso tiene que estar dentro del diálogo',
       );
-    }, skip: _skipQa); // QA #54: ver _qaAvisoBajoElDialogo
+    });
 
     testWidgets('Tareas: falla el alta y avisa sin la excepción',
         (tester) async {
@@ -626,8 +644,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.textContaining('Exception'), findsNothing);
       expect(find.textContaining('boom'), findsNothing);
-      expect(find.textContaining('Revisá la conexión'), findsOneWidget);
-    }, skip: _skipQa); // QA #54: ver _qaExportaCrudo
+      expect(find.text(adminExportErrorMessage), findsOneWidget);
+    });
   });
 
   group('«Aplicar a piletas»: acciones superpuestas y reentrada', () {

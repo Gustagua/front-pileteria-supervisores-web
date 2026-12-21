@@ -76,6 +76,7 @@ Future<void> showWorkerCuentasDialog(
                   ),
                 ),
                 const SizedBox(height: 16),
+                const AdminSaveNoticeBanner(),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
@@ -105,9 +106,7 @@ Future<void> showWorkerCuentasDialog(
                           }
                         } catch (e, s) {
                           if (parentContext.mounted) {
-                            messenger.showSnackBar(
-                              SnackBar(content: Text(reportAdminSaveError(e, s))),
-                            );
+                            AdminSaveNotice.show(messenger, reportAdminSaveError(e, s));
                           }
                         }
                       },

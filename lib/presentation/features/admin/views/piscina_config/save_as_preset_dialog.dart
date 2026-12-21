@@ -66,6 +66,7 @@ class _SaveAsPresetDialogState extends State<SaveAsPresetDialog> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
+    AdminSaveNotice.clear();
     try {
       final preset = await _vm.save(
         nombre: _nombreController.text,
@@ -83,8 +84,9 @@ class _SaveAsPresetDialogState extends State<SaveAsPresetDialog> {
       }
     } catch (e, s) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(reportAdminSaveError(e, s))),
+        AdminSaveNotice.show(
+          ScaffoldMessenger.of(context),
+          reportAdminSaveError(e, s),
         );
       }
     }
@@ -109,7 +111,8 @@ class _SaveAsPresetDialogState extends State<SaveAsPresetDialog> {
           Text('Guardar como Preset'),
         ],
       ),
-      content: SizedBox(
+      content: AdminSaveNoticeContent(
+        child: SizedBox(
         width: 400,
         child: Form(
           key: _formKey,
@@ -184,6 +187,7 @@ class _SaveAsPresetDialogState extends State<SaveAsPresetDialog> {
               ),
             ],
           ),
+        ),
         ),
       ),
       actions: [

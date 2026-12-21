@@ -40,11 +40,6 @@ const _avisoLista =
 /// PENDIENTES). El implementador saca la marca cuando se decida.
 const _skipPanelRevision = true;
 
-/// QA #56: en el detalle a 320 px con el texto al 200 % la tarjeta de
-/// cabecera (hotel, piscina y estado) queda de ~50 px de ancho y el nombre se
-/// parte letra por letra («H / ot / el / S / ol»). No desborda, pero no se lee.
-const _skipCabeceraDetalleX2 = true;
-
 final _raiz = GlobalKey();
 final _shotsDir = Platform.environment['QA_SHOTS_DIR'];
 
@@ -743,7 +738,7 @@ void main() {
           .length;
       expect(lineas, lessThanOrEqualTo(2),
           reason: '«Hotel Sol» ocupa $lineas líneas');
-    }, skip: _skipCabeceraDetalleX2);
+    });
 
     for (final (escala, oscuro) in [(1.0, false), (2.0, false), (2.0, true)]) {
       final t = '${oscuro ? 'oscuro' : 'claro'} x$escala';

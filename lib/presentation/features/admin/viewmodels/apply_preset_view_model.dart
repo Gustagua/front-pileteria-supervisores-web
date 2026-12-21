@@ -1,0 +1,150 @@
+import 'package:flutter/foundation.dart';
+import 'package:gustagua_core/gustagua_core.dart';
+
+import '../../../../data/datasources/admin_datasource.dart';
+
+/// Falla al aplicar un preset a varias piscinas: cuántas ya se aplicaron.
+class ApplyPresetException implements Exception {
+  ApplyPresetException({
+    required this.applied,
+    required this.total,
+    required this.cause,
+  });
+
+  final int applied;
+  final int total;
+  final Object cause;
+
+  @override
+  String toString() => 'Error al aplicar ($applied/$total): $cause';
+}
+
+/// Estado del diálogo «Aplicar preset a piletas»: piscinas activas con su
+/// cliente, búsqueda y selección.
+class ApplyPresetViewModel extends ChangeNotifier {
+  ApplyPresetViewModel({required this.datasource, required this.presetId});
+
+  final AdminDatasource datasource;
+  final int presetId;
+
+  List<(Piscina, String)> _piscinasConCuenta = [];
+  Set<int> _selectedIds = {};
+  bool _isLoading = true;
+  bool _isApplying = false;
+  String _search = '';
+  bool _disposed = false;
+
+  /// Último error de [load], o `null`.
+  Object? loadError;
+
+  /// Piscinas activas con el nombre del cliente, ordenadas por cliente y
+  /// luego por nombre.
+  List<(Piscina, String)> get piscinasConCuenta => _piscinasConCuenta;
+  Set<int> get selectedIds => Set.unmodifiable(_selectedIds);
+  bool get isLoading => _isLoading;
+  bool get isApplying => _isApplying;
+  String get search => _search;
+
+  /// Piscinas que coinciden con la búsqueda (por piscina o por cliente).
+  List<(Piscina, String)> get filtered {
+    if (_search.isEmpty) return _piscinasConCuenta;
+    final q = _search.toLowerCase();
+    return _piscinasConCuenta
+        .where(
+          (r) =>
+              r.$1.nombre.toLowerCase().contains(q) ||
+              r.$2.toLowerCase().contains(q),
+        )
+        .toList();
+  }
+
+  /// Todas las piscinas visibles están seleccionadas (y hay alguna).
+  bool get allFilteredSelected =>
+      filtered.isNotEmpty && _selectedIds.length == filtered.length;
+
+  /// Carga las piscinas. Devuelve `false` si falló (deja el error en
+  /// [loadError]); [isLoading] vuelve a `false` en ambos casos.
+  Future<bool> load() async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      final result = await datasource.getPiscinasConCuenta();
+      _piscinasConCuenta = result
+          .where((r) => r.$1.activo)
+          .map((r) => (r.$1, r.$2 ?? 'Sin cliente'))
+          .toList()
+        ..sort((a, b) {
+          final cmp = a.$2.toLowerCase().compareTo(b.$2.toLowerCase());
+          if (cmp != 0) return cmp;
+          return a.$1.nombre.toLowerCase().compareTo(b.$1.nombre.toLowerCase());
+        });
+      loadError = null;
+      return true;
+    } catch (e) {
+      loadError = e;
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  void setSearch(String value) {
+    _search = value;
+    notifyListeners();
+  }
+
+  void toggle(int piscinaId, {required bool selected}) {
+    if (selected) {
+      _selectedIds.add(piscinaId);
+    } else {
+      _selectedIds.remove(piscinaId);
+    }
+    notifyListeners();
+  }
+
+  /// Selecciona las piscinas visibles; si ya estaban todas, deselecciona.
+  void toggleAllFiltered() {
+    if (_selectedIds.length == filtered.length) {
+      _selectedIds.clear();
+    } else {
+      _selectedIds = filtered.map((r) => r.$1.id).toSet();
+    }
+    notifyListeners();
+  }
+
+  /// Aplica el preset a cada piscina seleccionada, una por una, y devuelve
+  /// cuántas. Si una falla, corta y lanza [ApplyPresetException] con las que
+  /// ya se aplicaron. Sin selección o con otra aplicación en curso: devuelve 0.
+  Future<int> apply() async {
+    if (_selectedIds.isEmpty || _isApplying) return 0;
+    _isApplying = true;
+    notifyListeners();
+    var applied = 0;
+    final total = _selectedIds.length;
+    try {
+      for (final piscinaId in _selectedIds.toList()) {
+        await datasource.applyPresetToPiscina(presetId, piscinaId);
+        applied++;
+      }
+      return applied;
+    } catch (e) {
+      throw ApplyPresetException(applied: applied, total: total, cause: e);
+    } finally {
+      _isApplying = false;
+      notifyListeners();
+    }
+  }
+
+  @override
+  void notifyListeners() {
+    if (_disposed) return;
+    super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}

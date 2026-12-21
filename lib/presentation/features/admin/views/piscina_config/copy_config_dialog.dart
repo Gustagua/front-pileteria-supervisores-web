@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
-import '../../../../../data/datasources/admin_datasource.dart';
+import '../../../../../core/service_locator.dart';
+import '../../viewmodels/copy_config_view_model.dart';
 
 /// Diálogo para copiar configuración de otra piscina.
 class CopyConfigDialog extends StatefulWidget {
@@ -9,10 +10,14 @@ class CopyConfigDialog extends StatefulWidget {
     super.key,
     required this.currentPiscinaId,
     required this.piscinas,
+    this.viewModel,
   });
 
   final int currentPiscinaId;
   final List<Piscina> piscinas;
+
+  /// Para inyectar un ViewModel en los tests (no se descarta al cerrar).
+  final CopyConfigViewModel? viewModel;
 
   /// Muestra el diálogo y retorna true si se copió exitosamente.
   static Future<bool> show({
@@ -35,32 +40,22 @@ class CopyConfigDialog extends StatefulWidget {
 }
 
 class _CopyConfigDialogState extends State<CopyConfigDialog> {
-  final AdminDatasource _datasource = AdminDatasource();
-
-  int? _selectedPiscinaId;
-  bool _copyTareas = true;
-  bool _copyFrecuencias = true;
-  bool _copyAlertas = true;
-  bool _isLoading = false;
-
-  List<Piscina> get _availablePiscinas => widget.piscinas
-      .where((p) => p.id != widget.currentPiscinaId)
-      .toList();
-
-  Future<void> _copy() async {
-    if (_selectedPiscinaId == null) return;
-
-    setState(() => _isLoading = true);
-
-    try {
-      await _datasource.copyPiscinaConfig(
-        fromPiscinaId: _selectedPiscinaId!,
-        toPiscinaId: widget.currentPiscinaId,
-        copyTareas: _copyTareas,
-        copyFrecuencias: _copyFrecuencias,
-        copyAlertas: _copyAlertas,
+  late final CopyConfigViewModel _vm = widget.viewModel ??
+      CopyConfigViewModel(
+        datasource: ServiceLocator.instance.adminDatasource,
+        currentPiscinaId: widget.currentPiscinaId,
+        piscinas: widget.piscinas,
       );
 
+  @override
+  void dispose() {
+    if (widget.viewModel == null) _vm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _copy() async {
+    try {
+      await _vm.copy();
       if (mounted) {
         Navigator.pop(context, true);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -76,13 +71,18 @@ class _CopyConfigDialogState extends State<CopyConfigDialog> {
           SnackBar(content: Text('Error: $e')),
         );
       }
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _vm,
+      builder: (context, _) => _buildDialog(context),
+    );
+  }
+
+  Widget _buildDialog(BuildContext context) {
     final theme = Theme.of(context);
 
     return AlertDialog(
@@ -114,17 +114,17 @@ class _CopyConfigDialogState extends State<CopyConfigDialog> {
                 border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.pool),
               ),
-              value: _selectedPiscinaId,
-              items: _availablePiscinas.map((p) {
+              value: _vm.selectedPiscinaId,
+              items: _vm.availablePiscinas.map((p) {
                 return DropdownMenuItem(
                   value: p.id,
                   child: Text(p.nombre),
                 );
               }).toList(),
-              onChanged: (v) => setState(() => _selectedPiscinaId = v),
+              onChanged: _vm.selectPiscina,
             ),
 
-            if (_selectedPiscinaId != null) ...[
+            if (_vm.selectedPiscinaId != null) ...[
               const SizedBox(height: 24),
               Text(
                 '¿Qué deseas copiar?',
@@ -138,32 +138,28 @@ class _CopyConfigDialogState extends State<CopyConfigDialog> {
               CheckboxListTile(
                 title: const Text('Tareas'),
                 subtitle: const Text('Lista de tareas asignadas'),
-                value: _copyTareas,
-                onChanged: (v) {
-                  setState(() {
-                    _copyTareas = v!;
-                    if (!_copyTareas) {
-                      _copyFrecuencias = false;
-                      _copyAlertas = false;
-                    }
-                  });
-                },
+                value: _vm.copyTareas,
+                onChanged: (v) => _vm.setCopyTareas(value: v!),
                 controlAffinity: ListTileControlAffinity.leading,
                 contentPadding: EdgeInsets.zero,
               ),
               CheckboxListTile(
                 title: const Text('Frecuencias'),
                 subtitle: const Text('Configuración de cada cuánto se ejecutan'),
-                value: _copyFrecuencias,
-                onChanged: _copyTareas ? (v) => setState(() => _copyFrecuencias = v!) : null,
+                value: _vm.copyFrecuencias,
+                onChanged: _vm.copyTareas
+                    ? (v) => _vm.setCopyFrecuencias(value: v!)
+                    : null,
                 controlAffinity: ListTileControlAffinity.leading,
                 contentPadding: EdgeInsets.zero,
               ),
               CheckboxListTile(
                 title: const Text('Alertas'),
                 subtitle: const Text('Configuración de notificaciones por atraso'),
-                value: _copyAlertas,
-                onChanged: _copyTareas ? (v) => setState(() => _copyAlertas = v!) : null,
+                value: _vm.copyAlertas,
+                onChanged: _vm.copyTareas
+                    ? (v) => _vm.setCopyAlertas(value: v!)
+                    : null,
                 controlAffinity: ListTileControlAffinity.leading,
                 contentPadding: EdgeInsets.zero,
               ),
@@ -197,12 +193,12 @@ class _CopyConfigDialogState extends State<CopyConfigDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: _isLoading ? null : () => Navigator.pop(context, false),
+          onPressed: _vm.isLoading ? null : () => Navigator.pop(context, false),
           child: const Text('Cancelar'),
         ),
         FilledButton.icon(
-          onPressed: (_selectedPiscinaId != null && !_isLoading) ? _copy : null,
-          icon: _isLoading
+          onPressed: _vm.canCopy ? _copy : null,
+          icon: _vm.isLoading
               ? const SizedBox(
                   width: 16,
                   height: 16,

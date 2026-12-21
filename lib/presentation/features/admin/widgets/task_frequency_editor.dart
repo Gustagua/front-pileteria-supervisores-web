@@ -224,7 +224,7 @@ class _WeekDaySelector extends StatelessWidget {
           message: _dayNames[index],
           child: InkWell(
             onTap: () {
-              final newDays = List<int>.from(selectedDays);
+              final newDays = List<int>.of(selectedDays);
               if (isSelected) {
                 newDays.remove(index);
               } else {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../data/datasources/admin_datasource.dart';
+import '../../../../../core/service_locator.dart';
+import '../../viewmodels/save_as_preset_view_model.dart';
 
 /// Diálogo para guardar la configuración actual como un preset reutilizable.
 class SaveAsPresetDialog extends StatefulWidget {
@@ -8,10 +9,14 @@ class SaveAsPresetDialog extends StatefulWidget {
     super.key,
     required this.piscinaId,
     required this.piscinaName,
+    this.viewModel,
   });
 
   final int piscinaId;
   final String piscinaName;
+
+  /// Para inyectar un ViewModel en los tests (no se descarta al cerrar).
+  final SaveAsPresetViewModel? viewModel;
 
   /// Muestra el diálogo y retorna el preset creado o null si canceló.
   static Future<Map<String, dynamic>?> show({
@@ -33,12 +38,14 @@ class SaveAsPresetDialog extends StatefulWidget {
 }
 
 class _SaveAsPresetDialogState extends State<SaveAsPresetDialog> {
-  final AdminDatasource _datasource = AdminDatasource();
+  late final SaveAsPresetViewModel _vm = widget.viewModel ??
+      SaveAsPresetViewModel(
+        datasource: ServiceLocator.instance.adminDatasource,
+        piscinaId: widget.piscinaId,
+      );
   final _formKey = GlobalKey<FormState>();
   final _nombreController = TextEditingController();
   final _descripcionController = TextEditingController();
-
-  bool _isLoading = false;
 
   @override
   void initState() {
@@ -51,24 +58,20 @@ class _SaveAsPresetDialogState extends State<SaveAsPresetDialog> {
   void dispose() {
     _nombreController.dispose();
     _descripcionController.dispose();
+    if (widget.viewModel == null) _vm.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isLoading = true);
-
     try {
-      final preset = await _datasource.createPresetFromPiscina(
-        piscinaId: widget.piscinaId,
-        nombre: _nombreController.text.trim(),
-        descripcion: _descripcionController.text.trim().isNotEmpty
-            ? _descripcionController.text.trim()
-            : null,
+      final preset = await _vm.save(
+        nombre: _nombreController.text,
+        descripcion: _descripcionController.text,
       );
 
-      if (mounted) {
+      if (mounted && preset != null) {
         Navigator.pop(context, preset);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -83,13 +86,18 @@ class _SaveAsPresetDialogState extends State<SaveAsPresetDialog> {
           SnackBar(content: Text('Error: $e')),
         );
       }
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _vm,
+      builder: (context, _) => _buildDialog(context),
+    );
+  }
+
+  Widget _buildDialog(BuildContext context) {
     final theme = Theme.of(context);
 
     return AlertDialog(
@@ -179,12 +187,12 @@ class _SaveAsPresetDialogState extends State<SaveAsPresetDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: _isLoading ? null : () => Navigator.pop(context),
+          onPressed: _vm.isLoading ? null : () => Navigator.pop(context),
           child: const Text('Cancelar'),
         ),
         FilledButton.icon(
-          onPressed: _isLoading ? null : _save,
-          icon: _isLoading
+          onPressed: _vm.isLoading ? null : _save,
+          icon: _vm.isLoading
               ? const SizedBox(
                   width: 16,
                   height: 16,

@@ -3,101 +3,43 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
-import '../../../../data/datasources/admin_datasource.dart';
-import '../../../../data/models/cuenta_report_data.dart';
+import '../../../../core/service_locator.dart';
 import '../../../../services/excel_export_service.dart';
 import '../dialogs/export_report_dialog.dart';
+import '../viewmodels/clientes_view_model.dart';
 import '../widgets/admin_scaffold.dart';
+import '../widgets/admin_section_host.dart';
 
 /// Sección de gestión de clientes (cuentas).
-class ClientesSection extends StatefulWidget {
-  const ClientesSection({super.key});
+class ClientesSection extends StatelessWidget {
+  const ClientesSection({super.key, this.viewModel});
+
+  /// Para inyectar un ViewModel en los tests.
+  final ClientesViewModel? viewModel;
 
   @override
-  State<ClientesSection> createState() => _ClientesSectionState();
+  Widget build(BuildContext context) {
+    return AdminSectionHost<ClientesViewModel>(
+      viewModel: viewModel,
+      create: () => ClientesViewModel(
+        datasource: ServiceLocator.instance.adminDatasource,
+      ),
+      errorPrefix: 'Error cargando clientes',
+      builder: (context, vm) => _ClientesView(vm),
+    );
+  }
 }
 
-class _ClientesSectionState extends State<ClientesSection> {
-  final AdminDatasource _datasource = AdminDatasource();
+class _ClientesView extends StatelessWidget {
+  const _ClientesView(this.vm);
 
-  List<Cuenta> _items = [];
-  bool _isLoading = true;
-  String _searchQuery = '';
-  String _sortColumnId = 'nombre';
-  bool _sortAscending = true;
+  final ClientesViewModel vm;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadData();
-  }
-
-  Future<void> _loadData() async {
-    setState(() => _isLoading = true);
-    try {
-      final items = await _datasource.getCuentas();
-      if (mounted) {
-        setState(() {
-          _items = items;
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error cargando clientes: $e')),
-        );
-      }
-    }
-  }
-
-  List<Cuenta> get _filteredItems {
-    final baseItems = _searchQuery.isEmpty
-        ? _items
-        : _items.where((item) {
-            final query = _searchQuery.toLowerCase();
-            return item.nombre.toLowerCase().contains(query);
-          }).toList();
-
-    final sortedItems = [...baseItems];
-    sortedItems.sort((a, b) {
-      int result;
-      switch (_sortColumnId) {
-        case 'nombre':
-          result = a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
-        case 'tipo':
-          result = a.tipo.name.compareTo(b.tipo.name);
-        case 'activo':
-          result = (a.activo ? 0 : 1).compareTo(b.activo ? 0 : 1);
-        default:
-          result = 0;
-      }
-      if (result == 0) {
-        result = a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
-      }
-      return _sortAscending ? result : -result;
-    });
-
-    return sortedItems;
-  }
-
-  void _handleSort(String columnId) {
-    setState(() {
-      if (_sortColumnId == columnId) {
-        _sortAscending = !_sortAscending;
-      } else {
-        _sortColumnId = columnId;
-        _sortAscending = true;
-      }
-    });
-  }
-
-  Future<void> _showForm([Cuenta? item]) async {
+  Future<void> _showForm(BuildContext context, [Cuenta? item]) async {
     final isEdit = item != null;
     final nombreController = TextEditingController(text: item?.nombre ?? '');
     var tipo = item?.tipo ?? TipoCuenta.empresa;
-    var servicios = List<String>.from(item?.serviciosContratados ?? ['pileteria']);
+    var servicios = List.of(item?.serviciosContratados ?? ['pileteria']);
     var activo = item?.activo ?? true;
 
     await showDialog(
@@ -120,14 +62,17 @@ class _ClientesSectionState extends State<ClientesSection> {
               DropdownButtonFormField<TipoCuenta>(
                 value: tipo,
                 decoration: const InputDecoration(labelText: 'Tipo'),
-                items: TipoCuenta.values.map((t) => DropdownMenuItem(
-                  value: t,
-                  child: Text(_tipoCuentaLabel(t)),
-                )).toList(),
+                items: TipoCuenta.values
+                    .map((t) => DropdownMenuItem(
+                          value: t,
+                          child: Text(_tipoCuentaLabel(t)),
+                        ))
+                    .toList(),
                 onChanged: (v) => setDialogState(() => tipo = v!),
               ),
               const SizedBox(height: 16),
-              Text('Servicios contratados', style: Theme.of(context).textTheme.labelLarge),
+              Text('Servicios contratados',
+                  style: Theme.of(context).textTheme.labelLarge),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -158,29 +103,22 @@ class _ClientesSectionState extends State<ClientesSection> {
             ],
           ),
           onSave: () async {
-            final data = {
-              'nombre': nombreController.text.trim(),
-              'tipo': tipo.value,
-              'servicios_contratados': servicios,
-              'activo': activo,
-            };
-            
+            final data = ClientesViewModel.buildData(
+              nombre: nombreController.text,
+              tipo: tipo,
+              servicios: servicios,
+              activo: activo,
+            );
+
             final navigator = Navigator.of(context);
             final messenger = ScaffoldMessenger.of(context);
             try {
-              if (isEdit) {
-                await _datasource.updateCuenta(item.id, data);
-              } else {
-                await _datasource.createCuenta(data);
-              }
+              await vm.save(data, id: item?.id);
               if (context.mounted) navigator.pop();
-              unawaited(_loadData());
             } catch (e) {
-              if (mounted) {
-                messenger.showSnackBar(
-                  SnackBar(content: Text('Error: $e')),
-                );
-              }
+              messenger.showSnackBar(
+                SnackBar(content: Text('Error: $e')),
+              );
             }
           },
         ),
@@ -205,13 +143,13 @@ class _ClientesSectionState extends State<ClientesSection> {
     };
   }
 
-  Future<void> _showExportDialog(Cuenta cuenta) async {
+  Future<void> _showExportDialog(BuildContext context, Cuenta cuenta) async {
     final options = await ExportReportDialog.show(
       context: context,
       cuenta: cuenta,
     );
 
-    if (options == null || !mounted) return;
+    if (options == null || !context.mounted) return;
 
     // Mostrar loading
     unawaited(showDialog(
@@ -230,67 +168,19 @@ class _ClientesSectionState extends State<ClientesSection> {
     ));
 
     try {
-      // Obtener datos en paralelo
-      final futures = <Future>[];
-      List<Map<String, dynamic>>? piscinasData;
-      List<Map<String, dynamic>>? productosData;
-      Map<String, dynamic>? ingresosData;
-
-      if (options.incluirPiscinas) {
-        futures.add(
-          _datasource
-              .getCuentaPiscinasStats(
-                cuentaId: cuenta.id,
-                fechaInicio: options.fechaInicio,
-                fechaFin: options.fechaFin,
-              )
-              .then((data) => piscinasData = data),
-        );
-      }
-
-      if (options.incluirProductos) {
-        futures.add(
-          _datasource
-              .getCuentaProductosResumen(
-                cuentaId: cuenta.id,
-                fechaInicio: options.fechaInicio,
-                fechaFin: options.fechaFin,
-              )
-              .then((data) => productosData = data),
-        );
-      }
-
-      if (options.incluirIngresos) {
-        futures.add(
-          _datasource
-              .getCuentaIngresosStats(
-                cuentaId: cuenta.id,
-                fechaInicio: options.fechaInicio,
-                fechaFin: options.fechaFin,
-              )
-              .then((data) => ingresosData = data),
-        );
-      }
-
-      await Future.wait(futures);
-
-      // Mapear datos
-      final reportData = CuentaReportData(
-        cuentaNombre: cuenta.nombre,
+      final reportData = await vm.buildReport(
+        cuenta,
         fechaInicio: options.fechaInicio,
         fechaFin: options.fechaFin,
-        piscinasStats:
-            piscinasData?.map((e) => PiscinaStats.fromJson(e)).toList(),
-        productosResumen:
-            productosData?.map((e) => ProductoResumen.fromJson(e)).toList(),
-        ingresosStats:
-            ingresosData != null ? IngresosStats.fromJson(ingresosData!) : null,
+        incluirPiscinas: options.incluirPiscinas,
+        incluirProductos: options.incluirProductos,
+        incluirIngresos: options.incluirIngresos,
       );
 
       // Generar y descargar
       await ExcelExportService.generateAndDownload(reportData);
 
-      if (mounted) {
+      if (context.mounted) {
         Navigator.of(context).pop(); // Cerrar loading
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -300,7 +190,7 @@ class _ClientesSectionState extends State<ClientesSection> {
         );
       }
     } catch (e) {
-      if (mounted) {
+      if (context.mounted) {
         Navigator.of(context).pop(); // Cerrar loading
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error generando reporte: $e')),
@@ -316,9 +206,9 @@ class _ClientesSectionState extends State<ClientesSection> {
     return AdminSectionScaffold<Cuenta>(
       title: 'Clientes',
       icon: Icons.business_outlined,
-      items: _filteredItems,
-      isLoading: _isLoading,
-      onSearch: (query) => setState(() => _searchQuery = query),
+      items: vm.filteredItems,
+      isLoading: vm.isLoading,
+      onSearch: vm.setSearch,
       isActiveFilter: (item) => item.activo,
       inactiveLabel: 'Clientes inactivos',
       columns: const [
@@ -328,9 +218,9 @@ class _ClientesSectionState extends State<ClientesSection> {
         AdminColumn(id: 'activo', label: 'Estado', flex: 1, sortable: true),
         AdminColumn(id: 'acciones', label: '', flex: 1),
       ],
-      sortColumnId: _sortColumnId,
-      sortAscending: _sortAscending,
-      onSort: _handleSort,
+      sortColumnId: vm.sortColumnId,
+      sortAscending: vm.sortAscending,
+      onSort: vm.toggleSort,
       cellBuilder: (item, col) {
         return switch (col.id) {
           'nombre' => Text(
@@ -349,15 +239,17 @@ class _ClientesSectionState extends State<ClientesSection> {
             ),
           'servicios' => Wrap(
               spacing: 4,
-              children: item.serviciosContratados.map((s) => Chip(
-                label: Text(
-                  _servicioLabel(s),
-                  style: const TextStyle(fontSize: 11),
-                ),
-                padding: EdgeInsets.zero,
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              )).toList(),
+              children: item.serviciosContratados
+                  .map((s) => Chip(
+                        label: Text(
+                          _servicioLabel(s),
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                        padding: EdgeInsets.zero,
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ))
+                  .toList(),
             ),
           'activo' => Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -379,13 +271,13 @@ class _ClientesSectionState extends State<ClientesSection> {
           'acciones' => IconButton(
               icon: const Icon(Icons.download_outlined),
               tooltip: 'Exportar reporte',
-              onPressed: () => _showExportDialog(item),
+              onPressed: () => _showExportDialog(context, item),
             ),
           _ => const SizedBox.shrink(),
         };
       },
-      onAdd: () => _showForm(),
-      onEdit: (item) => _showForm(item),
+      onAdd: () => _showForm(context),
+      onEdit: (item) => _showForm(context, item),
     );
   }
 }

@@ -1,0 +1,108 @@
+import 'package:flutter/material.dart';
+import 'package:gustagua_core/gustagua_core.dart';
+
+import '../../viewmodels/trabajadores_view_model.dart';
+
+/// Diálogo para asignar roles a un trabajador existente.
+Future<void> showWorkerRolesDialog(
+  BuildContext parentContext,
+  TrabajadoresViewModel vm,
+  WorkerProfile worker,
+) async {
+  final currentRoles = await vm.workerRoles(worker.id);
+  final selectedRoles = currentRoles.toSet();
+
+  if (!parentContext.mounted) return;
+
+  await showDialog(
+    context: parentContext,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setDialogState) => Dialog(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400, maxHeight: 500),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Roles de ${worker.nombre}',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                const SizedBox(height: 24),
+                Expanded(
+                  child: ListView(
+                    children: vm.roles.map((role) {
+                      final codigo = role['codigo'] as String;
+                      final nombre = role['nombre'] as String;
+                      final descripcion = role['descripcion'] as String?;
+                      final selected = selectedRoles.contains(codigo);
+                      return CheckboxListTile(
+                        value: selected,
+                        onChanged: (v) {
+                          setDialogState(() {
+                            if (v == true) {
+                              selectedRoles.add(codigo);
+                            } else {
+                              selectedRoles.remove(codigo);
+                            }
+                          });
+                        },
+                        title: Text(nombre),
+                        subtitle:
+                            descripcion != null ? Text(descripcion) : null,
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Cancelar'),
+                    ),
+                    const SizedBox(width: 12),
+                    FilledButton(
+                      onPressed: () async {
+                        final navigator = Navigator.of(context);
+                        final messenger = ScaffoldMessenger.of(context);
+                        try {
+                          await vm.saveWorkerRoles(
+                            worker.id,
+                            current: currentRoles,
+                            selected: selectedRoles,
+                          );
+
+                          if (context.mounted) navigator.pop();
+
+                          if (parentContext.mounted) {
+                            messenger.showSnackBar(
+                              const SnackBar(
+                                  content: Text('Roles actualizados')),
+                            );
+                          }
+                        } catch (e) {
+                          if (parentContext.mounted) {
+                            messenger.showSnackBar(
+                              SnackBar(content: Text('Error: $e')),
+                            );
+                          }
+                        }
+                      },
+                      child: const Text('Guardar'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}

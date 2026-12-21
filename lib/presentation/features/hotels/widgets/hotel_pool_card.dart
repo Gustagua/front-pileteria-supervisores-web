@@ -244,7 +244,9 @@ class HotelPoolCard extends StatelessWidget {
   /// texto un tono más oscuro (en tema claro) para llegar a 4,5:1.
   static Widget _miniChip(String text, LecturaNivel nivel, Brightness b) {
     final color = _nivelColor(nivel);
-    final textoColor = b == Brightness.dark ? color : _nivelTextoClaro(nivel);
+    final textoColor = b == Brightness.dark
+        ? (nivel == LecturaNivel.critico ? Colors.red.shade300 : color)
+        : _nivelTextoClaro(nivel);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(

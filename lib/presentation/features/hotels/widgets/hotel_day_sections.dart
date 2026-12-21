@@ -94,6 +94,7 @@ class HotelSchedulesSection extends StatelessWidget {
                         'Entrada',
                         viewModel.horaEntrada,
                         Colors.green,
+                        const Color(0xFF1B5E20),
                         Icons.login,
                       ),
                     ),
@@ -104,6 +105,7 @@ class HotelSchedulesSection extends StatelessWidget {
                         'Salida',
                         viewModel.horaSalida,
                         Colors.orange,
+                        const Color(0xFF7A4F00),
                         Icons.logout,
                       ),
                     ),
@@ -121,8 +123,13 @@ class HotelSchedulesSection extends StatelessWidget {
     String label,
     DateTime? hora,
     Color color,
+    Color colorTextoClaro,
     IconData icon,
   ) {
+    // Texto y ícono sobre el tinte del color: en tema claro un tono más
+    // oscuro del mismo color, para llegar a 4,5:1 (WCAG AA).
+    final textoColor =
+        theme.brightness == Brightness.dark ? color : colorTextoClaro;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
@@ -141,7 +148,7 @@ class HotelSchedulesSection extends StatelessWidget {
           Icon(
             icon,
             size: 16,
-            color: hora != null ? color : Colors.grey,
+            color: hora != null ? textoColor : Colors.grey,
           ),
           const SizedBox(width: 6),
           Column(
@@ -157,7 +164,7 @@ class HotelSchedulesSection extends StatelessWidget {
                 hora != null ? formatHora(hora) : '--:--',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: hora != null ? color : Colors.grey,
+                  color: hora != null ? textoColor : Colors.grey,
                 ),
               ),
             ],
@@ -259,7 +266,9 @@ class HotelProductsSection extends StatelessWidget {
                           formatCantidad(producto),
                           style: theme.textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: Colors.blue,
+                            color: theme.brightness == Brightness.dark
+                                ? Colors.blue
+                                : const Color(0xFF0D47A1),
                           ),
                         ),
                       ),

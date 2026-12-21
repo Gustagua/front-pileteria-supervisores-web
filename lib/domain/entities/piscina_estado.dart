@@ -44,9 +44,11 @@ extension PiscinaEstadoX on PiscinaEstado {
 
   /// Color del texto (o ícono) escrito sobre un tinte de [color] al 15 %:
   /// en tema claro un tono más oscuro del mismo color, para llegar a 4,5:1
-  /// (WCAG AA); en tema oscuro, [color].
+  /// (WCAG AA); en tema oscuro, [color], salvo el rojo, que va más claro.
   Color onTint(Brightness brightness) {
-    if (brightness == Brightness.dark) return color;
+    if (brightness == Brightness.dark) {
+      return this == PiscinaEstado.rojo ? Colors.red.shade300 : color;
+    }
     return switch (this) {
       PiscinaEstado.gris => const Color(0xFF424242),
       PiscinaEstado.celeste => const Color(0xFF01579B),

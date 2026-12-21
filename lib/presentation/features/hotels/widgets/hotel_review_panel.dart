@@ -54,11 +54,11 @@ class HotelReviewPanel extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   if (todosRevisados)
-                    _verificadoBadge()
+                    _verificadoBadge(theme.brightness)
                   else if (reportesPendientes.isNotEmpty)
                     _revisarButton(reportesPendientes)
                   else
-                    _sinReportesBadge(),
+                    _sinReportesBadge(theme.brightness),
                 ],
               ),
             ),
@@ -75,7 +75,10 @@ class HotelReviewPanel extends StatelessWidget {
     );
   }
 
-  Widget _verificadoBadge() {
+  Widget _verificadoBadge(Brightness brightness) {
+    // En tema claro, un tono más oscuro para llegar a 4,5:1 sobre el tinte.
+    final texto =
+        brightness == Brightness.dark ? Colors.green : const Color(0xFF1B5E20);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
@@ -84,15 +87,15 @@ class HotelReviewPanel extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
       ),
-      child: const Row(
+      child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.verified, color: Colors.green, size: 20),
-          SizedBox(width: 8),
+          Icon(Icons.verified, color: texto, size: 20),
+          const SizedBox(width: 8),
           Text(
             'Reportes de hoy verificados',
             style: TextStyle(
-              color: Colors.green,
+              color: texto,
               fontWeight: FontWeight.w600,
               fontSize: 13,
             ),
@@ -116,7 +119,9 @@ class HotelReviewPanel extends StatelessWidget {
     );
   }
 
-  Widget _sinReportesBadge() {
+  Widget _sinReportesBadge(Brightness brightness) {
+    final texto =
+        brightness == Brightness.dark ? Colors.grey : const Color(0xFF424242);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
@@ -124,15 +129,15 @@ class HotelReviewPanel extends StatelessWidget {
         color: Colors.grey.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: const Row(
+      child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.assignment_outlined, color: Colors.grey, size: 20),
-          SizedBox(width: 8),
+          Icon(Icons.assignment_outlined, color: texto, size: 20),
+          const SizedBox(width: 8),
           Text(
             'Sin reportes para hoy',
             style: TextStyle(
-              color: Colors.grey,
+              color: texto,
               fontWeight: FontWeight.w500,
               fontSize: 13,
             ),

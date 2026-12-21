@@ -1,9 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
-import '../../../../data/datasources/admin_datasource.dart';
+import '../../../../core/service_locator.dart';
+import '../viewmodels/presets_view_model.dart';
 import '../widgets/admin_scaffold.dart';
+import '../widgets/admin_section_host.dart';
 import '../widgets/apply_preset_dialog.dart';
 import '../widgets/preset_wizard/preset_wizard_view.dart';
 
@@ -11,151 +11,70 @@ import '../widgets/preset_wizard/preset_wizard_view.dart';
 ///
 /// Los presets permiten crear configuraciones predefinidas de tareas
 /// que luego se pueden aplicar rápidamente a nuevas piscinas.
-class PresetsSection extends StatefulWidget {
-  const PresetsSection({super.key});
+class PresetsSection extends StatelessWidget {
+  const PresetsSection({super.key, this.viewModel});
+
+  /// Para inyectar un ViewModel en los tests.
+  final PresetsViewModel? viewModel;
 
   @override
-  State<PresetsSection> createState() => _PresetsSectionState();
+  Widget build(BuildContext context) {
+    return AdminSectionHost<PresetsViewModel>(
+      viewModel: viewModel,
+      create: () => PresetsViewModel(
+        datasource: ServiceLocator.instance.adminDatasource,
+      ),
+      errorPrefix: 'Error cargando presets',
+      builder: (context, vm) => _PresetsView(vm),
+    );
+  }
 }
 
-class _PresetsSectionState extends State<PresetsSection> {
-  final AdminDatasource _datasource = AdminDatasource();
+class _PresetsView extends StatelessWidget {
+  const _PresetsView(this.vm);
 
-  List<Map<String, dynamic>> _items = [];
-  List<Map<String, dynamic>> _tareas = [];
-  List<Map<String, dynamic>> _alertPresets = [];
-  bool _isLoading = true;
-  String _searchQuery = '';
-  String _sortColumnId = 'nombre';
-  bool _sortAscending = true;
+  final PresetsViewModel vm;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadData();
-  }
-
-  Future<void> _loadData() async {
-    setState(() => _isLoading = true);
-    try {
-      final presetsFuture = _datasource.getPresets();
-      final tareasFuture = _datasource.getTareas();
-      final alertPresetsFuture = _datasource.getAlertPresets().catchError((_) => <Map<String, dynamic>>[]);
-      final presets = await presetsFuture;
-      final tareas = await tareasFuture;
-      final alertPresets = await alertPresetsFuture;
-      if (mounted) {
-        setState(() {
-          _items = presets;
-          _tareas = tareas;
-          _alertPresets = alertPresets;
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error cargando presets: $e')),
-        );
-      }
-    }
-  }
-
-  List<Map<String, dynamic>> get _filteredItems {
-    final baseItems = _searchQuery.isEmpty
-        ? _items
-        : _items.where((item) {
-            final query = _searchQuery.toLowerCase();
-            final nombre = (item['nombre'] as String? ?? '').toLowerCase();
-            return nombre.contains(query);
-          }).toList();
-
-    final sortedItems = [...baseItems];
-    sortedItems.sort((a, b) {
-      int result;
-      switch (_sortColumnId) {
-        case 'nombre':
-          final nombreA = (a['nombre'] as String? ?? '').toLowerCase();
-          final nombreB = (b['nombre'] as String? ?? '').toLowerCase();
-          result = nombreA.compareTo(nombreB);
-        case 'tareas':
-          final tareasA = (a['task_preset_items'] as List? ?? []).length;
-          final tareasB = (b['task_preset_items'] as List? ?? []).length;
-          result = tareasA.compareTo(tareasB);
-        default:
-          result = 0;
-      }
-      if (result == 0) {
-        final nombreA = (a['nombre'] as String? ?? '').toLowerCase();
-        final nombreB = (b['nombre'] as String? ?? '').toLowerCase();
-        result = nombreA.compareTo(nombreB);
-      }
-      return _sortAscending ? result : -result;
-    });
-
-    return sortedItems;
-  }
-
-  void _handleSort(String columnId) {
-    setState(() {
-      if (_sortColumnId == columnId) {
-        _sortAscending = !_sortAscending;
-      } else {
-        _sortColumnId = columnId;
-        _sortAscending = true;
-      }
-    });
-  }
-
-  Future<void> _applyToPoolsDialog(Map<String, dynamic> preset) async {
+  Future<void> _applyToPoolsDialog(
+    BuildContext context,
+    Map<String, dynamic> preset,
+  ) async {
     final applied = await ApplyPresetDialog.show(
       context: context,
       presetId: preset['id'] as int,
       presetName: preset['nombre'] as String? ?? 'Preset',
     );
-    if (applied != null && applied > 0 && mounted) {
+    if (applied != null && applied > 0 && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Preset aplicado a $applied pileta${applied == 1 ? '' : 's'}'),
+          content: Text(
+              'Preset aplicado a $applied pileta${applied == 1 ? '' : 's'}'),
           backgroundColor: Colors.green,
         ),
       );
     }
   }
 
-  void _launchWizard([Map<String, dynamic>? existingPreset]) {
+  void _launchWizard(BuildContext context,
+      [Map<String, dynamic>? existingPreset]) {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => PresetWizardView(
           existingPreset: existingPreset,
-          tareas: _tareas,
-          alertPresets: _alertPresets,
+          tareas: vm.tareas,
+          alertPresets: vm.alertPresets,
           onSave: (result) async {
             try {
-              final presetData = {
-                'nombre': result.nombre,
-                'descripcion': result.descripcion,
-              };
+              await vm.savePreset(
+                id: existingPreset?['id'] as int?,
+                nombre: result.nombre,
+                descripcion: result.descripcion,
+                items: result.tareas.map((t) => t.toJson()).toList(),
+              );
 
-              int presetId;
-              if (existingPreset != null) {
-                await _datasource.updatePreset(
-                    existingPreset['id'] as int, presetData);
-                presetId = existingPreset['id'] as int;
-              } else {
-                final created = await _datasource.createPreset(presetData);
-                presetId = created['id'] as int;
-              }
-
-              // Guardar items del preset
-              final items = result.tareas.map((t) => t.toJson()).toList();
-              await _datasource.setPresetItems(presetId, items);
-
-              if (mounted) {
+              if (context.mounted) {
                 Navigator.pop(context);
-                unawaited(_loadData());
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(existingPreset != null
@@ -165,7 +84,7 @@ class _PresetsSectionState extends State<PresetsSection> {
                 );
               }
             } catch (e) {
-              if (mounted) {
+              if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('Error: $e')),
                 );
@@ -184,22 +103,23 @@ class _PresetsSectionState extends State<PresetsSection> {
     return AdminSectionScaffold<Map<String, dynamic>>(
       title: 'Presets de Tareas',
       icon: Icons.tune_outlined,
-      items: _filteredItems,
-      isLoading: _isLoading,
-      onSearch: (query) => setState(() => _searchQuery = query),
+      items: vm.filteredItems,
+      isLoading: vm.isLoading,
+      onSearch: vm.setSearch,
       columns: const [
         AdminColumn(id: 'nombre', label: 'Nombre', flex: 2, sortable: true),
         AdminColumn(id: 'descripcion', label: 'Descripción', flex: 3),
         AdminColumn(id: 'tareas', label: 'Tareas', flex: 2, sortable: true),
         AdminColumn(id: 'acciones', label: 'Acciones', flex: 2),
       ],
-      sortColumnId: _sortColumnId,
-      sortAscending: _sortAscending,
-      onSort: _handleSort,
+      sortColumnId: vm.sortColumnId,
+      sortAscending: vm.sortAscending,
+      onSort: vm.toggleSort,
       cellBuilder: (item, col) {
         final presetItems = (item['task_preset_items'] as List? ?? []);
-        final obligatorias = presetItems.where((i) => i['obligatorio'] == true).length;
-        
+        final obligatorias =
+            presetItems.where((i) => i['obligatorio'] == true).length;
+
         return switch (col.id) {
           'nombre' => Text(
               item['nombre'] ?? '',
@@ -226,7 +146,8 @@ class _PresetsSectionState extends State<PresetsSection> {
                 ),
                 if (obligatorias > 0)
                   Chip(
-                    avatar: const Icon(Icons.star, size: 16, color: Colors.amber),
+                    avatar:
+                        const Icon(Icons.star, size: 16, color: Colors.amber),
                     label: Text('$obligatorias oblig.'),
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
@@ -234,20 +155,21 @@ class _PresetsSectionState extends State<PresetsSection> {
               ],
             ),
           'acciones' => FilledButton.tonalIcon(
-              onPressed: () => _applyToPoolsDialog(item),
+              onPressed: () => _applyToPoolsDialog(context, item),
               icon: const Icon(Icons.playlist_add_check, size: 18),
               label: const Text('Aplicar a piletas'),
               style: FilledButton.styleFrom(
                 visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 textStyle: const TextStyle(fontSize: 13),
               ),
             ),
           _ => const SizedBox.shrink(),
         };
       },
-      onAdd: () => _launchWizard(),
-      onEdit: (item) => _launchWizard(item),
+      onAdd: () => _launchWizard(context),
+      onEdit: (item) => _launchWizard(context, item),
     );
   }
 }

@@ -5,7 +5,12 @@ import '../../core/logger.dart';
 
 /// Datasource centralizado para operaciones CRUD de administración.
 class AdminDatasource {
-  SupabaseClient get _client => SupabaseClientConfig.client;
+  /// [client] permite inyectar un cliente (tests); sin él se usa el de la app.
+  AdminDatasource({SupabaseClient? client}) : _injectedClient = client;
+
+  final SupabaseClient? _injectedClient;
+
+  SupabaseClient get _client => _injectedClient ?? SupabaseClientConfig.client;
 
   // ============================================================
   // CLIENTES (CUENTAS)

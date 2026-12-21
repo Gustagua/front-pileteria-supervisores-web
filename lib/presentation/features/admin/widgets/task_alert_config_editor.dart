@@ -117,7 +117,7 @@ class TaskAlertConfigEditor extends StatelessWidget {
             return _EscalationRuleRow(
               rule: rule,
               onChanged: (updated) {
-                final newReglas = List<AlertEscalationRule>.from(reglas);
+                final newReglas = List<AlertEscalationRule>.of(reglas);
                 newReglas[index] = updated;
                 onChanged(reglas: newReglas, alertPresetId: null);
               },
@@ -129,7 +129,7 @@ class TaskAlertConfigEditor extends StatelessWidget {
             onPressed: () {
               final lastMax =
                   reglas.isNotEmpty ? (reglas.last.diasAtrasoMax ?? 7) : 0;
-              final newReglas = List<AlertEscalationRule>.from(reglas)
+              final newReglas = List<AlertEscalationRule>.of(reglas)
                 ..add(AlertEscalationRule(
                   diasAtrasoMin: lastMax + 1,
                   diasAtrasoMax: null,
@@ -290,7 +290,7 @@ class _EscalationRuleRow extends StatelessWidget {
                   selected: selected,
                   visualDensity: VisualDensity.compact,
                   onSelected: (v) {
-                    final newDest = List<String>.from(rule.destinatarios);
+                    final newDest = List<String>.of(rule.destinatarios);
                     if (v) {
                       newDest.add(role);
                     } else {
@@ -320,7 +320,7 @@ class _EscalationRuleRow extends StatelessWidget {
                   selected: selected,
                   visualDensity: VisualDensity.compact,
                   onSelected: (v) {
-                    final newCanales = List<String>.from(rule.canales);
+                    final newCanales = List<String>.of(rule.canales);
                     if (v) {
                       newCanales.add(channel.$1);
                     } else {

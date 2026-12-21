@@ -1,5 +1,7 @@
 import 'package:gustagua_core/gustagua_core.dart';
 
+import '../data/datasources/admin_datasource.dart';
+
 /// Contenedor de servicios y dependencias para GPG Web.
 ///
 /// Singleton que maneja la inicialización de servicios.
@@ -30,4 +32,13 @@ class ServiceLocator {
 
   /// Cliente de Supabase.
   SupabaseClientConfig get supabase => SupabaseClientConfig();
+
+  AdminDatasource? _adminDatasource;
+
+  /// Datasource de Administración: lo comparten los ViewModels de Admin.
+  AdminDatasource get adminDatasource =>
+      _adminDatasource ??= AdminDatasource();
+
+  /// Reemplaza el datasource de Administración (solo para tests).
+  set adminDatasource(AdminDatasource? value) => _adminDatasource = value;
 }

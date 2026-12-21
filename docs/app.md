@@ -75,6 +75,22 @@ lib/
 | Realtime | Solo invalidación | Actualizaciones en vivo |
 | Catálogos | Cache local | Fetch on demand |
 
+### Capa de estado de Administración
+
+Las secciones de `lib/presentation/features/admin/` no hablan con Supabase: leen y llaman a un
+**ViewModel** (`ChangeNotifier`, Provider) de `admin/viewmodels/`, y este usa `AdminDatasource`
+(`lib/data/datasources/`), el único lugar con `.from(...)` y `.rpc(...)`.
+
+- `AdminListViewModel<T>` es la base de las secciones de listado: ítems, carga, búsqueda y orden.
+  Cada sección define `fetch()`, `matches()` y `compareBy()`.
+- `AdminSectionHost` crea el ViewModel, lo carga al abrir, lo entrega por Provider y avisa con un
+  SnackBar cuando una carga falla.
+- El datasource por defecto sale de `ServiceLocator.instance.adminDatasource`. Los tests inyectan el
+  ViewModel (`XSection(viewModel:)`) o el datasource (`AdminDatasource(client:)` con un
+  `SupabaseClient` de HTTP mockeado, ver `test/data/`).
+- Ningún archivo de `admin/` pasa de 600 líneas: los diálogos y pestañas grandes viven en su propia
+  carpeta (`sections/<sección>/`).
+
 ---
 
 ## Realtime

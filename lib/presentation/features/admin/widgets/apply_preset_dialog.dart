@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 
-import '../../../../data/datasources/admin_datasource.dart';
+import '../../../../core/service_locator.dart';
+import '../viewmodels/apply_preset_view_model.dart';
 
 /// Diálogo para aplicar un preset a múltiples piscinas.
 class ApplyPresetDialog extends StatefulWidget {
@@ -10,10 +11,14 @@ class ApplyPresetDialog extends StatefulWidget {
     super.key,
     required this.presetId,
     required this.presetName,
+    this.viewModel,
   });
 
   final int presetId;
   final String presetName;
+
+  /// Para inyectar un ViewModel en los tests (no se descarta al cerrar).
+  final ApplyPresetViewModel? viewModel;
 
   static Future<int?> show({
     required BuildContext context,
@@ -34,14 +39,11 @@ class ApplyPresetDialog extends StatefulWidget {
 }
 
 class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
-  final AdminDatasource _datasource = AdminDatasource();
-
-  /// Lista de (Piscina, nombre del cliente).
-  List<(Piscina, String)> _piscinasConCuenta = [];
-  Set<int> _selectedIds = {};
-  bool _isLoading = true;
-  bool _isApplying = false;
-  String _search = '';
+  late final ApplyPresetViewModel _vm = widget.viewModel ??
+      ApplyPresetViewModel(
+        datasource: ServiceLocator.instance.adminDatasource,
+        presetId: widget.presetId,
+      );
 
   @override
   void initState() {
@@ -49,72 +51,46 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
     _loadPiscinas();
   }
 
+  @override
+  void dispose() {
+    if (widget.viewModel == null) _vm.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadPiscinas() async {
-    try {
-      final result = await _datasource.getPiscinasConCuenta();
-      if (mounted) {
-        setState(() {
-          _piscinasConCuenta = result
-              .where((r) => r.$1.activo)
-              .map((r) => (r.$1, r.$2 ?? 'Sin cliente'))
-              .toList()
-            ..sort((a, b) {
-              final cmp = a.$2.toLowerCase().compareTo(b.$2.toLowerCase());
-              if (cmp != 0) return cmp;
-              return a.$1.nombre.toLowerCase().compareTo(b.$1.nombre.toLowerCase());
-            });
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error cargando piscinas: $e')),
-        );
-      }
+    final ok = await _vm.load();
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error cargando piscinas: ${_vm.loadError}')),
+      );
     }
   }
 
-  List<(Piscina, String)> get _filtered {
-    if (_search.isEmpty) return _piscinasConCuenta;
-    final q = _search.toLowerCase();
-    return _piscinasConCuenta
-        .where((r) =>
-            r.$1.nombre.toLowerCase().contains(q) ||
-            r.$2.toLowerCase().contains(q))
-        .toList();
-  }
-
   Future<void> _apply() async {
-    if (_selectedIds.isEmpty) return;
-    setState(() => _isApplying = true);
-
-    int applied = 0;
     try {
-      for (final piscinaId in _selectedIds) {
-        await _datasource.applyPresetToPiscina(widget.presetId, piscinaId);
-        applied++;
-      }
-      if (mounted) {
-        Navigator.pop(context, applied);
-      }
+      final applied = await _vm.apply();
+      if (mounted) Navigator.pop(context, applied);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error al aplicar ($applied/${_selectedIds.length}): $e'),
-          ),
+          SnackBar(content: Text('$e')),
         );
-        setState(() => _isApplying = false);
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _vm,
+      builder: (context, _) => _buildDialog(context),
+    );
+  }
+
+  Widget _buildDialog(BuildContext context) {
     final theme = Theme.of(context);
-    final filtered = _filtered;
+    final filtered = _vm.filtered;
+    final selectedIds = _vm.selectedIds;
 
     return AlertDialog(
       title: Row(
@@ -140,7 +116,7 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
       content: SizedBox(
         width: 500,
         height: 450,
-        child: _isLoading
+        child: _vm.isLoading
             ? const Center(child: CircularProgressIndicator())
             : Column(
                 children: [
@@ -154,41 +130,30 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    onChanged: (v) => setState(() => _search = v),
+                    onChanged: _vm.setSearch,
                   ),
                   const SizedBox(height: 8),
                   // Seleccionar todas
                   Row(
                     children: [
                       TextButton.icon(
-                        onPressed: () {
-                          setState(() {
-                            if (_selectedIds.length == filtered.length) {
-                              _selectedIds.clear();
-                            } else {
-                              _selectedIds =
-                                  filtered.map((r) => r.$1.id).toSet();
-                            }
-                          });
-                        },
+                        onPressed: _vm.toggleAllFiltered,
                         icon: Icon(
-                          _selectedIds.length == filtered.length &&
-                                  filtered.isNotEmpty
+                          _vm.allFilteredSelected
                               ? Icons.deselect
                               : Icons.select_all,
                           size: 18,
                         ),
                         label: Text(
-                          _selectedIds.length == filtered.length &&
-                                  filtered.isNotEmpty
+                          _vm.allFilteredSelected
                               ? 'Deseleccionar todas'
                               : 'Seleccionar todas',
                         ),
                       ),
                       const Spacer(),
-                      if (_selectedIds.isNotEmpty)
+                      if (selectedIds.isNotEmpty)
                         Chip(
-                          label: Text('${_selectedIds.length} seleccionadas'),
+                          label: Text('${selectedIds.length} seleccionadas'),
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                         ),
@@ -210,7 +175,7 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
                         : _buildGroupedList(theme, filtered),
                   ),
                   // Advertencia
-                  if (_selectedIds.isNotEmpty)
+                  if (selectedIds.isNotEmpty)
                     Container(
                       margin: const EdgeInsets.only(top: 8),
                       padding: const EdgeInsets.all(10),
@@ -239,12 +204,12 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: _isApplying ? null : () => Navigator.pop(context),
+          onPressed: _vm.isApplying ? null : () => Navigator.pop(context),
           child: const Text('Cancelar'),
         ),
         FilledButton.icon(
-          onPressed: _selectedIds.isEmpty || _isApplying ? null : _apply,
-          icon: _isApplying
+          onPressed: selectedIds.isEmpty || _vm.isApplying ? null : _apply,
+          icon: _vm.isApplying
               ? const SizedBox(
                   width: 16,
                   height: 16,
@@ -255,9 +220,9 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
                 )
               : const Icon(Icons.check, size: 18),
           label: Text(
-            _selectedIds.isEmpty
+            selectedIds.isEmpty
                 ? 'Selecciona piletas'
-                : 'Aplicar a ${_selectedIds.length} pileta${_selectedIds.length == 1 ? '' : 's'}',
+                : 'Aplicar a ${selectedIds.length} pileta${selectedIds.length == 1 ? '' : 's'}',
           ),
         ),
       ],
@@ -306,7 +271,7 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
             ),
             // Piletas del cliente
             ...piscinas.map((p) {
-              final isSelected = _selectedIds.contains(p.id);
+              final isSelected = _vm.selectedIds.contains(p.id);
               return CheckboxListTile(
                 value: isSelected,
                 dense: true,
@@ -315,15 +280,7 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
                   style: theme.textTheme.bodyMedium,
                 ),
                 controlAffinity: ListTileControlAffinity.leading,
-                onChanged: (val) {
-                  setState(() {
-                    if (val == true) {
-                      _selectedIds.add(p.id);
-                    } else {
-                      _selectedIds.remove(p.id);
-                    }
-                  });
-                },
+                onChanged: (val) => _vm.toggle(p.id, selected: val == true),
               );
             }),
           ],

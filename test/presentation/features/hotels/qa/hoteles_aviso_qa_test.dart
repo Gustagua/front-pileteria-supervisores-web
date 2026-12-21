@@ -607,11 +607,7 @@ void main() {
       handle.dispose();
       expect([panelAnunciado, grillaAnunciada], [true, true],
           reason: 'panel: $panelAnunciado, grilla: $grillaAnunciada');
-    },
-        skip: _hallazgo(
-            'QA #49: bloqueante: el aviso del panel y el de la grilla no '
-            'son región viva ni reciben foco; un lector de pantalla no los '
-            'anuncia (AdminLoadError sí usa Semantics(liveRegion))'));
+    });
   });
 
   group('Navegación y privacidad', () {

@@ -2,10 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gpg_web/domain/entities/report_photos.dart';
 
 Map<String, dynamic> _foto(int id, {String? estado}) => {
-  'id': id,
-  'url': 'https://fotos.test/$id.jpg',
-  if (estado != null) 'estado_foto': estado,
-};
+      'id': id,
+      'url': 'https://fotos.test/$id.jpg',
+      if (estado == 'archivada')
+        'estado_archivo': estado
+      else if (estado != null)
+        'estado_foto': estado,
+    };
 
 void main() {
   group('ReportPhotos.fromRows', () {
@@ -124,6 +127,66 @@ void main() {
       final fotos = ReportPhotos.fromRows([_foto(1)]);
 
       expect(() => fotos.loaded.add(_foto(2)), throwsUnsupportedError);
+    });
+  });
+
+  group('ReportPhotos: fotos archivadas (histórico)', () {
+    test('isArchived solo es verdadero con estado_archivo = archivada', () {
+      expect(ReportPhotos.isArchived(_foto(1, estado: 'archivada')), isTrue);
+      expect(ReportPhotos.isArchived(_foto(1, estado: 'activa')), isFalse);
+      // Servidor anterior a la migración: sin columna.
+      expect(ReportPhotos.isArchived(_foto(1)), isFalse);
+      // Valor nulo o desconocido: se muestra como siempre.
+      expect(
+          ReportPhotos.isArchived({'id': 1, 'estado_archivo': null}), isFalse);
+      expect(ReportPhotos.isArchived(_foto(1, estado: 'otra')), isFalse);
+    });
+
+    test('las archivadas siguen entre las llegadas y se cuentan aparte', () {
+      final fotos = ReportPhotos.fromRows([
+        _foto(1, estado: 'activa'),
+        _foto(2, estado: 'archivada'),
+        _foto(3, estado: 'pendiente'),
+      ]);
+
+      expect(fotos.loaded.map((f) => f['id']), [1, 2]);
+      expect(fotos.archivedCount, 1);
+      expect(fotos.hasArchived, isTrue);
+      expect(fotos.allArchived, isFalse);
+      expect(fotos.pendingCount, 1);
+    });
+
+    test('allArchived: todas las llegadas archivadas; vacío no cuenta', () {
+      expect(
+        ReportPhotos.fromRows([
+          _foto(1, estado: 'archivada'),
+          _foto(2, estado: 'archivada'),
+        ]).allArchived,
+        isTrue,
+      );
+      expect(ReportPhotos.fromRows(const []).allArchived, isFalse);
+      expect(ReportPhotos.fromRows(const []).hasArchived, isFalse);
+    });
+
+    test('firstDisplayable salta archivadas y pendientes', () {
+      final rows = [
+        _foto(1, estado: 'archivada'),
+        _foto(2, estado: 'pendiente'),
+        _foto(3, estado: 'activa'),
+      ];
+
+      expect(ReportPhotos.firstDisplayable(rows)?['id'], 3);
+    });
+
+    test('firstDisplayable es null si no queda ninguna para pedir', () {
+      expect(ReportPhotos.firstDisplayable(const []), isNull);
+      expect(
+        ReportPhotos.firstDisplayable([
+          _foto(1, estado: 'archivada'),
+          _foto(2, estado: 'pendiente'),
+        ]),
+        isNull,
+      );
     });
   });
 }

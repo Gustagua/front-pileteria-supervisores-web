@@ -51,6 +51,29 @@ class ReportPhotos {
   /// Valor de [stateColumn] de una foto que el piletero descartó.
   static const discardedState = 'descartada';
 
+  /// Columna y valor con que el servidor marca una foto archivada del histórico
+  /// (backend-supabase#66: `estado_archivo` vale `activa` o `archivada`). La
+  /// fila se conserva con su `url`, pero el objeto ya no se pide.
+  static const archivedState = MapEntry('estado_archivo', 'archivada');
+
+  /// Si la fila de `reporte_imagenes` es una foto archivada.
+  ///
+  /// Una fila sin la columna (servidor anterior a la migración) o con valor
+  /// nulo o desconocido no está archivada: se muestra como siempre.
+  static bool isArchived(Map<String, dynamic> row) =>
+      row[archivedState.key] == archivedState.value;
+
+  /// Primera foto que se puede pedir de verdad (ni pendiente ni archivada),
+  /// por ejemplo para la portada de un hotel. Es `null` si no hay ninguna.
+  static Map<String, dynamic>? firstDisplayable(
+    List<Map<String, dynamic>> rows,
+  ) {
+    for (final row in ReportPhotos.fromRows(rows).loaded) {
+      if (!isArchived(row)) return row;
+    }
+    return null;
+  }
+
   /// Fotos que se pueden mostrar (no pendientes), en el orden recibido.
   final List<Map<String, dynamic>> loaded;
 
@@ -65,6 +88,14 @@ class ReportPhotos {
   int get total => loaded.length + pendingCount;
 
   bool get hasPending => pendingCount > 0;
+
+  /// Cantidad de fotos que llegaron y quedaron archivadas en el histórico.
+  int get archivedCount => loaded.where(isArchived).length;
+
+  bool get hasArchived => archivedCount > 0;
+
+  /// Si todas las fotos llegadas están archivadas (hay al menos una).
+  bool get allArchived => loaded.isNotEmpty && archivedCount == loaded.length;
 
   bool get hasDiscarded => discardedCount > 0;
 

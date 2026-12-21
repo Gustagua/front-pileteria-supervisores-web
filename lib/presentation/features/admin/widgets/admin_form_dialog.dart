@@ -9,6 +9,7 @@ class AdminFormDialog extends StatelessWidget {
     required this.onSave,
     this.onCancel,
     this.isLoading = false,
+    this.canSave = true,
     this.saveLabel = 'Guardar',
   });
 
@@ -17,6 +18,9 @@ class AdminFormDialog extends StatelessWidget {
   final VoidCallback onSave;
   final VoidCallback? onCancel;
   final bool isLoading;
+
+  /// Con `false` el botón de guardar queda desactivado (formulario inválido).
+  final bool canSave;
   final String saveLabel;
 
   @override
@@ -55,7 +59,7 @@ class AdminFormDialog extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   FilledButton(
-                    onPressed: isLoading ? null : onSave,
+                    onPressed: isLoading || !canSave ? null : onSave,
                     child: isLoading
                         ? const SizedBox(
                             width: 16,

@@ -8,6 +8,9 @@ import 'viewmodels/hotels_view_model.dart';
 import 'widgets/hotel_card.dart';
 import 'widgets/hotels_header.dart';
 
+/// Alto de la tarjeta de hotel con el texto a escala 1.
+const double _hotelCardExtent = 280;
+
 /// Vista principal de hoteles con estado de piscinas.
 ///
 /// El estado y los datos viven en [HotelsViewModel]; acá quedan el
@@ -126,34 +129,37 @@ class _HotelsViewState extends State<HotelsView>
 
   Widget _buildErrorState(ThemeData theme) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        // Región viva: el lector de pantalla anuncia el aviso al aparecer.
-        child: Semantics(
-          liveRegion: true,
-          container: true,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.cloud_off_outlined,
-                size: 64,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'No pudimos cargar los hoteles. '
-                'Revisá la conexión y volvé a intentar.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium,
-              ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: () => unawaited(_viewModel.reload()),
-                icon: const Icon(Icons.refresh),
-                label: const Text('Reintentar'),
-              ),
-            ],
+      // Con texto ampliado el aviso puede no entrar: se desplaza.
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          // Región viva: el lector de pantalla anuncia el aviso al aparecer.
+          child: Semantics(
+            liveRegion: true,
+            container: true,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.cloud_off_outlined,
+                  size: 64,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'No pudimos cargar los hoteles. '
+                  'Revisá la conexión y volvé a intentar.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () => unawaited(_viewModel.reload()),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Reintentar'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -183,7 +189,8 @@ class _HotelsViewState extends State<HotelsView>
   }
 
   Widget _buildHotelesGrid(HotelsViewModel vm) {
-    // Con texto ampliado la tarjeta necesita más alto para no recortar.
+    // Alto fijo que crece con la escala del texto (no una relación de aspecto,
+    // que con texto ampliado deja la tarjeta más baja de lo que necesita).
     final escala = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 4.0);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -201,7 +208,7 @@ class _HotelsViewState extends State<HotelsView>
             crossAxisCount: crossAxisCount,
             crossAxisSpacing: 16,
             mainAxisSpacing: 16,
-            childAspectRatio: 1.3 / (1 + (escala - 1) * 0.5),
+            mainAxisExtent: _hotelCardExtent * (1 + (escala - 1) * 0.75),
           ),
           itemCount: vm.hoteles.length,
           itemBuilder: (context, index) => HotelCard(

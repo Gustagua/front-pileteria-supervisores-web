@@ -83,7 +83,7 @@ class HotelCard extends StatelessWidget {
                           margin: const EdgeInsets.only(right: 4),
                           padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
-                            color: PiscinaEstado.rojo.color,
+                            color: PiscinaEstado.rojo.badgeColor,
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
@@ -174,39 +174,42 @@ class HotelCard extends StatelessWidget {
 
     return Row(
       children: [
-        // Mini indicadores de color por piscina
+        // Mini indicadores de color por piscina. Fuera del árbol semántico:
+        // `resumenEstado` ya dice cuántas hay de cada estado.
         Expanded(
-          child: Wrap(
-            spacing: 4,
-            runSpacing: 4,
-            children: hotel.piscinas.take(8).map((piscina) {
-              return Container(
-                width: 12,
-                height: 12,
-                decoration: BoxDecoration(
-                  color: piscina.estado.color,
-                  borderRadius: BorderRadius.circular(3),
-                  border: piscina.estaVerificado
-                      ? Border.all(color: Colors.white, width: 2)
-                      : null,
-                  boxShadow: piscina.estaVerificado
-                      ? [
-                          BoxShadow(
-                            color: piscina.estado.color.withValues(alpha: 0.5),
-                            blurRadius: 4,
-                          ),
-                        ]
-                      : null,
-                ),
-              );
-            }).toList(),
+          child: ExcludeSemantics(
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: hotel.piscinas.take(8).map((piscina) {
+                return Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: piscina.estado.color,
+                    borderRadius: BorderRadius.circular(3),
+                    border: piscina.estaVerificado
+                        ? Border.all(color: Colors.white, width: 2)
+                        : null,
+                    boxShadow: piscina.estaVerificado
+                        ? [
+                            BoxShadow(
+                              color: piscina.estado.color.withValues(alpha: 0.5),
+                              blurRadius: 4,
+                            ),
+                          ]
+                        : null,
+                  ),
+                );
+              }).toList(),
+            ),
           ),
         ),
         if (hotel.piscinas.length > 8)
           Text(
             '+${hotel.piscinas.length - 8}',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
             ),
           ),
       ],

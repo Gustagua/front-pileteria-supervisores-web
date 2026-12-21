@@ -103,8 +103,8 @@ class HotelPoolCard extends StatelessWidget {
                           Container(
                             margin: const EdgeInsets.only(left: 6),
                             padding: const EdgeInsets.all(6),
-                            decoration: const BoxDecoration(
-                              color: Colors.red,
+                            decoration: BoxDecoration(
+                              color: PiscinaEstado.rojo.badgeColor,
                               shape: BoxShape.circle,
                             ),
                             child: const Text(
@@ -126,8 +126,8 @@ class HotelPoolCard extends StatelessWidget {
                       right: 8,
                       child: Container(
                         padding: const EdgeInsets.all(5),
-                        decoration: const BoxDecoration(
-                          color: Colors.orange,
+                        decoration: BoxDecoration(
+                          color: Colors.orange.shade900,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(Icons.comment,
@@ -172,7 +172,7 @@ class HotelPoolCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: Colors.green,
+                          color: PiscinaEstado.verde.badgeColor,
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(

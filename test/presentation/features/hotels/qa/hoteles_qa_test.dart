@@ -634,16 +634,23 @@ void main() {
 
     testWidgets(
         'contraste ≥ 4,5:1 del texto de las secciones vacías '
-        '(onSurface al 50 %)', (tester) async {
-      await _montarDetalle(tester, _hotelDetalle());
-      final t =
-          tester.widget<Text>(find.text('Sin registros de entrada/salida'));
+        '(onSurface al 70 %)', (tester) async {
+      final ds = FakeHotelDatasource()
+        ..ingresos = IngresosDelDia.vacio
+        ..productos = const [];
+      await _montarDetalle(tester, _hotelDetalle(), ds: ds);
+      await avanzar(tester);
       final fondo = ThemeData(useMaterial3: true).colorScheme.surface;
-      final texto = Color.alphaBlend(t.style!.color!, fondo);
-      expect(_contraste(texto, fondo), greaterThanOrEqualTo(4.5));
-    },
-        skip: _hallazgo('menor: el texto «Sin registros…» a 50 % de opacidad '
-            'queda bajo 4,5:1'));
+      for (final frase in [
+        'Sin registros de entrada/salida',
+        'Sin productos registrados',
+      ]) {
+        final t = tester.widget<Text>(find.text(frase));
+        final texto = Color.alphaBlend(t.style!.color!, fondo);
+        expect(_contraste(texto, fondo), greaterThanOrEqualTo(4.5),
+            reason: frase);
+      }
+    });
   });
 
   group('Tamaños, zoom y tema', () {

@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 
 import '../../../data/datasources/report_datasource.dart';
 import '../../../domain/entities/report_photos.dart';
+import '../../widgets/archived_photo_box.dart';
+import '../../widgets/discarded_photos_notice.dart';
 import '../../widgets/pending_photos_notice.dart';
 import '../../../core/logger.dart';
 
@@ -22,9 +24,14 @@ class ReportDetailView extends StatefulWidget {
     required this.reporteId,
     this.onReviewed,
     this.showKeyboardHints = false,
+    this.loadReporte,
   });
 
   final int reporteId;
+
+  /// Origen del reporte; por defecto `ReportDatasource.getReporteById`.
+  /// Se inyecta en los tests de vista (el datasource real usa Supabase).
+  final Future<ReporteConDatos?> Function(int reporteId)? loadReporte;
   final VoidCallback? onReviewed;
   final bool showKeyboardHints;
 
@@ -33,7 +40,7 @@ class ReportDetailView extends StatefulWidget {
 }
 
 class _ReportDetailViewState extends State<ReportDetailView> {
-  final ReportDatasource _reportDatasource = ReportDatasource();
+  late final ReportDatasource _reportDatasource = ReportDatasource();
 
   ReporteConDatos? _reporteData;
   bool _isLoading = true;
@@ -68,8 +75,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
   Future<void> _loadReporte() async {
     setState(() => _isLoading = true);
     try {
-      final reporteData =
-          await _reportDatasource.getReporteById(widget.reporteId);
+      final reporteData = await (widget.loadReporte ??
+          _reportDatasource.getReporteById)(widget.reporteId);
       VpgLogger.info('Reporte cargado: ${reporteData?.reporte.id}');
       if (mounted) {
         setState(() {
@@ -247,13 +254,19 @@ class _ReportDetailViewState extends State<ReportDetailView> {
 
   Widget _buildImageSection(ThemeData theme) {
     final section = _buildImageCard(theme);
-    if (!photos.hasPending) return section;
+    if (!photos.hasPending && !photos.hasDiscarded) return section;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         section,
-        const SizedBox(height: 12),
-        PendingPhotosNotice(photos: photos),
+        if (photos.hasPending) ...[
+          const SizedBox(height: 12),
+          PendingPhotosNotice(photos: photos),
+        ],
+        if (photos.hasDiscarded) ...[
+          const SizedBox(height: 12),
+          DiscardedPhotosNotice(photos: photos),
+        ],
       ],
     );
   }
@@ -285,6 +298,8 @@ class _ReportDetailViewState extends State<ReportDetailView> {
     }
 
     final currentUrl = imagenes[_selectedImageIndex]['url'] as String? ?? '';
+    // Una foto archivada no se pide: se muestra su cuadro y no hay zoom.
+    final currentArchived = ReportPhotos.isArchived(imagenes[_selectedImageIndex]);
 
     return AdaptiveCard(
       padding: EdgeInsets.zero,
@@ -295,14 +310,16 @@ class _ReportDetailViewState extends State<ReportDetailView> {
             children: [
               // Imagen clickeable para zoom
               GestureDetector(
-                onTap: () => _showImageZoomDialog(theme),
+                onTap: currentArchived ? null : () => _showImageZoomDialog(theme),
                 child: MouseRegion(
-                  cursor: SystemMouseCursors.zoomIn,
+                  cursor: currentArchived
+                      ? SystemMouseCursors.basic
+                      : SystemMouseCursors.zoomIn,
                   child: ClipRRect(
                     borderRadius:
                         const BorderRadius.vertical(top: Radius.circular(12)),
-                    child: AspectRatio(
-                      aspectRatio: 16 / 10,
+                    child: ArchivedPhotoSlot(
+                      archived: currentArchived,
                       child: Image.network(
                         currentUrl,
                         fit: BoxFit.cover,
@@ -334,6 +351,7 @@ class _ReportDetailViewState extends State<ReportDetailView> {
               ),
 
               // Icono de zoom
+              if (!currentArchived)
               Positioned(
                 top: 12,
                 right: 12,
@@ -448,6 +466,7 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                       itemBuilder: (context, index) {
                         final isSelected = index == _selectedImageIndex;
                         final url = imagenes[index]['url'] as String? ?? '';
+                        final archived = ReportPhotos.isArchived(imagenes[index]);
                         return GestureDetector(
                           onTap: () =>
                               setState(() => _selectedImageIndex = index),
@@ -477,8 +496,11 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(5),
                               child: Opacity(
-                                opacity: isSelected ? 1.0 : 0.6,
-                                child: Image.network(
+                                // La archivada no se atenúa: su ícono perdería contraste (WCAG 1.4.11).
+                                opacity: isSelected || archived ? 1.0 : 0.6,
+                                child: archived
+                                    ? const ArchivedPhotoBox(compact: true)
+                                    : Image.network(
                                   url,
                                   fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) => Container(
@@ -1587,6 +1609,8 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
   @override
   Widget build(BuildContext context) {
     final url = widget.imagenes[_currentIndex]['url'] as String? ?? '';
+    final currentArchived =
+        ReportPhotos.isArchived(widget.imagenes[_currentIndex]);
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -1601,7 +1625,13 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
               transformationController: _transformController,
               minScale: 0.5,
               maxScale: 6.0,
-              child: Image.network(
+              child: currentArchived
+                  ? SizedBox(
+                      width: MediaQuery.sizeOf(context).width * 0.6,
+                      height: MediaQuery.sizeOf(context).height * 0.6,
+                      child: const ArchivedPhotoBox(onDark: true),
+                    )
+                  : Image.network(
                 url,
                 fit: BoxFit.contain,
                 loadingBuilder: (context, child, progress) {

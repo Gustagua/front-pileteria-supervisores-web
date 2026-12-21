@@ -4,6 +4,8 @@ import 'package:gustagua_ui/gustagua_ui.dart';
 
 import '../../data/datasources/report_datasource.dart';
 import '../../domain/entities/report_photos.dart';
+import 'archived_photo_box.dart';
+import 'discarded_photos_notice.dart';
 import 'pending_photos_notice.dart';
 
 /// Widget compartido para mostrar el contenido de un reporte.
@@ -66,13 +68,19 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
 
   Widget _buildImageSection(ThemeData theme) {
     final section = _buildImageCard(theme);
-    if (!photos.hasPending) return section;
+    if (!photos.hasPending && !photos.hasDiscarded) return section;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         section,
-        const SizedBox(height: 12),
-        PendingPhotosNotice(photos: photos),
+        if (photos.hasPending) ...[
+          const SizedBox(height: 12),
+          PendingPhotosNotice(photos: photos),
+        ],
+        if (photos.hasDiscarded) ...[
+          const SizedBox(height: 12),
+          DiscardedPhotosNotice(photos: photos),
+        ],
       ],
     );
   }
@@ -107,6 +115,8 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
     }
 
     final currentUrl = imagenes[_selectedImageIndex]['url'] as String? ?? '';
+    // Una foto archivada no se pide: se muestra su cuadro y no hay zoom.
+    final currentArchived = ReportPhotos.isArchived(imagenes[_selectedImageIndex]);
 
     return AdaptiveCard(
       padding: EdgeInsets.zero,
@@ -117,15 +127,17 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
             children: [
               // Imagen clickeable para zoom
               GestureDetector(
-                onTap: () => _showImageZoomDialog(theme),
+                onTap: currentArchived ? null : () => _showImageZoomDialog(theme),
                 child: MouseRegion(
-                  cursor: SystemMouseCursors.zoomIn,
+                  cursor: currentArchived
+                      ? SystemMouseCursors.basic
+                      : SystemMouseCursors.zoomIn,
                   child: ClipRRect(
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(12),
                     ),
-                    child: AspectRatio(
-                      aspectRatio: 16 / 10,
+                    child: ArchivedPhotoSlot(
+                      archived: currentArchived,
                       child: Image.network(
                         currentUrl,
                         fit: BoxFit.cover,
@@ -158,6 +170,7 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
               ),
 
               // Icono de zoom (indicador)
+              if (!currentArchived)
               Positioned(
                 top: 12,
                 right: 12,
@@ -274,6 +287,7 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
                       itemBuilder: (context, index) {
                         final isSelected = index == _selectedImageIndex;
                         final url = imagenes[index]['url'] as String? ?? '';
+                        final archived = ReportPhotos.isArchived(imagenes[index]);
                         return GestureDetector(
                           onTap: () => setState(() => _selectedImageIndex = index),
                           child: AnimatedContainer(
@@ -302,8 +316,11 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(5),
                               child: Opacity(
-                                opacity: isSelected ? 1.0 : 0.6,
-                                child: Image.network(
+                                // La archivada no se atenúa: su ícono perdería contraste (WCAG 1.4.11).
+                                opacity: isSelected || archived ? 1.0 : 0.6,
+                                child: archived
+                                    ? const ArchivedPhotoBox(compact: true)
+                                    : Image.network(
                                   url,
                                   fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) => Container(
@@ -1033,6 +1050,8 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
     final theme = Theme.of(context);
     final screenSize = MediaQuery.of(context).size;
     final currentUrl = widget.imagenes[_currentIndex]['url'] as String? ?? '';
+    final currentArchived =
+        ReportPhotos.isArchived(widget.imagenes[_currentIndex]);
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -1063,7 +1082,13 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
                       });
                     },
                     child: Center(
-                      child: Image.network(
+                      child: currentArchived
+                          ? SizedBox(
+                              width: screenSize.width * 0.6,
+                              height: screenSize.height * 0.6,
+                              child: const ArchivedPhotoBox(onDark: true),
+                            )
+                          : Image.network(
                         currentUrl,
                         fit: BoxFit.contain,
                         loadingBuilder: (context, child, progress) {
@@ -1232,7 +1257,8 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Controles de zoom
+                    // Controles de zoom (una foto archivada no tiene qué ampliar)
+                    if (!currentArchived) ...[
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -1277,6 +1303,7 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
                     ),
 
                     const SizedBox(height: 16),
+                    ],
 
                     // Dots de paginación
                     if (widget.imagenes.length > 1)
@@ -1306,6 +1333,7 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
                         }),
                       ),
 
+                    if (!currentArchived) ...[
                     const SizedBox(height: 8),
 
                     // Hint
@@ -1313,6 +1341,7 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
                       'Doble click para zoom • Arrastra para mover',
                       style: TextStyle(color: Colors.white60, fontSize: 12),
                     ),
+                    ],
                   ],
                 ),
               ),

@@ -424,17 +424,17 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets(
+        'contraste del ícono de la miniatura archivada sin '
+        'seleccionar ≥ 3:1 (claro)', (tester) async {
+      await _montar(tester, ReportContentWidget(reporteData: _mixta()));
+      await _seleccionarMiniatura(tester, 1);
+      final no = tester.getRect(find.byType(ArchivedPhotoBox).at(2));
+      expect(await _contrasteIcono(tester, no), greaterThanOrEqualTo(3.0));
+    });
+
     // QA #10: ver el motivo en el `skip` del grupo.
     group('hallazgos', () {
-      testWidgets(
-          'contraste del ícono de la miniatura archivada sin '
-          'seleccionar ≥ 3:1 (claro)', (tester) async {
-        await _montar(tester, ReportContentWidget(reporteData: _mixta()));
-        await _seleccionarMiniatura(tester, 1);
-        final no = tester.getRect(find.byType(ArchivedPhotoBox).at(2));
-        expect(await _contrasteIcono(tester, no), greaterThanOrEqualTo(3.0));
-      });
-
       testWidgets(
           'el visor de una archivada no ofrece zoom ni dice «Doble '
           'click para zoom»', (tester) async {
@@ -448,9 +448,8 @@ void main() {
         expect(find.byIcon(Icons.add), findsNothing);
       });
     },
-        skip: 'QA #10: miniatura archivada sin seleccionar: ícono a 2,8:1 '
-            '(opacidad 0,6; mínimo 3:1) · visor de archivada: controles y '
-            'ayuda de zoom sin nada que ampliar');
+        skip: 'QA #10: visor de archivada: controles y ayuda de zoom sin '
+            'nada que ampliar (menor)');
   });
 
   group('casos límite', () {

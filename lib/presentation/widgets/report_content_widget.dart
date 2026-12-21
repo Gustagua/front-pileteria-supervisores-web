@@ -311,7 +311,8 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(5),
                               child: Opacity(
-                                opacity: isSelected ? 1.0 : 0.6,
+                                // La archivada no se atenúa: su ícono perdería contraste (WCAG 1.4.11).
+                                opacity: isSelected || archived ? 1.0 : 0.6,
                                 child: archived
                                     ? const ArchivedPhotoBox(compact: true)
                                     : Image.network(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../viewmodels/trabajadores_view_model.dart';
 import '../worker_form_rules.dart';
+import 'worker_phone_error.dart';
 
 /// Diálogo para crear un nuevo trabajador (credenciales, datos, roles y
 /// clientes asignados).
@@ -18,6 +19,8 @@ Future<void> showWorkerCreateDialog(
   var selectedCuentas = <String>{};
   var isCreating = false;
   String? errorMessage;
+
+  String? phoneError() => validateWorkerPhone(telefonoController.text);
 
   await showDialog(
     context: parentContext,
@@ -110,11 +113,13 @@ Future<void> showWorkerCreateDialog(
                         const SizedBox(height: 12),
                         TextField(
                           controller: telefonoController,
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             labelText: 'Teléfono',
-                            prefixIcon: Icon(Icons.phone_outlined),
+                            prefixIcon: const Icon(Icons.phone_outlined),
+                            error: workerPhoneErrorWidget(phoneError()),
                           ),
                           keyboardType: TextInputType.phone,
+                          onChanged: (_) => setDialogState(() {}),
                         ),
 
                         const SizedBox(height: 24),
@@ -207,7 +212,7 @@ Future<void> showWorkerCreateDialog(
                     ),
                     const SizedBox(width: 12),
                     FilledButton(
-                      onPressed: isCreating
+                      onPressed: isCreating || phoneError() != null
                           ? null
                           : () async {
                               // Validaciones

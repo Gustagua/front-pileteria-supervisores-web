@@ -4,6 +4,7 @@ import 'package:gustagua_core/gustagua_core.dart';
 import '../../viewmodels/trabajadores_view_model.dart';
 import '../../widgets/admin_scaffold.dart';
 import '../worker_form_rules.dart';
+import 'worker_phone_error.dart';
 
 /// Diálogo para editar los datos de un trabajador.
 ///
@@ -21,12 +22,16 @@ Future<void> showWorkerEditDialog(
   var activo = item.activo;
   var isSaving = false;
 
+  String? phoneError() =>
+      validateWorkerPhone(telefonoController.text, original: item.telefono);
+
   await showDialog(
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setDialogState) => AdminFormDialog(
         title: 'Editar Trabajador',
         isLoading: isSaving,
+        canSave: phoneError() == null,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -43,8 +48,12 @@ Future<void> showWorkerEditDialog(
             const SizedBox(height: 16),
             TextField(
               controller: telefonoController,
-              decoration: const InputDecoration(labelText: 'Teléfono'),
+              decoration: InputDecoration(
+                labelText: 'Teléfono',
+                error: workerPhoneErrorWidget(phoneError()),
+              ),
               keyboardType: TextInputType.phone,
+              onChanged: (_) => setDialogState(() {}),
             ),
             const SizedBox(height: 16),
             SwitchListTile(
@@ -57,7 +66,7 @@ Future<void> showWorkerEditDialog(
         ),
         onSave: () async {
           // Un segundo toque mientras guarda no envía otra vez.
-          if (isSaving) return;
+          if (isSaving || phoneError() != null) return;
           final data = TrabajadoresViewModel.buildEditData(
             nombre: nombreController.text,
             apellido: canEditLastName ? apellidoController.text : null,

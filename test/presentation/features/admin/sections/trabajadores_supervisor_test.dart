@@ -186,7 +186,7 @@ void main() {
       expect(apellido.controller!.text, 'Piletero');
 
       await tester.enterText(_campo(0), 'Pedro Pablo');
-      await tester.enterText(_campo(2), '333');
+      await tester.enterText(_campo(2), '333 444');
       await tester.tap(_guardar());
       await tester.pumpAndSettle();
 
@@ -195,7 +195,7 @@ void main() {
       expect(id, 'p1');
       expect(data, {
         'nombre': 'Pedro Pablo',
-        'telefono': '333',
+        'telefono': '333 444',
         'activo': true,
       });
       expect(data.containsKey('apellido'), isFalse);

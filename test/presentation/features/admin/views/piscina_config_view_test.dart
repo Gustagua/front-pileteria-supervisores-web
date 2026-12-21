@@ -8,6 +8,7 @@ import 'package:gpg_web/presentation/features/admin/views/piscina_config/piscina
 import 'package:gpg_web/presentation/features/admin/views/piscina_config/save_as_preset_dialog.dart';
 import 'package:gpg_web/presentation/features/admin/viewmodels/copy_config_view_model.dart';
 import 'package:gpg_web/presentation/features/admin/viewmodels/save_as_preset_view_model.dart';
+import 'package:gpg_web/presentation/features/admin/widgets/admin_save_error.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
 import '../../../../support/fake_admin_datasource.dart';
@@ -200,7 +201,9 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.textContaining('Error guardando'), findsOneWidget);
+      expect(find.text(adminSaveErrorMessage), findsOneWidget);
+
+      expect(find.textContaining('Exception'), findsNothing);
       expect(_botonPrimario(tester, 'Guardar').onPressed, isNotNull);
     });
   });
@@ -254,7 +257,7 @@ void main() {
       expect(ds.calls, ['copyPiscinaConfig:2']);
     });
 
-    testWidgets('si copiar falla avisa «Error: …» y deja copiar de nuevo',
+    testWidgets('si copiar falla avisa «No pudimos guardar los cambios» y deja copiar de nuevo',
         (tester) async {
       await abrir(tester, falla: true);
 
@@ -266,7 +269,9 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.textContaining('Error: Exception: boom'), findsOneWidget);
+      expect(find.text(adminSaveErrorMessage), findsOneWidget);
+
+      expect(find.textContaining('Exception'), findsNothing);
       expect(_botonPrimario(tester, 'Copiar').onPressed, isNotNull);
     });
   });
@@ -325,7 +330,9 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.textContaining('Error: Exception: boom'), findsOneWidget);
+      expect(find.text(adminSaveErrorMessage), findsOneWidget);
+
+      expect(find.textContaining('Exception'), findsNothing);
       expect(find.text('Mi preset'), findsOneWidget);
     });
   });

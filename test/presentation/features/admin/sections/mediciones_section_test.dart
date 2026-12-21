@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpg_web/presentation/features/admin/sections/mediciones_section.dart';
 import 'package:gpg_web/presentation/features/admin/viewmodels/mediciones_view_model.dart';
+import 'package:gpg_web/presentation/features/admin/widgets/admin_save_error.dart';
 
 import '../../../../support/fake_admin_datasource.dart';
 
@@ -153,7 +154,7 @@ void main() {
     expect(ds.guardados.single['rango_ideal_max'], isNull);
   });
 
-  testWidgets('si guardar falla avisa «Error: …» y deja el diálogo abierto',
+  testWidgets('si guardar falla avisa «No pudimos guardar los cambios» y deja el diálogo abierto',
       (tester) async {
     final ds = _Fake()..failOn.add('createMedicionTipo');
     await _montar(tester, ds);
@@ -165,7 +166,9 @@ void main() {
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Error: Exception: boom'), findsOneWidget);
+    expect(find.text(adminSaveErrorMessage), findsOneWidget);
+
+    expect(find.textContaining('Exception'), findsNothing);
     expect(find.byType(Dialog), findsOneWidget);
     expect(find.text('Equis'), findsOneWidget);
   });

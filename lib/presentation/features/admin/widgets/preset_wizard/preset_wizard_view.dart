@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'preset_step_basic.dart';
 import 'preset_step_tasks.dart';
 import 'preset_step_config.dart';
+import '../admin_save_error.dart';
 
 /// Resultado del wizard de preset.
 class PresetWizardResult {
@@ -195,10 +196,10 @@ class _PresetWizardViewState extends State<PresetWizardView> {
       );
 
       await widget.onSave(result);
-    } catch (e) {
+    } catch (e, s) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
+          SnackBar(content: Text(reportAdminSaveError(e, s))),
         );
       }
     } finally {

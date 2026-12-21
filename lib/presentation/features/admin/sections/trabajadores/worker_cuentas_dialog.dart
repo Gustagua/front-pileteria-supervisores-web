@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
 import '../../viewmodels/trabajadores_view_model.dart';
+import '../../widgets/admin_save_error.dart';
 
 /// Diálogo para asignar clientes a un trabajador.
 Future<void> showWorkerCuentasDialog(
@@ -102,10 +103,10 @@ Future<void> showWorkerCuentasDialog(
                                   content: Text('Asignaciones guardadas')),
                             );
                           }
-                        } catch (e) {
+                        } catch (e, s) {
                           if (parentContext.mounted) {
                             messenger.showSnackBar(
-                              SnackBar(content: Text('Error: $e')),
+                              SnackBar(content: Text(reportAdminSaveError(e, s))),
                             );
                           }
                         }

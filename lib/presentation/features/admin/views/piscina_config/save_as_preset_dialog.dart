@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../core/service_locator.dart';
 import '../../viewmodels/save_as_preset_view_model.dart';
+import '../../widgets/admin_save_error.dart';
 
 /// Diálogo para guardar la configuración actual como un preset reutilizable.
 class SaveAsPresetDialog extends StatefulWidget {
@@ -80,10 +81,10 @@ class _SaveAsPresetDialogState extends State<SaveAsPresetDialog> {
           ),
         );
       }
-    } catch (e) {
+    } catch (e, s) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
+          SnackBar(content: Text(reportAdminSaveError(e, s))),
         );
       }
     }

@@ -6,6 +6,7 @@ import 'package:gustagua_core/gustagua_core.dart';
 import '../../../../../core/service_locator.dart';
 import '../../viewmodels/piscina_config_view_model.dart';
 import '../../widgets/admin_load_error.dart';
+import '../../widgets/admin_save_error.dart';
 import 'bulk_frequency_dialog.dart';
 import 'copy_config_dialog.dart';
 import 'piscina_config_app_bar.dart';
@@ -94,7 +95,9 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
       if (popAfterSave) Navigator.pop(context, true);
     } else if (_vm.lastError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error guardando: ${_vm.lastError}')),
+        SnackBar(
+          content: Text(reportAdminSaveError(_vm.lastError!)),
+        ),
       );
     }
     return ok;

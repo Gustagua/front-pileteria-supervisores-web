@@ -4,6 +4,7 @@ import '../../../../core/service_locator.dart';
 import '../viewmodels/propiedades_view_model.dart';
 import '../widgets/admin_scaffold.dart';
 import '../widgets/admin_section_host.dart';
+import '../widgets/admin_save_error.dart';
 
 /// Sección de gestión de propiedades (catálogo).
 /// Las propiedades definen características de piscinas y qué mediciones habilitan.
@@ -86,9 +87,9 @@ class _PropiedadesView extends StatelessWidget {
           try {
             await vm.save(data, id: item?['id'] as int?);
             if (context.mounted) navigator.pop();
-          } catch (e) {
+          } catch (e, s) {
             messenger.showSnackBar(
-              SnackBar(content: Text('Error: $e')),
+              SnackBar(content: Text(reportAdminSaveError(e, s))),
             );
           }
         },
@@ -191,10 +192,10 @@ class _PropiedadesView extends StatelessWidget {
                       const SnackBar(content: Text('Mediciones actualizadas')),
                     );
                   }
-                } catch (e) {
+                } catch (e, s) {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Error: $e')),
+                      SnackBar(content: Text(reportAdminSaveError(e, s))),
                     );
                   }
                 }

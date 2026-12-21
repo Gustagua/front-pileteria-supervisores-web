@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../viewmodels/mediciones_view_model.dart';
 import 'medicion_rules.dart';
 import 'rangos_widgets.dart';
+import '../../widgets/admin_save_error.dart';
 
 /// Diálogo de alta y edición de un tipo de medición.
 class MedicionFormDialog extends StatefulWidget {
@@ -121,9 +122,9 @@ class _MedicionFormDialogState extends State<MedicionFormDialog> {
     try {
       await widget.vm.save(data, id: widget.item?['id'] as int?);
       if (mounted) navigator.pop();
-    } catch (e) {
+    } catch (e, s) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Error: $e')),
+        SnackBar(content: Text(reportAdminSaveError(e, s))),
       );
     }
   }

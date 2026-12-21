@@ -46,9 +46,8 @@ const _qaFocoPerdido =
     'QA #42: al activar «Reintentar» con teclado el botón se desmonta (spinner) '
     'y el foco se pierde: si el reintento falla, el foco no vuelve al botón';
 const _qaDialogoPresetSinAviso =
-    'QA #42: «Aplicar a piletas» (presets) muestra «Error cargando piscinas: '
-    '<excepción cruda>» en un SnackBar y no ofrece «Reintentar» cuando falla '
-    'la carga de piscinas del diálogo';
+    'QA #42 (arreglado en #54): «Aplicar a piletas» (presets) muestra el aviso '
+    'con «Reintentar» cuando falla la carga de piscinas del diálogo';
 
 /// Con `false` se corren también los tests que documentan hallazgos.
 const bool _skipQa = true;
@@ -542,8 +541,8 @@ void main() {
 
   group('Con la carga fallida, qué se puede hacer', () {
     testWidgets(
-        'Piscinas: «Nuevo» sigue disponible y el formulario no tiene '
-        'clientes para elegir', (tester) async {
+        'Piscinas: «Nuevo» y el buscador quedan apagados (#54): no se abre '
+        'un formulario sin clientes para elegir', (tester) async {
       final ds = _Fake()..failOn.add('getPiscinas');
       final vm = PiscinasViewModel(datasource: ds);
       addTearDown(vm.dispose);
@@ -551,11 +550,16 @@ void main() {
       expect(find.textContaining('No pudimos cargar las piscinas'),
           findsOneWidget);
 
-      // Documenta el comportamiento: el botón sigue activo.
-      expect(find.text('Nuevo'), findsOneWidget);
-      await tester.tap(find.text('Nuevo'));
+      final nuevo = find.ancestor(
+        of: find.text('Nuevo'),
+        matching: find.bySubtype<FilledButton>(),
+      );
+      expect(tester.widget<FilledButton>(nuevo).onPressed, isNull);
+      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+      await tester.tap(find.text('Nuevo'), warnIfMissed: false);
       await tester.pumpAndSettle();
-      await guardarCaptura(tester, '42_piscinas_nuevo_con_error');
+      expect(find.byType(Dialog), findsNothing);
+      await guardarCaptura(tester, '54_piscinas_nuevo_con_error');
       expect(tester.takeException(), isNull);
     });
   });
@@ -577,7 +581,7 @@ void main() {
 
       expect(find.textContaining('boom'), findsNothing);
       expect(_reintentar, findsOneWidget);
-    }, skip: _skipQa); // QA #42: ver _qaDialogoPresetSinAviso
+    });
   });
 
   group('«Configurar piscina» con la carga fallida', () {

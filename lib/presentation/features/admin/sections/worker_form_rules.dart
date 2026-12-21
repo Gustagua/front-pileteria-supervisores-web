@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../widgets/admin_save_error.dart';
+
 /// Largo mínimo de la contraseña de un trabajador (igual que `create-worker`).
 const int workerPasswordMin = 8;
 
@@ -71,12 +73,12 @@ String workerCreateErrorMessage(Object error) {
 ///
 /// Un `42501` (forbidden) es la regla del servidor para el supervisor: solo
 /// edita pileteros de sus clientes, y no a sí mismo, a otro supervisor ni a un
-/// admin. Cualquier otro fallo conserva el aviso «Error: …».
+/// admin. Cualquier otro fallo usa [adminSaveErrorMessage], sin la excepción.
 String workerEditErrorMessage(Object error) {
   if (error is PostgrestException && error.code == '42501') {
     return 'No tenés permiso para editar a esta persona. Un supervisor solo '
         'edita pileteros de sus clientes, no a sí mismo, a otro supervisor '
         'ni a un admin.';
   }
-  return 'Error: $error';
+  return adminSaveErrorMessage;
 }

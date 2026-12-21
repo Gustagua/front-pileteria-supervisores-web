@@ -81,7 +81,10 @@ void main() {
   testWidgets('si la carga falla avisa y no queda cargando', (tester) async {
     await _abrir(tester, falla: true);
 
-    expect(find.textContaining('Error cargando piscinas'), findsOneWidget);
+    expect(find.textContaining('No pudimos cargar las piscinas'),
+        findsOneWidget);
+    expect(find.text('Reintentar'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 }

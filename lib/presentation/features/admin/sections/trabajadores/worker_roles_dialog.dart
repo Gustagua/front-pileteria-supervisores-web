@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
 import '../../viewmodels/trabajadores_view_model.dart';
+import '../../widgets/admin_save_error.dart';
 
 /// Diálogo para asignar roles a un trabajador existente.
 Future<void> showWorkerRolesDialog(
@@ -86,10 +87,10 @@ Future<void> showWorkerRolesDialog(
                                   content: Text('Roles actualizados')),
                             );
                           }
-                        } catch (e) {
+                        } catch (e, s) {
                           if (parentContext.mounted) {
                             messenger.showSnackBar(
-                              SnackBar(content: Text('Error: $e')),
+                              SnackBar(content: Text(reportAdminSaveError(e, s))),
                             );
                           }
                         }

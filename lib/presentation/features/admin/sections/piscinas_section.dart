@@ -8,6 +8,7 @@ import '../viewmodels/piscinas_view_model.dart';
 import '../views/piscina_config/piscina_config_view.dart';
 import '../widgets/admin_scaffold.dart';
 import '../widgets/admin_section_host.dart';
+import '../widgets/admin_save_error.dart';
 
 /// Sección de gestión de piscinas.
 class PiscinasSection extends StatelessWidget {
@@ -143,9 +144,9 @@ class _PiscinasView extends StatelessWidget {
             try {
               await vm.save(data, id: item?.id);
               if (context.mounted) navigator.pop();
-            } catch (e) {
+            } catch (e, s) {
               messenger.showSnackBar(
-                SnackBar(content: Text('Error: $e')),
+                SnackBar(content: Text(reportAdminSaveError(e, s))),
               );
             }
           },

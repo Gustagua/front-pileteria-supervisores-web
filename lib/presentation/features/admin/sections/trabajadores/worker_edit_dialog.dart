@@ -4,6 +4,7 @@ import 'package:gustagua_core/gustagua_core.dart';
 import '../../viewmodels/trabajadores_view_model.dart';
 import '../../widgets/admin_scaffold.dart';
 import '../worker_form_rules.dart';
+import 'worker_phone_error.dart';
 
 /// Diálogo para editar los datos de un trabajador.
 ///
@@ -49,8 +50,7 @@ Future<void> showWorkerEditDialog(
               controller: telefonoController,
               decoration: InputDecoration(
                 labelText: 'Teléfono',
-                errorText: phoneError(),
-                errorMaxLines: 3,
+                error: workerPhoneErrorWidget(phoneError()),
               ),
               keyboardType: TextInputType.phone,
               onChanged: (_) => setDialogState(() {}),

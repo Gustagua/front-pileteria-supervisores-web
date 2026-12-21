@@ -43,7 +43,9 @@ class AdminFormDialog extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              content,
+              // Desplazable: con texto ampliado o un aviso largo el contenido
+              // no desborda el diálogo.
+              Flexible(child: SingleChildScrollView(child: content)),
               const SizedBox(height: 24),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,

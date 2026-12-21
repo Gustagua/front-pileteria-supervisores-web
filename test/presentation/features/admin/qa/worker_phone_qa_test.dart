@@ -116,12 +116,6 @@ Future<void> _escribir(WidgetTester tester, String v) async {
   await tester.pump(const Duration(milliseconds: 300));
 }
 
-const _skipTruncado =
-    'QA #52: con el texto al 200 % en 375 px el aviso del teléfono se corta '
-    '(errorMaxLines: 3) y no se lee completo';
-const _skipAnuncio =
-    'QA #52: el aviso del teléfono no es región viva: el lector de pantalla '
-    'no lo anuncia al escribir (los demás avisos de diálogo sí)';
 const _skipEspaciosViejos =
     'QA #52: un teléfono viejo inválido con espacios en los extremos pasa la '
     'validación de la UI pero se envía recortado y el servidor lo rechaza';
@@ -182,7 +176,7 @@ void main() {
 
   for (final ancho in [375.0, 1280.0]) {
     group('teléfono: texto al 200 % a ${ancho.round()} px',
-        skip: ancho < 500 ? _skipTruncado : null, () {
+        () {
       testWidgets('el aviso se lee completo', (tester) async {
         await _abrir(tester, _Fake(),
             ancho: ancho, alto: 800, textScale: 2, oscuro: false);
@@ -223,7 +217,7 @@ void main() {
       handle.dispose();
     });
 
-    group('anuncio del aviso', skip: _skipAnuncio, () {
+    group('anuncio del aviso', () {
       testWidgets(
           'el aviso se anuncia al aparecer (región viva), como el resto '
           'de los avisos de diálogo', (tester) async {

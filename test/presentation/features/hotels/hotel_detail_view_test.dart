@@ -40,6 +40,7 @@ Future<(HotelDetailViewModel, FakeHotelDatasource)> _montar(
   VoidCallback? onReload,
   double ancho = 1400,
   double alto = 1000,
+  double textScale = 1,
   HotelDetailViewModel? viewModel,
 }) async {
   final ds = datasource ?? FakeHotelDatasource();
@@ -60,6 +61,7 @@ Future<(HotelDetailViewModel, FakeHotelDatasource)> _montar(
     ),
     ancho: ancho,
     alto: alto,
+    textScale: textScale,
   );
   await tester.pump();
   await tester.pump();
@@ -137,13 +139,88 @@ void main() {
       findsNWidgets(2),
     );
 
+    // Cada sección trae su «Reintentar».
+    expect(find.text('Reintentar'), findsNWidgets(2));
+    expect(find.text('No pudimos cargar los datos del hotel. '
+        'Revisá la conexión y volvé a intentar.'), findsNWidgets(2));
+
     ds.failOn.clear();
-    await tester.tap(find.text('Reintentar'));
+    await tester.tap(find.text('Reintentar').first);
     await tester.pump();
     await tester.pump();
     expect(vm.loadError, isNull);
     expect(find.text('Ana Pérez'), findsOneWidget);
     expect(find.text('Reintentar'), findsNothing);
+  });
+
+  testWidgets('«Reintentar» de «Productos Usados Hoy» recarga todo el panel', (
+    tester,
+  ) async {
+    final ds = FakeHotelDatasource()..failOn.add('getIngresosPileteroDelDia');
+    final (vm, _) = await _montar(tester, datasource: ds);
+    final llamadas = ds.panelLlamadas.length;
+    expect(find.text('Reintentar'), findsNWidgets(2));
+
+    ds.failOn.clear();
+    await tester.tap(find.text('Reintentar').last);
+    await tester.pump();
+    await tester.pump();
+
+    expect(ds.panelLlamadas.length, llamadas + 1);
+    expect(vm.loadError, isNull);
+    expect(find.text('Reintentar'), findsNothing);
+    expect(find.text('Ana Pérez'), findsOneWidget);
+    expect(find.text('Cloro'), findsOneWidget);
+  });
+
+  testWidgets(
+      'si el reintento vuelve a fallar, el aviso sigue y el botón responde '
+      'otra vez (nada queda trabado)', (tester) async {
+    final ds = FakeHotelDatasource()..failOn.add('getProductosUsadosDelDia');
+    final (vm, _) = await _montar(tester, datasource: ds);
+
+    await tester.tap(find.text('Reintentar').first);
+    await tester.pump();
+    await tester.pump();
+    expect(vm.loadErrorCount, 2);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Reintentar'), findsNWidgets(2));
+    expect(find.text('Sin registros de entrada/salida'), findsNothing);
+    expect(find.text('Sin productos registrados'), findsNothing);
+
+    ds.failOn.clear();
+    await tester.tap(find.text('Reintentar').last);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Reintentar'), findsNothing);
+    expect(find.text('Ana Pérez'), findsOneWidget);
+  });
+
+  testWidgets('doble toque en «Reintentar» no deja el panel inconsistente', (
+    tester,
+  ) async {
+    final ds = FakeHotelDatasource()..failOn.add('getIngresosPileteroDelDia');
+    final (vm, _) = await _montar(tester, datasource: ds);
+
+    ds.failOn.clear();
+    await tester.tap(find.text('Reintentar').first);
+    await tester.tap(find.text('Reintentar').last);
+    await tester.pump();
+    await tester.pump();
+
+    expect(vm.isLoading, isFalse);
+    expect(vm.loadError, isNull);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Ana Pérez'), findsOneWidget);
+  });
+
+  testWidgets('el aviso del panel entra con texto al 200 % sin desbordar', (
+    tester,
+  ) async {
+    final ds = FakeHotelDatasource()..failOn.add('getIngresosPileteroDelDia');
+    await _montar(tester, datasource: ds, textScale: 2);
+    expect(find.text('Reintentar'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('actualizar avisa al padre y recarga el panel', (tester) async {

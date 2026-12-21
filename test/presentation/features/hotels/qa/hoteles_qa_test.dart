@@ -402,7 +402,7 @@ void main() {
       await avanzar(tester);
       expect(find.text('Sin registros de entrada/salida'), findsNothing);
       expect(find.text('Sin productos registrados'), findsNothing);
-      expect(find.text('Reintentar'), findsOneWidget);
+      expect(find.text('Reintentar'), findsNWidgets(2));
     });
 
     testWidgets('el panel con fallo no queda cargando y no trae datos viejos',

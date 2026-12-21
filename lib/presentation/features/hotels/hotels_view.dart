@@ -54,8 +54,10 @@ class _HotelsViewState extends State<HotelsView>
     if (_viewModel.hoteles.isEmpty) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content:
-            const Text('No pudimos actualizar los hoteles. Probá de nuevo.'),
+        content: const Text(
+          'No pudimos cargar los hoteles. '
+          'Revisá la conexión y volvé a intentar.',
+        ),
         action: SnackBarAction(
           label: 'Reintentar',
           onPressed: () => unawaited(_viewModel.reload()),

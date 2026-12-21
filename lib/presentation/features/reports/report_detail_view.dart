@@ -4,6 +4,8 @@ import 'package:gustagua_ui/gustagua_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../../data/datasources/report_datasource.dart';
+import '../../../domain/entities/report_photos.dart';
+import '../../widgets/pending_photos_notice.dart';
 import '../../../core/logger.dart';
 
 /// Categoría de una tarea realizada al momento del reporte.
@@ -111,7 +113,11 @@ class _ReportDetailViewState extends State<ReportDetailView> {
 
   // Getters para acceso fácil
   Reporte? get reporte => _reporteData?.reporte;
-  List<Map<String, dynamic>> get imagenes => _reporteData?.imagenes ?? [];
+  ReportPhotos get photos =>
+      _reporteData?.photos ?? ReportPhotos.fromRows(const []);
+
+  /// Solo las fotos que ya llegaron: una pendiente no se intenta cargar.
+  List<Map<String, dynamic>> get imagenes => photos.loaded;
   List<Map<String, dynamic>> get mediciones => _reporteData?.mediciones ?? [];
   List<Map<String, dynamic>> get tareas => _reporteData?.tareas ?? [];
   List<Map<String, dynamic>> get items => _reporteData?.items ?? [];
@@ -240,6 +246,19 @@ class _ReportDetailViewState extends State<ReportDetailView> {
   // ============================================================
 
   Widget _buildImageSection(ThemeData theme) {
+    final section = _buildImageCard(theme);
+    if (!photos.hasPending) return section;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        section,
+        const SizedBox(height: 12),
+        PendingPhotosNotice(photos: photos),
+      ],
+    );
+  }
+
+  Widget _buildImageCard(ThemeData theme) {
     if (imagenes.isEmpty) {
       return AdaptiveCard(
         child: Container(
@@ -252,7 +271,10 @@ class _ReportDetailViewState extends State<ReportDetailView> {
                   size: 64,
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.4)),
               const SizedBox(height: 16),
-              Text('Sin imágenes',
+              Text(
+                  photos.hasPending
+                      ? 'Todavía no llegó ninguna foto'
+                      : 'Sin imágenes',
                   style: theme.textTheme.bodyLarge?.copyWith(
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                   )),

@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpg_web/core/service_locator.dart';
 import 'package:gpg_web/data/datasources/report_datasource.dart';
+import 'package:gpg_web/data/services/photo_url_service.dart';
+import 'package:gpg_web/domain/entities/photo_ref.dart';
+import 'package:gpg_web/domain/ports/photo_url_signer.dart';
+import 'package:gpg_web/presentation/widgets/signed_photo.dart';
 import 'package:gpg_web/presentation/features/reports/report_detail_view.dart';
 
 import '../../../support/fake_report_datasource.dart';
@@ -421,6 +425,30 @@ void main() {
       expect(boton(Icons.chevron_left).onPressed, isNotNull);
     });
 
+    testWidgets(
+        'la foto principal caída reintenta al tocarla en vez de abrir el zoom',
+        (tester) async {
+      final signer = _SignerQueFalla();
+      PhotoUrlService.configure(signer);
+      addTearDown(
+        () => PhotoUrlService.configure(const StoredUrlPhotoSigner()),
+      );
+      final ds = FakeReportDatasource()
+        ..reporte = reporteFixture(imagenes: [_foto(1), _foto(2)]);
+      await _montar(tester, ds);
+      await tester.pump();
+
+      expect(find.text(photoLoadErrorMessage), findsOneWidget);
+      final pedidos = signer.pedidos;
+
+      await tester.tap(find.text(photoLoadErrorMessage));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(Dialog), findsNothing);
+      expect(signer.pedidos, greaterThan(pedidos));
+    });
+
     testWidgets('una sola foto no muestra navegación', (tester) async {
       final ds = FakeReportDatasource()
         ..reporte = reporteFixture(imagenes: [_foto(1)]);
@@ -489,6 +517,17 @@ void main() {
     expect(find.text('Hotel Sol'), findsOneWidget);
     expect(ds.calls.where((c) => c == 'getReporteById:1'), hasLength(2));
   });
+}
+
+/// Firmador que siempre falla: la foto queda en su estado de error.
+class _SignerQueFalla implements PhotoUrlSigner {
+  int pedidos = 0;
+
+  @override
+  Future<SignedPhotoUrl> sign(PhotoRef photo) async {
+    pedidos++;
+    throw Exception('sin red');
+  }
 }
 
 /// Datasource cuya marca no termina hasta que se complete [espera].

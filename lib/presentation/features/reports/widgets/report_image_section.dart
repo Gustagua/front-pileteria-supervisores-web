@@ -104,38 +104,23 @@ class _ImageCard extends StatelessWidget {
                 cursor: currentArchived
                     ? SystemMouseCursors.basic
                     : SystemMouseCursors.zoomIn,
-                child: Stack(
-                  children: [
-                    ClipRRect(
-                      borderRadius:
-                          const BorderRadius.vertical(top: Radius.circular(12)),
-                      child: ArchivedPhotoSlot(
-                        archived: currentArchived,
-                        child: SignedPhoto(
-                          photo: currentPhoto,
-                          fit: BoxFit.cover,
-                        ),
+                child: _ZoomableFrame(
+                  // Una archivada no se amplía: no recibe foco ni toques.
+                  onTap: currentArchived ? null : () => _showZoom(context),
+                  label: currentArchived
+                      ? null
+                      : 'Ampliar foto ${selected + 1} de ${imagenes.length}',
+                  child: ClipRRect(
+                    borderRadius:
+                        const BorderRadius.vertical(top: Radius.circular(12)),
+                    child: ArchivedPhotoSlot(
+                      archived: currentArchived,
+                      child: SignedPhoto(
+                        photo: currentPhoto,
+                        fit: BoxFit.cover,
                       ),
                     ),
-                    // Encima de la foto, para que se alcance con Tab y se vea
-                    // el foco. Una archivada no se amplía: no recibe foco.
-                    Positioned.fill(
-                      child: Semantics(
-                        button: !currentArchived,
-                        label: currentArchived
-                            ? null
-                            : 'Ampliar foto ${selected + 1} de ${imagenes.length}',
-                        child: Material(
-                          type: MaterialType.transparency,
-                          child: InkWell(
-                            onTap: currentArchived
-                                ? null
-                                : () => _showZoom(context),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
 
@@ -214,6 +199,53 @@ class _ImageCard extends StatelessWidget {
           ),
           if (imagenes.length > 1) _Thumbnails(viewModel: viewModel),
         ],
+      ),
+    );
+  }
+}
+
+/// Foto principal que se amplía al tocarla y se alcanza con Tab.
+///
+/// El `InkWell` envuelve a la foto (no va encima): si la foto no cargó, su
+/// propio toque de «Reintentar» gana al de ampliar. El foco se ve con un
+/// borde, porque el resalte del `InkWell` quedaría tapado por la imagen.
+class _ZoomableFrame extends StatefulWidget {
+  const _ZoomableFrame({required this.child, this.onTap, this.label});
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final String? label;
+
+  @override
+  State<_ZoomableFrame> createState() => _ZoomableFrameState();
+}
+
+class _ZoomableFrameState extends State<_ZoomableFrame> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      button: widget.onTap != null,
+      label: widget.label,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: widget.onTap,
+          onFocusChange: (focused) => setState(() => _focused = focused),
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(12)),
+              border: _focused
+                  ? Border.all(color: theme.colorScheme.primary, width: 3)
+                  : null,
+            ),
+            child: widget.child,
+          ),
+        ),
       ),
     );
   }

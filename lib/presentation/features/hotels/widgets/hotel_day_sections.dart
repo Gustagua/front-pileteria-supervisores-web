@@ -61,7 +61,7 @@ class HotelSchedulesSection extends StatelessWidget {
             Text(
               'Sin registros de entrada/salida',
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                 fontStyle: FontStyle.italic,
               ),
             )
@@ -232,7 +232,7 @@ class HotelProductsSection extends StatelessWidget {
             Text(
               'Sin productos registrados',
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                 fontStyle: FontStyle.italic,
               ),
             )

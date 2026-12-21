@@ -92,12 +92,15 @@ class HotelReviewPanel extends StatelessWidget {
         children: [
           Icon(Icons.verified, color: texto, size: 20),
           const SizedBox(width: 8),
-          Text(
-            'Reportes de hoy verificados',
-            style: TextStyle(
-              color: texto,
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
+          Flexible(
+            child: Text(
+              'Reportes de hoy verificados',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: texto,
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+              ),
             ),
           ),
         ],
@@ -134,12 +137,15 @@ class HotelReviewPanel extends StatelessWidget {
         children: [
           Icon(Icons.assignment_outlined, color: texto, size: 20),
           const SizedBox(width: 8),
-          Text(
-            'Sin reportes para hoy',
-            style: TextStyle(
-              color: texto,
-              fontWeight: FontWeight.w500,
-              fontSize: 13,
+          Flexible(
+            child: Text(
+              'Sin reportes para hoy',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: texto,
+                fontWeight: FontWeight.w500,
+                fontSize: 13,
+              ),
             ),
           ),
         ],

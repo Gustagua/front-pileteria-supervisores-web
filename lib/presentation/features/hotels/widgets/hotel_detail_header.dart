@@ -31,23 +31,24 @@ class HotelDetailHeader extends StatelessWidget {
   }
 
   /// Insignia «Verificado» (solo si todos los reportes están revisados).
-  Widget _verificadoBadge() {
+  Widget _verificadoBadge(Brightness brightness) {
+    final texto = PiscinaEstado.verde.onTint(brightness);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: Colors.green.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.green),
+        border: Border.all(color: texto),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.verified, color: Colors.green, size: 16),
-          SizedBox(width: 6),
+          Icon(Icons.verified, color: texto, size: 16),
+          const SizedBox(width: 6),
           Text(
             'Verificado',
             style: TextStyle(
-              color: Colors.green,
+              color: texto,
               fontWeight: FontWeight.w600,
               fontSize: 12,
             ),
@@ -90,8 +91,8 @@ class HotelDetailHeader extends StatelessWidget {
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.all(6),
-        decoration: const BoxDecoration(
-          color: Colors.red,
+        decoration: BoxDecoration(
+          color: PiscinaEstado.rojo.badgeColor,
           shape: BoxShape.circle,
         ),
         child: const Text(
@@ -129,7 +130,7 @@ class HotelDetailHeader extends StatelessWidget {
       ],
     );
     final insignias = [
-      if (todosVerificados) _verificadoBadge(),
+      if (todosVerificados) _verificadoBadge(theme.brightness),
       _estadoBadge(theme.brightness),
       if (hotel.tieneAlertaCritica) _alertaCritica(),
     ];

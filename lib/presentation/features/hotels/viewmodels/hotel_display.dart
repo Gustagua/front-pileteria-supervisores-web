@@ -95,9 +95,9 @@ String describirPiscina(PiscinaConEstado piscina) {
     if (piscina.cloro != null) 'cloro ${piscina.cloro!.toStringAsFixed(1)}',
     if (piscina.horaUltimoReporte != null)
       'reporte a las ${formatHora(piscina.horaUltimoReporte!)}',
-    if (piscina.estaVerificado) 'verificada',
-    if (piscina.tieneObservaciones) 'con observaciones',
-    if (piscina.necesitaAlerta) 'alerta crítica',
+    if (piscina.estaVerificado) 'Verificado',
+    if (piscina.tieneObservaciones) 'Con observaciones',
+    if (piscina.necesitaAlerta) 'Alerta crítica',
   ];
   return partes.join(', ');
 }

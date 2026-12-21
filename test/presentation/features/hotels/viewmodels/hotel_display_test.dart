@@ -118,8 +118,8 @@ void _describirPiscina() {
       );
       expect(
         describirPiscina(p),
-        'Piscina 2, Crítico, reporte a las 09:05, verificada, '
-        'con observaciones, alerta crítica',
+        'Piscina 2, Crítico, reporte a las 09:05, Verificado, '
+        'Con observaciones, Alerta crítica',
       );
     });
 

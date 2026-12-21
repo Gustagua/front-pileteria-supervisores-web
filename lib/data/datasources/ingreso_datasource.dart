@@ -24,7 +24,12 @@ class IngresoConDatos {
 /// - cuenta_id → clients.cuentas
 /// Por eso usamos queries separadas.
 class IngresoDatasource {
-  SupabaseClient get _client => SupabaseClientConfig.client;
+  /// [client] permite inyectar un cliente (tests); sin él se usa el de la app.
+  IngresoDatasource({SupabaseClient? client}) : _injectedClient = client;
+
+  final SupabaseClient? _injectedClient;
+
+  SupabaseClient get _client => _injectedClient ?? SupabaseClientConfig.client;
 
   /// Obtiene ingresos con filtros y paginación.
   Future<List<IngresoConDatos>> getIngresos({

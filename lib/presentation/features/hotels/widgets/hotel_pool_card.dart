@@ -16,6 +16,18 @@ class HotelPoolCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Los íconos de verificada, observaciones y alerta no tienen texto: la
+    // etiqueta de la tarjeta los dice.
+    return Semantics(
+      label: describirPiscina(piscina),
+      button: true,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: _tarjeta(theme),
+    );
+  }
+
+  Widget _tarjeta(ThemeData theme) {
     return Container(
       decoration: BoxDecoration(
         color: theme.cardColor,
@@ -74,7 +86,7 @@ class HotelPoolCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
-                            color: piscina.estado.color,
+                            color: piscina.estado.badgeColor,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(

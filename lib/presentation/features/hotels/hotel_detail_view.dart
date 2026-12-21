@@ -107,6 +107,7 @@ class _HotelDetailViewState extends State<HotelDetailView> {
           hotel: widget.hotel,
           viewModel: _viewModel,
           onReview: _onReview,
+          onRetry: () => unawaited(_viewModel.load()),
         ),
       );
 

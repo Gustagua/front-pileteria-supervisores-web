@@ -1,4 +1,6 @@
 import '../../../../domain/entities/hotel_dia.dart';
+import '../../../../domain/entities/piscina_con_estado.dart';
+import '../../../../domain/entities/piscina_estado.dart';
 
 /// Formato y umbrales de Hoteles: lógica pura, sin widgets, para probarla
 /// sin montar nada.
@@ -80,4 +82,22 @@ LecturaNivel cloroNivel(double cloro) {
   if (cloro < 0.5 || cloro > 3.0) return LecturaNivel.critico;
   if (cloro < 1.0 || cloro > 2.5) return LecturaNivel.atencion;
   return LecturaNivel.ok;
+}
+
+/// Lo que dice la tarjeta de una piscina para un lector de pantalla: nombre,
+/// estado, lecturas, hora y las marcas que en pantalla son solo íconos
+/// (verificada, observaciones y alerta crítica).
+String describirPiscina(PiscinaConEstado piscina) {
+  final partes = <String>[
+    piscina.nombre,
+    piscina.estado.label,
+    if (piscina.ph != null) 'pH ${piscina.ph!.toStringAsFixed(1)}',
+    if (piscina.cloro != null) 'cloro ${piscina.cloro!.toStringAsFixed(1)}',
+    if (piscina.horaUltimoReporte != null)
+      'reporte a las ${formatHora(piscina.horaUltimoReporte!)}',
+    if (piscina.estaVerificado) 'verificada',
+    if (piscina.tieneObservaciones) 'con observaciones',
+    if (piscina.necesitaAlerta) 'alerta crítica',
+  ];
+  return partes.join(', ');
 }

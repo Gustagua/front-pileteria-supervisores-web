@@ -368,10 +368,7 @@ void main() {
       expect(find.textContaining('PostgrestException'), findsNothing);
       expect(find.text('Reintentar'), findsOneWidget);
       expect(find.text('No hay hoteles configurados'), findsNothing);
-    },
-        skip: _hallazgo('el error de carga de Hoteles muestra la excepción '
-            'cruda en un SnackBar de 4 s, sin «Reintentar», y la grilla queda '
-            'como «No hay hoteles configurados»'));
+    });
 
     testWidgets(
         'si falla el panel del hotel se distingue de «sin registros» y hay '
@@ -382,10 +379,7 @@ void main() {
       expect(find.text('Sin registros de entrada/salida'), findsNothing);
       expect(find.text('Sin productos registrados'), findsNothing);
       expect(find.text('Reintentar'), findsOneWidget);
-    },
-        skip: _hallazgo('si falla el panel del detalle muestra «Sin registros '
-            'de entrada/salida» y «Sin productos registrados» como si no hubiera '
-            'datos, sin aviso (ya declarado en el pendiente P1 del impl)'));
+    });
 
     testWidgets('el panel con fallo no queda cargando y no trae datos viejos',
         (tester) async {
@@ -601,22 +595,18 @@ void main() {
       expect(etiqueta, contains('OK'));
       expect(etiqueta.toLowerCase(), contains('verificad'));
       handle.dispose();
-    },
-        skip: _hallazgo('el ícono «verificado» de la tarjeta de piscina no '
-            'tiene etiqueta: un lector de pantalla no lo anuncia'));
+    });
 
     testWidgets(
         'contraste ≥ 4,5:1 del texto blanco sobre las insignias de '
         'estado', (tester) async {
       final fallan = <String>[];
       for (final e in PiscinaEstado.values) {
-        final c = _contraste(Colors.white, e.color);
+        final c = _contraste(Colors.white, e.badgeColor);
         if (c < 4.5) fallan.add('${e.label} ${c.toStringAsFixed(2)}');
       }
       expect(fallan, isEmpty, reason: fallan.join(', '));
-    },
-        skip: _hallazgo('las insignias de estado (texto blanco de 12 px sobre '
-            'gris, celeste, verde, ámbar y rojo) no llegan a 4,5:1'));
+    });
 
     testWidgets(
         'contraste ≥ 4,5:1 del texto de las secciones vacías '
@@ -653,9 +643,7 @@ void main() {
       await _montarGrilla(tester, ds: _variados(), ancho: 375, alto: 800);
       await _captura(tester, 'hoteles-grilla-375-x100');
       expect(tester.takeException(), isNull);
-    },
-        skip: _hallazgo('en 375 px el encabezado de la grilla (título, fecha, '
-            '4 totales y «Actualizar» en una Row) desborda 176 px'));
+    });
 
     testWidgets(
         'el encabezado del detalle en 375 px con «Verificado», alerta y '
@@ -668,9 +656,7 @@ void main() {
       );
       await _captura(tester, 'hoteles-detalle-verificado-375');
       expect(tester.takeException(), isNull);
-    },
-        skip: _hallazgo('en 375 px el encabezado del detalle (volver, nombre, '
-            '«Verificado», estado, alerta y «Actualizar» en una Row) desborda'));
+    });
 
     testWidgets('texto al 200 % en 1280 px: la grilla no recorta las tarjetas',
         (tester) async {
@@ -678,9 +664,7 @@ void main() {
           ds: _variados(), ancho: 1280, alto: 800, textScale: 2);
       await _captura(tester, 'hoteles-grilla-1280-x200');
       expect(tester.takeException(), isNull);
-    },
-        skip: _hallazgo('con el texto al 200 % la tarjeta de hotel desborda 15 '
-            'px (relación de aspecto fija) y recorta el resumen y los puntos'));
+    });
 
     testWidgets('texto al 200 % en 1280 px: el resumen del detalle no desborda',
         (tester) async {
@@ -688,9 +672,7 @@ void main() {
           ancho: 1280, alto: 800, textScale: 2);
       await _captura(tester, 'hoteles-detalle-1280-x200');
       expect(tester.takeException(), isNull);
-    },
-        skip: _hallazgo('con el texto al 200 % el resumen «N OK / Atención / '
-            'Crítico / Sin reporte» (una Row sin envolver) desborda'));
+    });
 
     testWidgets('el panel de revisión arranca arriba, como las piscinas',
         (tester) async {

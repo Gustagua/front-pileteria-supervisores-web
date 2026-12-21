@@ -128,7 +128,21 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(vm.loadErrorCount, 1);
     expect(find.text('Ana Pérez'), findsNothing);
-    expect(find.text('Sin registros de entrada/salida'), findsOneWidget);
+    // Se distingue de «sin registros» y se puede reintentar.
+    expect(find.text('Sin registros de entrada/salida'), findsNothing);
+    expect(find.text('Sin productos registrados'), findsNothing);
+    expect(
+      find.text('No pudimos cargar los datos del hotel. Probá de nuevo.'),
+      findsNWidgets(2),
+    );
+
+    ds.failOn.clear();
+    await tester.tap(find.text('Reintentar'));
+    await tester.pump();
+    await tester.pump();
+    expect(vm.loadError, isNull);
+    expect(find.text('Ana Pérez'), findsOneWidget);
+    expect(find.text('Reintentar'), findsNothing);
   });
 
   testWidgets('actualizar avisa al padre y recarga el panel', (tester) async {

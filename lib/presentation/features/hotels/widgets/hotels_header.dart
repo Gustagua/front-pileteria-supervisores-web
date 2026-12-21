@@ -27,6 +27,68 @@ class HotelsHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final escala = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 4.0);
+
+    // Título y fecha
+    final titulo = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Estado de Hoteles',
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 4),
+        InkWell(
+          onTap: onPickDate,
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.calendar_today,
+                  size: 16,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  fechaLabel,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.arrow_drop_down,
+                  size: 20,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+
+    // Resumen rápido
+    final resumen = [
+      _resumenChip(theme, PiscinaEstado.verde, verdes),
+      _resumenChip(theme, PiscinaEstado.amarillo, amarillas),
+      _resumenChip(theme, PiscinaEstado.rojo, rojas),
+      _resumenChip(theme, PiscinaEstado.gris, grises),
+    ];
+    final actualizar = IconButton(
+      onPressed: onRefresh,
+      icon: const Icon(Icons.refresh),
+      tooltip: 'Actualizar',
+    );
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -34,75 +96,37 @@ class HotelsHeader extends StatelessWidget {
         color: theme.colorScheme.surface,
         border: Border(bottom: BorderSide(color: theme.dividerColor)),
       ),
-      child: Row(
-        children: [
-          // Título y fecha
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Angosto (o con texto ampliado): el resumen baja debajo del título
+          // en vez de salirse de la pantalla.
+          final angosto = constraints.maxWidth < 760 * escala;
+          if (angosto) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [Expanded(child: titulo), actualizar],
+                ),
+                const SizedBox(height: 12),
+                Wrap(spacing: 12, runSpacing: 8, children: resumen),
+              ],
+            );
+          }
+          return Row(
             children: [
-              Text(
-                'Estado de Hoteles',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 4),
-              InkWell(
-                onTap: onPickDate,
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.calendar_today,
-                        size: 16,
-                        color: theme.colorScheme.primary,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        fechaLabel,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.arrow_drop_down,
-                        size: 20,
-                        color:
-                            theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              titulo,
+              const Spacer(),
+              for (final chip in resumen) ...[
+                chip,
+                const SizedBox(width: 12),
+              ],
+              const SizedBox(width: 8),
+              actualizar,
             ],
-          ),
-          const Spacer(),
-          // Resumen rápido
-          _resumenChip(theme, PiscinaEstado.verde, verdes),
-          const SizedBox(width: 12),
-          _resumenChip(theme, PiscinaEstado.amarillo, amarillas),
-          const SizedBox(width: 12),
-          _resumenChip(theme, PiscinaEstado.rojo, rojas),
-          const SizedBox(width: 12),
-          _resumenChip(theme, PiscinaEstado.gris, grises),
-          const SizedBox(width: 20),
-          IconButton(
-            onPressed: onRefresh,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Actualizar',
-          ),
-        ],
+          );
+        },
       ),
     );
   }

@@ -98,8 +98,36 @@ void main() {
     await _montar(tester, datasource: ds);
 
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.textContaining('Error cargando hoteles'), findsOneWidget);
-    expect(find.text('No hay hoteles configurados'), findsOneWidget);
+    expect(
+        find.textContaining('No pudimos cargar los hoteles'), findsOneWidget);
+    expect(find.text('Reintentar'), findsOneWidget);
+    expect(find.textContaining('Exception'), findsNothing);
+    expect(find.text('No hay hoteles configurados'), findsNothing);
+  });
+
+  testWidgets(
+      'si falla una recarga con la lista a la vista, avisa sin la '
+      'excepción y ofrece reintentar', (tester) async {
+    final ds = _conHoteles();
+    await _montar(tester, datasource: ds);
+    ds.failOn.add('getHotelesConEstado');
+
+    await tester.tap(find.byTooltip('Actualizar'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(HotelCard), findsNWidgets(2));
+    expect(find.textContaining('No pudimos actualizar los hoteles'),
+        findsOneWidget);
+    expect(find.textContaining('Exception'), findsNothing);
+
+    // Deja entrar el aviso antes de tocar su botón.
+    await tester.pump(const Duration(milliseconds: 500));
+    ds.failOn.clear();
+    await tester.tap(find.text('Reintentar'));
+    await tester.pump();
+    await tester.pump();
+    expect(ds.hotelesFechas, hasLength(3));
   });
 
   testWidgets('reintentar tras un fallo carga los hoteles', (tester) async {
@@ -108,11 +136,12 @@ void main() {
     expect(find.byType(HotelCard), findsNothing);
 
     ds.failOn.clear();
-    await tester.tap(find.byTooltip('Actualizar'));
+    await tester.tap(find.text('Reintentar'));
     await tester.pump();
     await tester.pump();
 
     expect(find.byType(HotelCard), findsNWidgets(2));
+    expect(find.text('Reintentar'), findsNothing);
   });
 
   testWidgets('actualizar vuelve a pedir los datos', (tester) async {

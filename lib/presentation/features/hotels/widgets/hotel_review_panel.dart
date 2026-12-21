@@ -12,6 +12,7 @@ class HotelReviewPanel extends StatelessWidget {
     required this.hotel,
     required this.viewModel,
     required this.onReview,
+    required this.onRetry,
   });
 
   final HotelConEstado hotel;
@@ -19,6 +20,9 @@ class HotelReviewPanel extends StatelessWidget {
 
   /// Se llama con los IDs de los reportes sin revisar.
   final ValueChanged<List<int>> onReview;
+
+  /// Vuelve a pedir los datos del panel después de un fallo.
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +64,7 @@ class HotelReviewPanel extends StatelessWidget {
             ),
 
             // === SECCIÓN: Horarios del Piletero ===
-            HotelSchedulesSection(viewModel: viewModel),
+            HotelSchedulesSection(viewModel: viewModel, onRetry: onRetry),
 
             // === SECCIÓN: Productos Usados ===
             HotelProductsSection(viewModel: viewModel),

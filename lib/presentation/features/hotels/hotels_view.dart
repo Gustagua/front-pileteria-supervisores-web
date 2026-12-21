@@ -45,13 +45,21 @@ class _HotelsViewState extends State<HotelsView>
     super.dispose();
   }
 
-  /// Avisa cada vez que falla una carga.
+  /// Avisa cada vez que falla una carga. Sin hoteles que mostrar el aviso es
+  /// el estado de error de la pantalla (con «Reintentar»); si ya había una
+  /// lista, es un aviso que la deja a la vista. Nunca muestra la excepción.
   void _onChanged() {
     if (!mounted || _viewModel.loadErrorCount == _shownErrors) return;
     _shownErrors = _viewModel.loadErrorCount;
+    if (_viewModel.hoteles.isEmpty) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Error cargando hoteles: ${_viewModel.loadError}'),
+        content:
+            const Text('No pudimos actualizar los hoteles. Probá de nuevo.'),
+        action: SnackBarAction(
+          label: 'Reintentar',
+          onPressed: () => unawaited(_viewModel.reload()),
+        ),
       ),
     );
   }
@@ -104,11 +112,44 @@ class _HotelsViewState extends State<HotelsView>
           onRefresh: () => unawaited(vm.reload()),
         ),
         Expanded(
-          child: vm.hoteles.isEmpty
-              ? _buildEmptyState(theme)
-              : _buildHotelesGrid(vm),
+          child: vm.hoteles.isNotEmpty
+              ? _buildHotelesGrid(vm)
+              : vm.loadError != null
+                  ? _buildErrorState(theme)
+                  : _buildEmptyState(theme),
         ),
       ],
+    );
+  }
+
+  Widget _buildErrorState(ThemeData theme) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.cloud_off_outlined,
+              size: 64,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No pudimos cargar los hoteles. '
+              'Revisá tu conexión y probá de nuevo.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () => unawaited(_viewModel.reload()),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Reintentar'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -135,6 +176,8 @@ class _HotelsViewState extends State<HotelsView>
   }
 
   Widget _buildHotelesGrid(HotelsViewModel vm) {
+    // Con texto ampliado la tarjeta necesita más alto para no recortar.
+    final escala = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 4.0);
     return LayoutBuilder(
       builder: (context, constraints) {
         final crossAxisCount = constraints.maxWidth > 1400
@@ -151,7 +194,7 @@ class _HotelsViewState extends State<HotelsView>
             crossAxisCount: crossAxisCount,
             crossAxisSpacing: 16,
             mainAxisSpacing: 16,
-            childAspectRatio: 1.3,
+            childAspectRatio: 1.3 / (1 + (escala - 1) * 0.5),
           ),
           itemCount: vm.hoteles.length,
           itemBuilder: (context, index) => HotelCard(

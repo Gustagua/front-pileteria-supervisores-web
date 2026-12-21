@@ -1,8 +1,16 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpg_web/domain/entities/hotel_dia.dart';
+import 'package:gpg_web/domain/entities/piscina_estado.dart';
 import 'package:gpg_web/presentation/features/hotels/viewmodels/hotel_display.dart';
 
+import '../../../../support/fake_hotel_datasource.dart';
+
 void main() {
+  _describirPiscina();
+
   group('formatFechaSelector', () {
     final hoy = DateTime(2026, 12, 20, 15, 30);
 
@@ -88,5 +96,53 @@ void main() {
     );
     expect(isSameDay(DateTime(2026, 12, 20), DateTime(2026, 12, 21)), isFalse);
     expect(isSameDay(DateTime(2026, 12, 20), DateTime(2025, 12, 20)), isFalse);
+  });
+}
+
+void _describirPiscina() {
+  group('describirPiscina', () {
+    test('nombre, estado y lecturas', () {
+      final p = piscinaFixture(1, ph: 7.4, cloro: 1.5);
+      expect(describirPiscina(p), 'Piscina 1, OK, pH 7.4, cloro 1.5');
+    });
+
+    test('dice lo que en pantalla son solo íconos', () {
+      final p = piscinaFixture(
+        2,
+        estado: PiscinaEstado.rojo,
+        reporteId: 5,
+        verificada: true,
+        observaciones: true,
+        estadoReporte: EstadoReporteSimple.malo,
+        hora: DateTime(2026, 12, 20, 9, 5),
+      );
+      expect(
+        describirPiscina(p),
+        'Piscina 2, Crítico, reporte a las 09:05, verificada, '
+        'con observaciones, alerta crítica',
+      );
+    });
+
+    test('sin reporte solo nombre y estado', () {
+      final p = piscinaFixture(3, estado: PiscinaEstado.gris);
+      expect(describirPiscina(p), 'Piscina 3, Sin reporte');
+    });
+  });
+
+  test('las insignias de estado tienen contraste de 4,5:1 con el texto blanco',
+      () {
+    double lum(Color c) {
+      double ch(double v) => v <= 0.03928
+          ? v / 12.92
+          : math.pow((v + 0.055) / 1.055, 2.4) as double;
+      return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
+    }
+
+    for (final e in PiscinaEstado.values) {
+      final claro = lum(Colors.white);
+      final oscuro = lum(e.badgeColor);
+      expect((claro + 0.05) / (oscuro + 0.05), greaterThanOrEqualTo(4.5),
+          reason: e.label);
+    }
   });
 }

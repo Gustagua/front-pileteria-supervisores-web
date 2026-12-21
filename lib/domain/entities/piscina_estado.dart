@@ -30,6 +30,18 @@ extension PiscinaEstadoX on PiscinaEstado {
     };
   }
 
+  /// Fondo de las insignias con texto blanco de 12 px: más oscuro que
+  /// [color] para llegar a 4,5:1 de contraste (WCAG AA).
+  Color get badgeColor {
+    return switch (this) {
+      PiscinaEstado.gris => const Color(0xFF616161),
+      PiscinaEstado.celeste => const Color(0xFF0277BD),
+      PiscinaEstado.verde => const Color(0xFF2E7D32),
+      PiscinaEstado.amarillo => const Color(0xFF8F5E00),
+      PiscinaEstado.rojo => const Color(0xFFC62828),
+    };
+  }
+
   String get label {
     return switch (this) {
       PiscinaEstado.gris => 'Sin reporte',

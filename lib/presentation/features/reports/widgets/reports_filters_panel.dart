@@ -214,6 +214,22 @@ class _PileteroFilter extends StatelessWidget {
   }
 }
 
+/// Fecha inicial del selector, siempre dentro de [primera] y [ultima]
+/// (el selector falla si recibe una fuera de rango).
+@visibleForTesting
+DateTime fechaInicialDelSelector(
+  DateTime? inicial,
+  DateTime primera,
+  DateTime ultima,
+) {
+  final f = DateUtils.dateOnly(inicial ?? ultima);
+  final min = DateUtils.dateOnly(primera);
+  final max = DateUtils.dateOnly(ultima);
+  if (f.isBefore(min)) return min;
+  if (f.isAfter(max)) return max;
+  return f;
+}
+
 class _FechaFilter extends StatelessWidget {
   const _FechaFilter({required this.viewModel});
 
@@ -237,7 +253,7 @@ class _FechaFilter extends StatelessWidget {
             onPressed: () async {
               final fecha = await showDatePicker(
                 context: context,
-                initialDate: desde ?? hoy,
+                initialDate: fechaInicialDelSelector(desde, haceUnAnio, hoy),
                 firstDate: haceUnAnio,
                 lastDate: hoy,
               );
@@ -253,10 +269,12 @@ class _FechaFilter extends StatelessWidget {
           title: const Text('Hasta'),
           trailing: TextButton(
             onPressed: () async {
+              // Con un «desde» puesto, el selector arranca ahí (nunca antes).
+              final primera = desde ?? haceUnAnio;
               final fecha = await showDatePicker(
                 context: context,
-                initialDate: hasta ?? hoy,
-                firstDate: desde ?? haceUnAnio,
+                initialDate: fechaInicialDelSelector(hasta, primera, hoy),
+                firstDate: primera,
                 lastDate: hoy,
               );
               if (fecha != null) await viewModel.setFechaHasta(fecha);

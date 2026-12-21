@@ -24,44 +24,62 @@ class ReportInfoCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.hotel,
-                  color: theme.colorScheme.primary,
-                  size: 28,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      data.cuentaNombre ?? 'Hotel',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+          // Con poco ancho o texto ampliado el estado pasa a la línea de
+          // abajo: si no, el nombre del hotel se parte letra por letra.
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final escala = MediaQuery.textScalerOf(context).scale(1);
+              final isNarrow = constraints.maxWidth < 360 * escala;
+              final titulo = Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      data.piscinaNombre ?? 'Pileta',
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color:
-                            theme.colorScheme.onSurface.withValues(alpha: 0.7),
-                      ),
+                    child: Icon(
+                      Icons.hotel,
+                      color: theme.colorScheme.primary,
+                      size: 28,
                     ),
-                  ],
-                ),
-              ),
-              EstadoReporteBadge(estado: reporte.estado, large: true),
-            ],
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          data.cuentaNombre ?? 'Hotel',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          data.piscinaNombre ?? 'Pileta',
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: theme.colorScheme.onSurface
+                                .withValues(alpha: 0.7),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!isNarrow)
+                    EstadoReporteBadge(estado: reporte.estado, large: true),
+                ],
+              );
+              if (!isNarrow) return titulo;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  titulo,
+                  const SizedBox(height: 12),
+                  EstadoReporteBadge(estado: reporte.estado, large: true),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 20),
           Divider(color: theme.dividerColor),
@@ -334,10 +352,14 @@ class ReportObservacionesCard extends StatelessWidget {
             children: [
               Icon(Icons.notes, color: theme.colorScheme.primary),
               const SizedBox(width: 12),
-              Text(
-                'Observaciones',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+              // Con texto ampliado el título pasa a la línea de abajo en vez de
+              // desbordar la fila.
+              Expanded(
+                child: Text(
+                  'Observaciones',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],
@@ -376,10 +398,14 @@ class ReportProductosCard extends StatelessWidget {
             children: [
               Icon(Icons.inventory_2, color: theme.colorScheme.primary),
               const SizedBox(width: 12),
-              Text(
-                'Productos utilizados',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+              // Con texto ampliado el título pasa a la línea de abajo en vez de
+              // desbordar la fila.
+              Expanded(
+                child: Text(
+                  'Productos utilizados',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],

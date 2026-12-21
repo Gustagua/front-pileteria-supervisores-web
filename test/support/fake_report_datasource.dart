@@ -108,6 +108,9 @@ class FakeReportDatasource extends ReportDatasource {
   /// Si está, `getReporteById` espera.
   Future<void> Function()? reporteGate;
 
+  /// Si está, `getReportesCount` espera (para probar los totales en curso).
+  Future<void> Function()? statsGate;
+
   /// Si está, `getReporteById` devuelve lo que arme para cada id (manda sobre
   /// [reporte]); permite cambiar la respuesta entre consultas.
   Future<ReporteConDatos?> Function(int id)? loader;
@@ -127,6 +130,7 @@ class FakeReportDatasource extends ReportDatasource {
     bool soloSinRevisar = false,
   }) async {
     _maybeFail('getReportesCount');
+    await statsGate?.call();
     return soloSinRevisar ? pendientes : total;
   }
 

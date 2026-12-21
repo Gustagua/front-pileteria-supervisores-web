@@ -32,10 +32,6 @@ import '../../../../support/report_test_helpers.dart';
 // con el texto al 200 % (issue de seguimiento en lib-ui ya propuesto).
 const _skipFiltrosAplicados = true;
 
-// QA #45: el detalle desborda a 320 px con el texto al 200 %
-// (`report_info_cards.dart`, filas de las tarjetas de datos).
-const _skipDetalleX2 = true;
-
 // QA #45: dos toques en «Reintentar» de la lista disparan dos recargas.
 const _skipReintentarDoble = true;
 
@@ -381,7 +377,7 @@ void main() {
             ancho: 320, alto: 900, textScale: escala);
         expect(tester.takeException(), isNull);
         expect(find.text('Marcar revisado'), findsOneWidget);
-      }, skip: escala > 1 && _skipDetalleX2);
+      });
     }
 
     testWidgets('flujo de revisión a 320 px, texto x2: sin desbordes',

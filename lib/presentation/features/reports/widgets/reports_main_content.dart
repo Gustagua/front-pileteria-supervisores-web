@@ -12,6 +12,13 @@ import 'report_card.dart';
 /// Administración). El detalle técnico va solo al reporte de errores.
 final String reportsLoadErrorMessage = adminLoadErrorMessage('los reportes');
 
+/// Aviso cuando fallan los totales (Total / Pendientes / Revisados), con el
+/// mismo formato que el de la lista.
+final String reportsStatsErrorMessage = adminLoadErrorMessage('los totales');
+
+/// Texto junto al indicador mientras carga la lista.
+const String reportsLoadingMessage = 'Cargando reportes…';
+
 /// Centro de la vista de reportes: totales, filtros activos y la lista.
 ///
 /// Con [scrollHeader] (ventanas angostas o bajas, donde la barra superior ya
@@ -40,11 +47,17 @@ class ReportsMainContent extends StatelessWidget {
     final reportes = vm.reportes;
 
     final header = [
-      _StatsBar(
-        total: vm.totalReportes,
-        pendientes: vm.pendientesRevision,
-        revisados: vm.revisados,
-      ),
+      if (vm.statsFailed)
+        _StatsLoadError(
+          // Mientras recarga, el botón queda inactivo: sin doble pedido.
+          onRetry: vm.isLoadingStats ? null : () => unawaited(vm.reloadStats()),
+        )
+      else
+        _StatsBar(
+          total: vm.totalReportes,
+          pendientes: vm.pendientesRevision,
+          revisados: vm.revisados,
+        ),
       if (selectedFilters.isNotEmpty)
         ActiveFiltersBar(
           selectedFilters: selectedFilters,
@@ -138,6 +151,51 @@ class ReportsMainContent extends StatelessWidget {
                 ),
         ),
       ],
+    );
+  }
+}
+
+/// Reemplaza a la barra de totales cuando no se pudieron traer: así no queda
+/// un «0 / 0 / 0» que parece verdad. El detalle técnico va a Sentry.
+class _StatsLoadError extends StatelessWidget {
+  const _StatsLoadError({required this.onRetry});
+
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Semantics(
+        liveRegion: true,
+        container: true,
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            Icon(
+              Icons.cloud_off_outlined,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+            ),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Text(
+                reportsStatsErrorMessage,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleSmall,
+              ),
+            ),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Reintentar'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

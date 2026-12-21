@@ -25,9 +25,6 @@ import '../../../../support/report_test_helpers.dart';
 /// Capturas: con `QA_SHOTS_DIR=<carpeta>` cada estado se guarda como PNG
 /// (nunca se commitean).
 
-/// Hallazgos de QA documentados: el implementador saca la marca al arreglar.
-const _skipQa = true;
-
 final _raiz = GlobalKey();
 final _shotsDir = Platform.environment['QA_SHOTS_DIR'];
 
@@ -280,7 +277,7 @@ void main() {
       expect(find.textContaining('Cargando'), findsOneWidget);
       gate.complete();
       await tester.pump();
-    }, skip: _skipQa);
+    });
 
     // QA #35 (corregido): si falla la carga de la lista se mostraba el vacío «No hay reportes
     // para mostrar» sin botón para reintentar
@@ -309,11 +306,14 @@ void main() {
       await _montarLista(tester, ds);
       await tester.pump(const Duration(seconds: 1));
 
-      // La lista trae 2 reportes pero el panel dice 0 pendientes y deja
-      // «Iniciar revisión» deshabilitado, sin ningún aviso.
+      // La lista trae 2 reportes: la barra no dice «0 pendientes», avisa qué
+      // pasó y ofrece «Reintentar» (decisión del orquestador, 21/12/2026).
       expect(find.byType(ReportCard), findsNWidgets(2));
-      expect(find.byType(SnackBar), findsOneWidget);
-    }, skip: _skipQa);
+      expect(find.text('No pudimos cargar los totales. Revisá la conexión y '
+          'volvé a intentar.'), findsOneWidget);
+      expect(find.text('Reintentar'), findsOneWidget);
+      expect(find.text('Pendientes'), findsNothing);
+    });
 
     // QA #35: el aviso de la lista concatena la excepción («Error cargando
     // reportes: Exception: …») y no dice qué hacer
@@ -414,7 +414,7 @@ void main() {
       final hasta = vm.fechaHasta!;
       expect(desde.isAfter(hasta), isFalse,
           reason: 'la consulta pide ${vm.fechaLabel} y siempre vuelve vacía');
-    }, skip: _skipQa);
+    });
 
     testWidgets('con filtros que no devuelven nada, el vacío ofrece quitarlos',
         (tester) async {

@@ -136,6 +136,77 @@ void main() {
     });
   });
 
+  group('totales', () {
+    test('si fallan, queda statsFailed (no 0 / 0 / 0 como si fuera verdad)',
+        () async {
+      ds.failOn.add('getReportesCount');
+      await vm.loadInitial();
+
+      expect(vm.statsFailed, isTrue);
+      expect(vm.isLoadingStats, isFalse);
+      expect(vm.isLoading, isFalse);
+    });
+
+    test('si falla getReportesPendientesIds también', () async {
+      ds.failOn.add('getReportesPendientesIds');
+      await vm.loadInitial();
+      expect(vm.statsFailed, isTrue);
+    });
+
+    test('reloadStats trae los totales y apaga el aviso', () async {
+      ds.failOn.add('getReportesCount');
+      await vm.loadInitial();
+      ds.failOn.clear();
+
+      await vm.reloadStats();
+
+      expect(vm.statsFailed, isFalse);
+      expect(vm.totalReportes, 40);
+      expect(vm.pendientesRevision, 10);
+      expect(vm.pendientesIds, [3, 2, 1]);
+    });
+
+    test('reloadStats que vuelve a fallar sigue avisando y no se traba',
+        () async {
+      ds.failOn.add('getReportesCount');
+      await vm.loadInitial();
+      await vm.reloadStats();
+      expect(vm.statsFailed, isTrue);
+      expect(vm.isLoadingStats, isFalse);
+
+      ds.failOn.clear();
+      await vm.reloadStats();
+      expect(vm.statsFailed, isFalse);
+    });
+
+    test('dos reloadStats seguidos piden los totales una sola vez', () async {
+      ds.failOn.add('getReportesCount');
+      await vm.loadInitial();
+      ds.failOn.clear();
+      ds.calls.clear();
+      final gate = Completer<void>();
+      ds.statsGate = () => gate.future;
+
+      final a = vm.reloadStats();
+      final b = vm.reloadStats();
+      expect(vm.isLoadingStats, isTrue);
+      gate.complete();
+      await Future.wait([a, b]);
+
+      expect(ds.calls.where((c) => c == 'getReportesCount'), hasLength(2),
+          reason: 'total y pendientes de una sola carga');
+      expect(vm.statsFailed, isFalse);
+    });
+
+    test('refresh recupera los totales tras un fallo', () async {
+      ds.failOn.add('getReportesCount');
+      await vm.loadInitial();
+      ds.failOn.clear();
+      await vm.refresh();
+      expect(vm.statsFailed, isFalse);
+    });
+  });
+
   group('paginación', () {
     test('loadMore agrega la página siguiente con el offset correcto',
         () async {
@@ -268,6 +339,39 @@ void main() {
       final c = ds.filtrosLlamadas.last;
       expect(c.fechaDesde, DateTime(2026, 12, 1));
       expect(c.fechaHasta, DateTime(2026, 12, 20, 23, 59, 59));
+    });
+
+    test('«desde» posterior al «hasta»: el «hasta» pasa a ese día', () async {
+      await vm.setFechaHasta(DateTime(2026, 12, 10));
+      await vm.setFechaDesde(DateTime(2026, 12, 15));
+
+      expect(vm.fechaDesde, DateTime(2026, 12, 15));
+      expect(vm.fechaHasta, DateTime(2026, 12, 15, 23, 59, 59));
+      final c = ds.filtrosLlamadas.last;
+      expect(c.fechaDesde, DateTime(2026, 12, 15));
+      expect(c.fechaHasta, DateTime(2026, 12, 15, 23, 59, 59));
+    });
+
+    test('«hasta» anterior al «desde»: el «desde» pasa a ese día', () async {
+      await vm.setFechaDesde(DateTime(2026, 12, 15));
+      await vm.setFechaHasta(DateTime(2026, 12, 10, 14));
+
+      expect(vm.fechaDesde, DateTime(2026, 12, 10));
+      expect(vm.fechaHasta, DateTime(2026, 12, 10, 23, 59, 59));
+      final c = ds.filtrosLlamadas.last;
+      expect(c.fechaDesde, DateTime(2026, 12, 10));
+      expect(c.fechaHasta, DateTime(2026, 12, 10, 23, 59, 59));
+    });
+
+    test('un rango válido o de un solo día no se toca', () async {
+      await vm.setFechaDesde(DateTime(2026, 12, 10));
+      await vm.setFechaHasta(DateTime(2026, 12, 10));
+      expect(vm.fechaDesde, DateTime(2026, 12, 10));
+      expect(vm.fechaHasta, DateTime(2026, 12, 10, 23, 59, 59));
+
+      await vm.setFechaDesde(DateTime(2026, 12, 5));
+      expect(vm.fechaDesde, DateTime(2026, 12, 5));
+      expect(vm.fechaHasta, DateTime(2026, 12, 10, 23, 59, 59));
     });
 
     test('hasActiveFilters y clearFilters', () async {

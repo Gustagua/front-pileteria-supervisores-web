@@ -95,6 +95,158 @@ void main() {
     expect(find.text('pH 7.4'), findsNWidgets(2));
   });
 
+  testWidgets('cargando: texto junto al indicador y etiqueta accesible', (
+    tester,
+  ) async {
+    final ds = _datasource()..paginas.add(_page(1));
+    final gate = Completer<void>();
+    ds.gate = (_) => gate.future;
+    final vm = ReportsListViewModel(datasource: ds, pageSize: 3);
+    addTearDown(vm.dispose);
+
+    final semantica = tester.ensureSemantics();
+    await montarPantalla(tester, _vista(vm));
+    await tester.pump();
+
+    expect(find.text('Cargando reportes…'), findsOneWidget);
+    expect(
+      tester
+          .widget<CircularProgressIndicator>(
+              find.byType(CircularProgressIndicator))
+          .semanticsLabel,
+      'Cargando reportes…',
+    );
+    expect(find.bySemanticsLabel('Cargando reportes…'), findsOneWidget);
+
+    gate.complete();
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Cargando reportes…'), findsNothing);
+    semantica.dispose();
+  });
+
+  testWidgets('cargando a 320 × 256 con el texto al 200 %: sin desbordes', (
+    tester,
+  ) async {
+    final ds = _datasource();
+    final gate = Completer<void>();
+    ds.gate = (_) => gate.future;
+    final vm = ReportsListViewModel(datasource: ds, pageSize: 3);
+    addTearDown(vm.dispose);
+    await montarPantalla(tester, _vista(vm),
+        ancho: 320, alto: 256, textScale: 2);
+    await tester.pump();
+
+    expect(find.text('Cargando reportes…'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    gate.complete();
+    await tester.pump();
+  });
+
+  group('totales que no cargan', () {
+    const aviso = 'No pudimos cargar los totales. Revisá la conexión y '
+        'volvé a intentar.';
+
+    testWidgets('en vez de 0 / 0 / 0: aviso y «Reintentar»; la lista sigue', (
+      tester,
+    ) async {
+      final ds = _datasource()
+        ..failOn.add('getReportesCount')
+        ..paginas.add(_page(2));
+      await _montar(tester, ds);
+
+      expect(find.text(aviso), findsOneWidget);
+      expect(find.text('Reintentar'), findsOneWidget);
+      expect(find.text('Total'), findsNothing);
+      expect(find.text('Pendientes'), findsNothing);
+      expect(find.text('Revisados'), findsNothing);
+      expect(find.byType(ReportCard), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('«Reintentar» trae los totales y saca el aviso', (
+      tester,
+    ) async {
+      final ds = _datasource()
+        ..failOn.add('getReportesCount')
+        ..paginas.add(_page(2));
+      await _montar(tester, ds);
+
+      ds.failOn.clear();
+      await tester.tap(find.text('Reintentar'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(aviso), findsNothing);
+      expect(find.text('Total'), findsOneWidget);
+      expect(find.text('30'), findsOneWidget);
+      expect(find.text('18'), findsOneWidget);
+    });
+
+    testWidgets('dos toques seguidos piden una sola recarga', (tester) async {
+      final ds = _datasource()
+        ..failOn.add('getReportesCount')
+        ..paginas.add(_page(2));
+      await _montar(tester, ds);
+
+      ds.failOn.clear();
+      final gate = Completer<void>();
+      ds.statsGate = () => gate.future;
+      ds.calls.clear();
+      await tester.tap(find.text('Reintentar'));
+      await tester.pump();
+      // El segundo toque cae en el botón inactivo: no hace nada.
+      await tester.tap(find.text('Reintentar'), warnIfMissed: false);
+      await tester.pump();
+      gate.complete();
+      await tester.pump();
+      await tester.pump();
+
+      expect(ds.calls.where((c) => c == 'getReportesCount'), hasLength(2),
+          reason: 'total y pendientes de una sola recarga');
+      expect(find.text(aviso), findsNothing);
+      expect(find.text('Total'), findsOneWidget);
+    });
+
+    testWidgets(
+        'si «Reintentar» vuelve a fallar: sigue el aviso y el botón queda '
+        'activo', (tester) async {
+      final ds = _datasource()
+        ..failOn.add('getReportesCount')
+        ..paginas.add(_page(2));
+      await _montar(tester, ds);
+
+      await tester.tap(find.text('Reintentar'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(aviso), findsOneWidget);
+      final boton = tester.widget<ButtonStyleButton>(find.ancestor(
+        of: find.text('Reintentar'),
+        matching: find.bySubtype<ButtonStyleButton>(),
+      ));
+      expect(boton.onPressed, isNotNull, reason: 'el botón no quedó trabado');
+
+      ds.failOn.clear();
+      await tester.tap(find.text('Reintentar'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(aviso), findsNothing);
+    });
+
+    testWidgets('a 320 px con el texto al 200 %: sin desbordes', (
+      tester,
+    ) async {
+      final ds = _datasource()
+        ..failOn.add('getReportesCount')
+        ..paginas.add(_page(2));
+      await _montar(tester, ds, ancho: 320, alto: 700, textScale: 2);
+
+      expect(find.text(aviso), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   testWidgets('totales y panel de revisión', (tester) async {
     final ds = _datasource()..paginas.add(_page(1));
     await _montar(tester, ds);

@@ -265,6 +265,14 @@ class _ReviewFlowViewState extends State<ReviewFlowView> {
   }
 
   PreferredSizeWidget _buildAppBar(ThemeData theme) {
+    // Color de los textos de la barra según su fondo (contraste AA en claro
+    // y oscuro); `onPrimary` no corresponde: la barra no es del color primario.
+    final background =
+        theme.appBarTheme.backgroundColor ?? theme.colorScheme.surface;
+    final foreground = theme.appBarTheme.foregroundColor ??
+        (ThemeData.estimateBrightnessForColor(background) == Brightness.dark
+            ? Colors.white
+            : Colors.black87);
     final position = _vm.seriesLength == 0
         ? 0
         : (_vm.index + 1).clamp(1, _vm.seriesLength);
@@ -286,7 +294,7 @@ class _ReviewFlowViewState extends State<ReviewFlowView> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
-                color: theme.colorScheme.onPrimary.withValues(alpha: 0.2),
+                color: foreground.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
@@ -294,7 +302,7 @@ class _ReviewFlowViewState extends State<ReviewFlowView> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 14,
-                  color: theme.colorScheme.onPrimary,
+                  color: foreground,
                 ),
               ),
             ),
@@ -309,7 +317,7 @@ class _ReviewFlowViewState extends State<ReviewFlowView> {
               '${_vm.reviewed} revisados',
               style: TextStyle(
                 fontSize: 14,
-                color: theme.colorScheme.onPrimary,
+                color: foreground,
               ),
             ),
           ),
@@ -323,8 +331,8 @@ class _ReviewFlowViewState extends State<ReviewFlowView> {
           value: _vm.seriesLength > 0
               ? (_vm.index / _vm.seriesLength).clamp(0.0, 1.0)
               : 0,
-          backgroundColor: theme.colorScheme.onPrimary.withValues(alpha: 0.3),
-          valueColor: AlwaysStoppedAnimation(theme.colorScheme.onPrimary),
+          backgroundColor: foreground.withValues(alpha: 0.3),
+          valueColor: AlwaysStoppedAnimation(foreground),
         ),
       ),
     );

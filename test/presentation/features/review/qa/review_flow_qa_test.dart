@@ -107,10 +107,6 @@ const _skipApilados =
     'QA #39: Salir de la revisión abierto mientras termina la consulta de '
     'los que esperan: el resumen cierra el aviso de salida y no la pantalla';
 
-const _skipContraste =
-    'QA #39: en tema oscuro «N / M» y «N revisados» de la barra se ven negro '
-    'sobre gris oscuro (contraste 1,3:1, mínimo 4,5:1)';
-
 double _contraste(Color a, Color b) {
   final la = a.computeLuminance();
   final lb = b.computeLuminance();
@@ -276,7 +272,7 @@ void main() {
     });
   });
 
-  group('contraste de la barra en tema oscuro', skip: _skipContraste, () {
+  group('contraste de la barra en tema oscuro', () {
     testWidgets('el avance y los revisados se leen (4,5:1)', (tester) async {
       _reportes = {1: _completo(1), 2: _completo(2)};
       await _abrir(tester, [1, 2], oscuro: true);

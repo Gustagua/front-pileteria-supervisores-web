@@ -174,6 +174,9 @@ class _SignedPhotoState extends State<SignedPhoto> {
   Widget _buildError(ThemeData theme) {
     final iconColor = widget.errorIconColor ??
         theme.colorScheme.onSurface.withValues(alpha: 0.4);
+    // El texto necesita contraste AA (4,5:1); solo el ícono puede ir tenue.
+    final textColor = widget.errorIconColor ??
+        theme.colorScheme.onSurface.withValues(alpha: 0.7);
     final content = Container(
       color: widget.placeholderColor ?? theme.colorScheme.surface,
       padding: const EdgeInsets.all(4),
@@ -194,7 +197,7 @@ class _SignedPhotoState extends State<SignedPhoto> {
                 Text(
                   photoLoadErrorMessage,
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(color: iconColor),
+                  style: theme.textTheme.bodySmall?.copyWith(color: textColor),
                 ),
               ],
             ],
@@ -202,17 +205,25 @@ class _SignedPhotoState extends State<SignedPhoto> {
         ),
       ),
     );
+    if (!widget.retryOnTap) {
+      return Semantics(
+        label: photoLoadErrorMessage,
+        excludeSemantics: true,
+        child: content,
+      );
+    }
+    // InkWell recibe el foco con Tab y se activa con Enter o Espacio; la
+    // acción «tocar» queda expuesta a los lectores de pantalla.
     return Semantics(
       label: photoLoadErrorMessage,
-      button: widget.retryOnTap,
-      excludeSemantics: true,
-      child: widget.retryOnTap
-          ? GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: _retry,
-              child: content,
-            )
-          : content,
+      button: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: _retry,
+          child: ExcludeSemantics(child: content),
+        ),
+      ),
     );
   }
 }

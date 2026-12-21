@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../domain/entities/photo_ref.dart';
 import '../../domain/ports/photo_url_signer.dart';
 
@@ -41,7 +43,16 @@ class PhotoUrlService {
     final key = photo.cacheKey;
     final cached = _cache[key];
     if (cached != null && _isValid(cached)) return Future.value(cached.url);
-    return _inFlight[key] ??= _request(photo, key);
+    final pending = _inFlight[key];
+    if (pending != null) return pending;
+    final request = _request(photo, key);
+    _inFlight[key] = request;
+    // Se quita recién después de guardarlo: si el firmador lanza antes de su
+    // primer await, el pedido fallido no queda pegado.
+    unawaited(request.then<void>((_) {}, onError: (_) {}).whenComplete(() {
+      if (identical(_inFlight[key], request)) _inFlight.remove(key);
+    }));
+    return request;
   }
 
   /// Descarta el link guardado de [photo]: el próximo [urlFor] pide uno nuevo.
@@ -54,12 +65,8 @@ class PhotoUrlService {
   }
 
   Future<String> _request(PhotoRef photo, String key) async {
-    try {
-      final signed = await _signer.sign(photo);
-      _cache[key] = signed;
-      return signed.url;
-    } finally {
-      _inFlight.remove(key);
-    }
+    final signed = await _signer.sign(photo);
+    _cache[key] = signed;
+    return signed.url;
   }
 }

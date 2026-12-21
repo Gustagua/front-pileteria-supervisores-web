@@ -1,6 +1,7 @@
 import 'package:gustagua_core/gustagua_core.dart';
 
 import '../data/datasources/admin_datasource.dart';
+import '../data/datasources/ingreso_datasource.dart';
 import '../data/datasources/report_datasource.dart';
 
 /// Contenedor de servicios y dependencias para GPG Web.
@@ -37,8 +38,7 @@ class ServiceLocator {
   AdminDatasource? _adminDatasource;
 
   /// Datasource de Administración: lo comparten los ViewModels de Admin.
-  AdminDatasource get adminDatasource =>
-      _adminDatasource ??= AdminDatasource();
+  AdminDatasource get adminDatasource => _adminDatasource ??= AdminDatasource();
 
   /// Reemplaza el datasource de Administración (solo para tests).
   set adminDatasource(AdminDatasource? value) => _adminDatasource = value;
@@ -51,4 +51,23 @@ class ServiceLocator {
 
   /// Reemplaza el datasource de Reportes (solo para tests).
   set reportDatasource(ReportDatasource? value) => _reportDatasource = value;
+
+  IngresoDatasource? _ingresoDatasource;
+
+  /// Datasource de Ingresos: lo usa el ViewModel de Ingresos.
+  IngresoDatasource get ingresoDatasource =>
+      _ingresoDatasource ??= IngresoDatasource();
+
+  /// Reemplaza el datasource de Ingresos (solo para tests).
+  set ingresoDatasource(IngresoDatasource? value) => _ingresoDatasource = value;
+
+  FilterOptionsDatasource? _filterOptionsDatasource;
+
+  /// Opciones de los filtros (pileteros y hoteles).
+  FilterOptionsDatasource get filterOptionsDatasource =>
+      _filterOptionsDatasource ??= FilterOptionsDatasource();
+
+  /// Reemplaza el datasource de opciones de filtro (solo para tests).
+  set filterOptionsDatasource(FilterOptionsDatasource? value) =>
+      _filterOptionsDatasource = value;
 }

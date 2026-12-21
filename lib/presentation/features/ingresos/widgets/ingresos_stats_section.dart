@@ -60,10 +60,12 @@ class IngresosStatsSection extends StatelessWidget {
             children: [
               Icon(Icons.insights, color: theme.colorScheme.primary, size: 20),
               const SizedBox(width: 8),
-              Text(
-                'Resumen del Período',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  'Resumen del Período',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],

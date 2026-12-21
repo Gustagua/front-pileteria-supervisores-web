@@ -5,6 +5,7 @@ import '../../../domain/entities/hotel_con_estado.dart';
 import '../../../domain/entities/piscina_con_estado.dart';
 import '../../../domain/entities/piscina_estado.dart';
 import '../../widgets/archived_photo_box.dart';
+import '../../widgets/signed_photo.dart';
 import '../reports/report_detail_view.dart';
 import '../review/review_flow_view.dart';
 
@@ -440,21 +441,20 @@ class _HotelDetailViewState extends State<HotelDetailView> {
                       color: piscina.estado.color.withValues(alpha: 0.15),
                       borderRadius:
                           const BorderRadius.vertical(top: Radius.circular(12)),
-                      image: piscina.primeraImagenUrl != null
-                          ? DecorationImage(
-                              image: NetworkImage(piscina.primeraImagenUrl!),
-                              fit: BoxFit.cover,
-                            )
-                          : null,
                     ),
-                    child: piscina.primeraImagenUrl == null &&
+                    clipBehavior: Clip.antiAlias,
+                    child: piscina.primeraImagen == null &&
                             piscina.portadaArchivada
                         ? const ArchivedPhotoBox(titleOnly: true)
-                        : piscina.primeraImagenUrl == null
+                        : piscina.primeraImagen == null
                         ? Icon(Icons.pool,
                             color: piscina.estado.color.withValues(alpha: 0.4),
                             size: 56)
-                        : null,
+                        : SignedPhoto(
+                            photo: piscina.primeraImagen!,
+                            compact: true,
+                            retryOnTap: false,
+                          ),
                   ),
                   // Badge de estado en esquina superior izquierda
                   Positioned(

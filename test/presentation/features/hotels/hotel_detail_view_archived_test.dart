@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpg_web/domain/entities/hotel_con_estado.dart';
+import 'package:gpg_web/domain/entities/photo_ref.dart';
 import 'package:gpg_web/domain/entities/piscina_con_estado.dart';
 import 'package:gpg_web/domain/entities/piscina_estado.dart';
 import 'package:gpg_web/presentation/features/hotels/hotel_detail_view.dart';
@@ -17,7 +18,7 @@ PiscinaConEstado _piscina(int id, {String? url, bool archivada = false}) =>
       cuentaId: 'cuenta-1',
       nombre: 'Piscina $id',
       estado: PiscinaEstado.gris,
-      primeraImagenUrl: url,
+      primeraImagen: url == null ? null : PhotoRef(url: url),
       portadaArchivada: archivada,
     );
 

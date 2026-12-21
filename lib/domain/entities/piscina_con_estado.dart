@@ -1,3 +1,4 @@
+import 'photo_ref.dart';
 import 'piscina_estado.dart';
 
 /// Piscina con estado del día (basado en reportes).
@@ -17,7 +18,7 @@ class PiscinaConEstado {
     this.cloro,
     this.estaVerificado = false,
     this.tieneObservaciones = false,
-    this.primeraImagenUrl,
+    this.primeraImagen,
     this.portadaArchivada = false,
     this.propiedades = const [],
   });
@@ -41,12 +42,12 @@ class PiscinaConEstado {
   final bool estaVerificado;
   final bool tieneObservaciones;
 
-  // Imagen
-  final String? primeraImagenUrl;
+  // Imagen: referencia a la foto; el link para verla se pide aparte.
+  final PhotoRef? primeraImagen;
 
   /// El último reporte tiene fotos pero todas están archivadas (histórico):
   /// no hay imagen que pedir y la portada muestra el aviso en vez de un ícono
-  /// genérico. Con una foto utilizable, [primeraImagenUrl] manda.
+  /// genérico. Con una foto utilizable, [primeraImagen] manda.
   final bool portadaArchivada;
 
   // Propiedades (códigos: climatizada, salina, etc)

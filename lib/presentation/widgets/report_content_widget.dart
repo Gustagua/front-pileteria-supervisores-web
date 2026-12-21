@@ -3,10 +3,12 @@ import 'package:gustagua_core/gustagua_core.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 
 import '../../data/datasources/report_datasource.dart';
+import '../../domain/entities/photo_ref.dart';
 import '../../domain/entities/report_photos.dart';
 import 'archived_photo_box.dart';
 import 'discarded_photos_notice.dart';
 import 'pending_photos_notice.dart';
+import 'signed_photo.dart';
 
 /// Widget compartido para mostrar el contenido de un reporte.
 /// 
@@ -114,7 +116,7 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
       );
     }
 
-    final currentUrl = imagenes[_selectedImageIndex]['url'] as String? ?? '';
+    final currentPhoto = PhotoRef.fromRow(imagenes[_selectedImageIndex]);
     // Una foto archivada no se pide: se muestra su cuadro y no hay zoom.
     final currentArchived = ReportPhotos.isArchived(imagenes[_selectedImageIndex]);
 
@@ -138,31 +140,9 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
                     ),
                     child: ArchivedPhotoSlot(
                       archived: currentArchived,
-                      child: Image.network(
-                        currentUrl,
+                      child: SignedPhoto(
+                        photo: currentPhoto,
                         fit: BoxFit.cover,
-                        loadingBuilder: (context, child, progress) {
-                          if (progress == null) return child;
-                          return Container(
-                            color: theme.colorScheme.surfaceContainerHighest,
-                            child: Center(
-                              child: CircularProgressIndicator(
-                                value: progress.expectedTotalBytes != null
-                                    ? progress.cumulativeBytesLoaded /
-                                        progress.expectedTotalBytes!
-                                    : null,
-                              ),
-                            ),
-                          );
-                        },
-                        errorBuilder: (_, __, ___) => Container(
-                          color: theme.colorScheme.surface,
-                          child: Icon(
-                            Icons.broken_image,
-                            size: 64,
-                            color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-                          ),
-                        ),
                       ),
                     ),
                   ),
@@ -286,7 +266,7 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
                       itemCount: imagenes.length,
                       itemBuilder: (context, index) {
                         final isSelected = index == _selectedImageIndex;
-                        final url = imagenes[index]['url'] as String? ?? '';
+                        final photo = PhotoRef.fromRow(imagenes[index]);
                         final archived = ReportPhotos.isArchived(imagenes[index]);
                         return GestureDetector(
                           onTap: () => setState(() => _selectedImageIndex = index),
@@ -320,13 +300,11 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
                                 opacity: isSelected || archived ? 1.0 : 0.6,
                                 child: archived
                                     ? const ArchivedPhotoBox(compact: true)
-                                    : Image.network(
-                                  url,
+                                    : SignedPhoto(
+                                  photo: photo,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Container(
-                                    color: theme.colorScheme.surface,
-                                    child: const Icon(Icons.broken_image, size: 20),
-                                  ),
+                                  compact: true,
+                                  retryOnTap: false,
                                 ),
                               ),
                             ),
@@ -1049,7 +1027,7 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final screenSize = MediaQuery.of(context).size;
-    final currentUrl = widget.imagenes[_currentIndex]['url'] as String? ?? '';
+    final currentPhoto = PhotoRef.fromRow(widget.imagenes[_currentIndex]);
     final currentArchived =
         ReportPhotos.isArchived(widget.imagenes[_currentIndex]);
 
@@ -1088,26 +1066,12 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
                               height: screenSize.height * 0.6,
                               child: const ArchivedPhotoBox(onDark: true),
                             )
-                          : Image.network(
-                        currentUrl,
+                          : SignedPhoto(
+                        photo: currentPhoto,
                         fit: BoxFit.contain,
-                        loadingBuilder: (context, child, progress) {
-                          if (progress == null) return child;
-                          return Center(
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              value: progress.expectedTotalBytes != null
-                                  ? progress.cumulativeBytesLoaded /
-                                      progress.expectedTotalBytes!
-                                  : null,
-                            ),
-                          );
-                        },
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.broken_image,
-                          size: 64,
-                          color: Colors.white54,
-                        ),
+                        loadingColor: Colors.white,
+                        placeholderColor: Colors.transparent,
+                        errorIconColor: Colors.white54,
                       ),
                     ),
                   ),

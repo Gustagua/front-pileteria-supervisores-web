@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/logger.dart';
 import '../../domain/entities/hotel_con_estado.dart';
+import '../../domain/entities/photo_ref.dart';
 import '../../domain/entities/piscina_con_estado.dart';
 import '../../domain/entities/piscina_estado.dart';
 import '../../domain/entities/report_photos.dart';
@@ -178,7 +179,7 @@ class HotelDatasource {
     EstadoReporteSimple? estadoReporte;
     double? ph;
     double? cloro;
-    String? primeraImagenUrl;
+    PhotoRef? primeraImagen;
     var portadaArchivada = false;
     ({bool critico, bool atencion}) estadoMediciones =
         (critico: false, atencion: false);
@@ -216,7 +217,10 @@ class HotelDatasource {
           (reporte['reporte_imagenes'] as List?)?.cast<Map<String, dynamic>>() ??
               const <Map<String, dynamic>>[];
       final portada = ReportPhotos.firstDisplayable(filas);
-      primeraImagenUrl = portada?['url'] as String?;
+      if (portada != null) {
+        final foto = PhotoRef.fromRow(portada);
+        if (foto.url.isNotEmpty) primeraImagen = foto;
+      }
       portadaArchivada =
           portada == null && ReportPhotos.fromRows(filas).hasArchived;
     }
@@ -247,7 +251,7 @@ class HotelDatasource {
       estaVerificado: reporte?['revisor_id'] != null,
       tieneObservaciones:
           (reporte?['observaciones'] as String?)?.isNotEmpty ?? false,
-      primeraImagenUrl: primeraImagenUrl,
+      primeraImagen: primeraImagen,
       portadaArchivada: portadaArchivada,
       propiedades: propiedades,
     );

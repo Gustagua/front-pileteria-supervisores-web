@@ -25,10 +25,15 @@ import 'package:gustagua_ui/gustagua_ui.dart';
 
 const _titulo = 'Foto archivada (histórico)';
 
-Map<String, dynamic> _foto(int id, {String estado = 'activa'}) => {
+Map<String, dynamic> _foto(int id, {String? estado = 'activa'}) => {
       'id': id,
       'url': 'https://fotos.test/$id.jpg',
-      'estado_archivo': estado,
+      // El ciclo de archivo va en estado_archivo; pendiente y descartada, en
+      // estado_foto.
+      if (estado == 'archivada')
+        'estado_archivo': estado
+      else if (estado != null)
+        'estado_foto': estado,
     };
 
 ReporteConDatos _reporte(List<Map<String, dynamic>> fotos) {

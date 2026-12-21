@@ -331,7 +331,12 @@ void main() {
           .data!;
       expect(texto, isNot(contains('Exception')));
       expect(texto, isNot(contains('Postgrest')));
-    }, skip: _skipQa);
+      expect(
+        texto,
+        'No pudimos cargar los reportes. Revisá la conexión y volvé a '
+        'intentar.',
+      );
+    });
 
     testWidgets(
         'falla la página siguiente: la lista se conserva, el spinner '
@@ -441,7 +446,12 @@ void main() {
       // Falló la red; el reporte sí existe. «Reporte no encontrado» engaña.
       expect(find.text('Reporte no encontrado'), findsNothing);
       expect(find.text('Reintentar'), findsOneWidget);
-    }, skip: _skipQa);
+      expect(
+        find.text('No pudimos cargar el reporte. Revisá la conexión y volvé '
+            'a intentar.'),
+        findsWidgets,
+      );
+    });
 
     // QA #35: «Marcar revisado» fallido muestra «Error: Exception: …» sin decir
     // qué hacer
@@ -459,8 +469,10 @@ void main() {
               of: find.byType(SnackBar), matching: find.byType(Text)))
           .data!;
       expect(texto, isNot(contains('Exception')));
+      expect(texto,
+          'No pudimos marcar el reporte como revisado. Probá de nuevo.');
       await tester.pump(const Duration(seconds: 7));
-    }, skip: _skipQa);
+    });
   });
 
   group('Accesibilidad A/AA', () {
@@ -585,15 +597,19 @@ void main() {
       });
     }
 
-    testWidgets('en 375 px la vista no ofrece filtros ni «Iniciar revisión»',
+    // QA #35 (P1, resuelto en #45): por debajo de 1200 px el panel de filtros
+    // se abre desde un botón «Filtros» y por debajo de 800 px «Iniciar
+    // revisión» va en la barra superior.
+    testWidgets('en 375 px hay «Filtros» e «Iniciar revisión» en la barra',
         (tester) async {
       final ds = _datasource()..pageBuilder = (_) => _page(2);
       await _montarLista(tester, ds, ancho: 375, alto: 800);
-      // Documenta el comportamiento actual (pregunta P1 del PENDIENTES):
-      // por debajo de 1200 px desaparece el panel de filtros y por debajo de
-      // 800 px también el de revisión.
-      expect(find.text('Filtros'), findsNothing);
-      expect(find.text('Iniciar revisión'), findsNothing);
+      expect(
+          find.ancestor(
+              of: find.text('Filtros'),
+              matching: find.bySubtype<OutlinedButton>()),
+          findsOneWidget);
+      expect(find.text('Iniciar revisión'), findsOneWidget);
     });
   });
 }

@@ -7,10 +7,17 @@ import '../viewmodels/reports_list_view_model.dart';
 
 /// Panel de filtros (izquierda): cada cambio se aplica en el ViewModel, que
 /// recarga la lista desde la primera página.
+///
+/// En ventanas anchas es la columna de la izquierda; en las angostas se abre
+/// como hoja desde el botón «Filtros» y [onClose] agrega el botón para
+/// cerrarla.
 class ReportsFiltersPanel extends StatelessWidget {
-  const ReportsFiltersPanel({super.key, required this.viewModel});
+  const ReportsFiltersPanel({super.key, required this.viewModel, this.onClose});
 
   final ReportsListViewModel viewModel;
+
+  /// Si se pasa, el encabezado trae un botón «Cerrar».
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +45,12 @@ class ReportsFiltersPanel extends StatelessWidget {
                   TextButton(
                     onPressed: vm.clearFilters,
                     child: const Text('Limpiar'),
+                  ),
+                if (onClose != null)
+                  IconButton(
+                    onPressed: onClose,
+                    tooltip: 'Cerrar',
+                    icon: const Icon(Icons.close),
                   ),
               ],
             ),

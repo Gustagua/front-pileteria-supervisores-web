@@ -6,11 +6,20 @@ import 'package:provider/provider.dart';
 import '../../../core/logger.dart';
 import '../../../core/service_locator.dart';
 import '../../../data/datasources/report_datasource.dart';
+import '../admin/widgets/admin_load_error.dart';
 import 'viewmodels/report_detail_view_model.dart';
 import 'widgets/keyboard_shortcut_row.dart';
 import 'widgets/report_image_section.dart';
 import 'widgets/report_info_cards.dart';
 import 'widgets/report_tasks_card.dart';
+
+/// Aviso cuando falla la carga del reporte (mismo texto que en
+/// Administración). El detalle técnico va solo al reporte de errores.
+final String reportLoadErrorMessage = adminLoadErrorMessage('el reporte');
+
+/// Aviso cuando falla «Marcar revisado».
+const String reportMarkErrorMessage =
+    'No pudimos marcar el reporte como revisado. Probá de nuevo.';
 
 /// Vista de detalle de un reporte.
 ///
@@ -90,17 +99,15 @@ class _ReportDetailViewState extends State<ReportDetailView> {
     if (!mounted) return;
     if (_viewModel.loadErrorCount != _shownLoadErrors) {
       _shownLoadErrors = _viewModel.loadErrorCount;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error cargando reporte: ${_viewModel.loadError}'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(reportLoadErrorMessage)));
     }
     if (_viewModel.markErrorCount != _shownMarkErrors) {
       _shownMarkErrors = _viewModel.markErrorCount;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: ${_viewModel.markError}')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text(reportMarkErrorMessage)));
     }
   }
 
@@ -118,12 +125,17 @@ class _ReportDetailViewState extends State<ReportDetailView> {
           appBar: AppBar(title: Text('Reporte #${vm.reporteId}')),
           body: vm.isLoading
               ? const Center(child: CircularProgressIndicator())
-              : vm.data == null
-                  ? _NotFound(onRetry: vm.load)
-                  : _Content(
-                      viewModel: vm,
-                      showKeyboardHints: widget.showKeyboardHints,
-                    ),
+              : vm.loadFailed
+                  ? AdminLoadError(
+                      message: reportLoadErrorMessage,
+                      onRetry: () => unawaited(vm.load()),
+                    )
+                  : vm.data == null
+                      ? _NotFound(onRetry: vm.load)
+                      : _Content(
+                          viewModel: vm,
+                          showKeyboardHints: widget.showKeyboardHints,
+                        ),
           bottomNavigationBar: vm.canMarkReviewed
               ? _ReviewActionBar(
                   isMarking: vm.isMarking,

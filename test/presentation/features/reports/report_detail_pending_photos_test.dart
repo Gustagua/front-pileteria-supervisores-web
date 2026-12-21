@@ -197,7 +197,9 @@ void main() {
       await tester.tap(find.text('Volver a consultar'));
       await tester.pump();
       await tester.pump();
-      expect(find.textContaining('Error cargando reporte'), findsOneWidget);
+      expect(
+          find.text('No pudimos cargar el reporte. Revisá la conexión y volvé a intentar.'),
+          findsOneWidget);
       // El botón no queda trabado.
       final boton = find.ancestor(
         of: find.text('Volver a consultar'),

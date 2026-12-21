@@ -57,6 +57,11 @@ class ReportDetailViewModel extends ChangeNotifier {
   /// Cuenta los errores de carga: la vista lo mira para avisar cada vez.
   int get loadErrorCount => _loadErrorCount;
 
+  /// La última carga falló y no hay reporte para mostrar: la vista ofrece
+  /// reintentar en vez de decir que no existe. Sin error y sin datos, el
+  /// reporte de verdad no existe.
+  bool get loadFailed => _loadError != null && _data == null;
+
   /// Último error al marcar como revisado.
   Object? get markError => _markError;
   int get markErrorCount => _markErrorCount;

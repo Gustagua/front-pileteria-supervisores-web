@@ -1,9 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 
 import '../../../../data/datasources/report_datasource.dart';
+import '../../admin/widgets/admin_load_error.dart';
 import '../viewmodels/reports_list_view_model.dart';
 import 'report_card.dart';
+
+/// Aviso cuando falla la carga de la lista (mismo texto que en
+/// Administración). El detalle técnico va solo al reporte de errores.
+final String reportsLoadErrorMessage = adminLoadErrorMessage('los reportes');
 
 /// Centro de la vista de reportes: totales, filtros activos y la lista.
 class ReportsMainContent extends StatelessWidget {
@@ -42,7 +49,10 @@ class ReportsMainContent extends StatelessWidget {
         Expanded(
           child: reportes.isEmpty
               ? (vm.loadFailed
-                  ? _LoadErrorState(onRetry: vm.refresh)
+                  ? AdminLoadError(
+                      message: reportsLoadErrorMessage,
+                      onRetry: () => unawaited(vm.refresh()),
+                    )
                   : _EmptyState(theme: theme))
               : RefreshIndicator(
                   onRefresh: vm.refresh,
@@ -180,53 +190,6 @@ class _StatCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// La consulta falló: se dice, y se ofrece volver a intentar.
-class _LoadErrorState extends StatelessWidget {
-  const _LoadErrorState({required this.onRetry});
-
-  final Future<void> Function() onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: theme.colorScheme.error.withValues(alpha: 0.7),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'No se pudieron cargar los reportes',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Revisá tu conexión e intentá de nuevo.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-              ),
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Reintentar'),
-            ),
-          ],
-        ),
       ),
     );
   }

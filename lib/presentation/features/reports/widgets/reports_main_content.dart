@@ -41,7 +41,9 @@ class ReportsMainContent extends StatelessWidget {
         const Divider(height: 1),
         Expanded(
           child: reportes.isEmpty
-              ? _EmptyState(theme: theme)
+              ? (vm.loadFailed
+                  ? _LoadErrorState(onRetry: vm.refresh)
+                  : _EmptyState(theme: theme))
               : RefreshIndicator(
                   onRefresh: vm.refresh,
                   child: ListView.builder(
@@ -85,31 +87,45 @@ class _StatsBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
+    final cards = [
+      _StatCard(
+        icon: Icons.assignment,
+        value: total.toString(),
+        label: 'Total',
+        color: theme.colorScheme.primary,
+      ),
+      _StatCard(
+        icon: Icons.pending_actions,
+        value: pendientes.toString(),
+        label: 'Pendientes',
+        color: Colors.orange,
+      ),
+      _StatCard(
+        icon: Icons.check_circle,
+        value: revisados.toString(),
+        label: 'Revisados',
+        color: Colors.green,
+      ),
+    ];
+
+    return Padding(
       padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          _StatCard(
-            icon: Icons.assignment,
-            value: total.toString(),
-            label: 'Total',
-            color: theme.colorScheme.primary,
-          ),
-          const SizedBox(width: 16),
-          _StatCard(
-            icon: Icons.pending_actions,
-            value: pendientes.toString(),
-            label: 'Pendientes',
-            color: Colors.orange,
-          ),
-          const SizedBox(width: 16),
-          _StatCard(
-            icon: Icons.check_circle,
-            value: revisados.toString(),
-            label: 'Revisados',
-            color: Colors.green,
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // En pantallas angostas (o con texto grande) las tarjetas pasan a
+          // la línea de abajo en vez de partir las palabras.
+          if (constraints.maxWidth < 600) {
+            return Wrap(spacing: 8, runSpacing: 8, children: cards);
+          }
+          return Row(
+            children: [
+              for (var i = 0; i < cards.length; i++) ...[
+                if (i > 0) const SizedBox(width: 16),
+                Expanded(child: cards[i]),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -131,37 +147,83 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: theme.dividerColor),
-        ),
-        child: Row(
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.dividerColor),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: color, size: 28),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: color,
+                  ),
+                ),
+                Text(
+                  label,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// La consulta falló: se dice, y se ofrece volver a intentar.
+class _LoadErrorState extends StatelessWidget {
+  const _LoadErrorState({required this.onRetry});
+
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: color, size: 28),
-            const SizedBox(width: 12),
-            Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    value,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: color,
-                    ),
-                  ),
-                  Text(
-                    label,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                    ),
-                  ),
-                ],
+            Icon(
+              Icons.error_outline,
+              size: 64,
+              color: theme.colorScheme.error.withValues(alpha: 0.7),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No se pudieron cargar los reportes',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Revisá tu conexión e intentá de nuevo.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
               ),
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Reintentar'),
             ),
           ],
         ),

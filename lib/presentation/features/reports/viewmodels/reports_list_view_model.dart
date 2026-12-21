@@ -65,6 +65,10 @@ class ReportsListViewModel extends ChangeNotifier {
   /// Cuenta los errores de carga: la vista lo mira para avisar cada vez.
   int get loadErrorCount => _loadErrorCount;
 
+  /// La última carga falló y no hay nada para mostrar: la vista ofrece
+  /// reintentar en vez de decir que no hay reportes.
+  bool get loadFailed => _loadError != null && _reportes.isEmpty;
+
   int get totalReportes => _totalReportes;
   int get pendientesRevision => _pendientesRevision;
   int get revisados => _totalReportes - _pendientesRevision;

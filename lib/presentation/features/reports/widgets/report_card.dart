@@ -172,6 +172,8 @@ class _IconText extends StatelessWidget {
   }
 }
 
+/// Chip de medición: el estado va en el color del fondo, el borde y el
+/// punto; el texto usa el color de la superficie para llegar a 4,5:1.
 class _MedicionChip extends StatelessWidget {
   const _MedicionChip({required this.label, required this.color});
 
@@ -187,13 +189,24 @@ class _MedicionChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(4),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }

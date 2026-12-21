@@ -282,7 +282,7 @@ void main() {
       await tester.pump();
     }, skip: _skipQa);
 
-    // QA #35: si falla la carga de la lista se muestra el vacío «No hay reportes
+    // QA #35 (corregido): si falla la carga de la lista se mostraba el vacío «No hay reportes
     // para mostrar» sin botón para reintentar
     testWidgets(
         'error de carga: no se confunde con «sin reportes» y ofrece '
@@ -297,7 +297,7 @@ void main() {
       // funciona porque con la lista vacía no existe el RefreshIndicator).
       expect(find.text('No hay reportes para mostrar'), findsNothing);
       expect(find.text('Reintentar'), findsOneWidget);
-    }, skip: _skipQa);
+    });
 
     // QA #35: si fallan los totales se muestran 0/0/0 y «Iniciar revisión» queda
     // deshabilitado, sin aviso (solo se loguea)
@@ -481,7 +481,7 @@ void main() {
             reason: 'el botón $icono no tiene etiqueta ni tooltip');
       }
       handle.dispose();
-    }, skip: _skipQa);
+    });
 
     // QA #35: miniaturas, puntos y foto con zoom son GestureDetector sin foco ni
     // semántica: solo se usan con mouse (WCAG 2.1.1)
@@ -510,7 +510,7 @@ void main() {
       }
       expect(enTira, isTrue, reason: 'ninguna miniatura recibe foco');
       expect(enFoto, isTrue, reason: 'la foto (zoom) no recibe foco');
-    }, skip: _skipQa);
+    });
 
     // QA #35: texto naranja/verde de 12-14 px sobre su tinte al 10 % no llega a
     // 4,5:1 (WCAG 1.4.3); ver el comentario del PR
@@ -547,7 +547,7 @@ void main() {
       expect(cPend, greaterThanOrEqualTo(4.5),
           reason: '«Pendiente de revisión»');
       expect(cChip, greaterThanOrEqualTo(4.5), reason: 'chip de medición');
-    }, skip: _skipQa);
+    });
   });
 
   group('Tamaños', () {
@@ -582,7 +582,7 @@ void main() {
         final cifra = tester.getSize(find.text('30')).height;
         expect(cifra, lessThan(40.0 * escala),
             reason: 'la cifra «30» se parte');
-      }, skip: _skipQa);
+      });
     }
 
     testWidgets('en 375 px la vista no ofrece filtros ni «Iniciar revisión»',

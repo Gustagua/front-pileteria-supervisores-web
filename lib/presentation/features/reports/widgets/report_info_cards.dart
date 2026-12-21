@@ -99,10 +99,12 @@ class ReportInfoCard extends StatelessWidget {
                 children: [
                   Icon(Icons.pending, color: Colors.orange.shade700),
                   const SizedBox(width: 12),
+                  // El texto usa el color de la superficie: el naranja sobre
+                  // su tinte no llega a 4,5:1.
                   Text(
                     'Pendiente de revisión',
                     style: TextStyle(
-                      color: Colors.orange.shade700,
+                      color: theme.colorScheme.onSurface,
                       fontWeight: FontWeight.w500,
                     ),
                   ),

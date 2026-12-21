@@ -100,23 +100,42 @@ class _ImageCard extends StatelessWidget {
         children: [
           Stack(
             children: [
-              GestureDetector(
-                onTap: currentArchived ? null : () => _showZoom(context),
-                child: MouseRegion(
-                  cursor: currentArchived
-                      ? SystemMouseCursors.basic
-                      : SystemMouseCursors.zoomIn,
-                  child: ClipRRect(
-                    borderRadius:
-                        const BorderRadius.vertical(top: Radius.circular(12)),
-                    child: ArchivedPhotoSlot(
-                      archived: currentArchived,
-                      child: SignedPhoto(
-                        photo: currentPhoto,
-                        fit: BoxFit.cover,
+              MouseRegion(
+                cursor: currentArchived
+                    ? SystemMouseCursors.basic
+                    : SystemMouseCursors.zoomIn,
+                child: Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius:
+                          const BorderRadius.vertical(top: Radius.circular(12)),
+                      child: ArchivedPhotoSlot(
+                        archived: currentArchived,
+                        child: SignedPhoto(
+                          photo: currentPhoto,
+                          fit: BoxFit.cover,
+                        ),
                       ),
                     ),
-                  ),
+                    // Encima de la foto, para que se alcance con Tab y se vea
+                    // el foco. Una archivada no se amplía: no recibe foco.
+                    Positioned.fill(
+                      child: Semantics(
+                        button: !currentArchived,
+                        label: currentArchived
+                            ? null
+                            : 'Ampliar foto ${selected + 1} de ${imagenes.length}',
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: InkWell(
+                            onTap: currentArchived
+                                ? null
+                                : () => _showZoom(context),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
@@ -124,16 +143,18 @@ class _ImageCard extends StatelessWidget {
                 Positioned(
                   top: 12,
                   right: 12,
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.black54,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(
-                      Icons.zoom_in,
-                      color: Colors.white,
-                      size: 20,
+                  child: IgnorePointer(
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.zoom_in,
+                        color: Colors.white,
+                        size: 20,
+                      ),
                     ),
                   ),
                 ),
@@ -169,6 +190,7 @@ class _ImageCard extends StatelessWidget {
                   child: Center(
                     child: _NavButton(
                       icon: Icons.chevron_left,
+                      tooltip: 'Foto anterior',
                       onTap: selected > 0 ? viewModel.previousImage : null,
                     ),
                   ),
@@ -180,6 +202,7 @@ class _ImageCard extends StatelessWidget {
                   child: Center(
                     child: _NavButton(
                       icon: Icons.chevron_right,
+                      tooltip: 'Foto siguiente',
                       onTap: selected < imagenes.length - 1
                           ? viewModel.nextImage
                           : null,
@@ -221,18 +244,30 @@ class _Thumbnails extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: List.generate(imagenes.length, (index) {
               final isActive = index == selected;
-              return GestureDetector(
-                onTap: () => viewModel.selectImage(index),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  width: isActive ? 24 : 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: isActive
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.onSurface.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(4),
+              return Semantics(
+                button: true,
+                selected: isActive,
+                label: 'Ir a la foto ${index + 1} de ${imagenes.length}',
+                child: InkWell(
+                  onTap: () => viewModel.selectImage(index),
+                  customBorder: const StadiumBorder(),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 8,
+                    ),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: isActive ? 24 : 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: isActive
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.onSurface
+                                .withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
                   ),
                 ),
               );
@@ -249,49 +284,66 @@ class _Thumbnails extends StatelessWidget {
                 final isSelected = index == selected;
                 final photo = PhotoRef.fromRow(imagenes[index]);
                 final archived = ReportPhotos.isArchived(imagenes[index]);
-                return GestureDetector(
-                  onTap: () => viewModel.selectImage(index),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 60,
-                    margin: const EdgeInsets.only(right: 8),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: isSelected
-                            ? theme.colorScheme.primary
-                            : Colors.transparent,
-                        width: 3,
+                return Stack(
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 60,
+                      margin: const EdgeInsets.only(right: 8),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: isSelected
+                              ? theme.colorScheme.primary
+                              : Colors.transparent,
+                          width: 3,
+                        ),
+                        boxShadow: isSelected
+                            ? [
+                                BoxShadow(
+                                  color: theme.colorScheme.primary
+                                      .withValues(alpha: 0.3),
+                                  blurRadius: 8,
+                                  spreadRadius: 1,
+                                ),
+                              ]
+                            : null,
                       ),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: theme.colorScheme.primary
-                                    .withValues(alpha: 0.3),
-                                blurRadius: 8,
-                                spreadRadius: 1,
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(5),
-                      child: Opacity(
-                        // La archivada no se atenúa: su ícono perdería
-                        // contraste (WCAG 1.4.11).
-                        opacity: isSelected || archived ? 1.0 : 0.6,
-                        child: archived
-                            ? const ArchivedPhotoBox(compact: true)
-                            : SignedPhoto(
-                                photo: photo,
-                                fit: BoxFit.cover,
-                                compact: true,
-                                retryOnTap: false,
-                                thumbnail: true,
-                              ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(5),
+                        child: Opacity(
+                          // La archivada no se atenúa: su ícono perdería
+                          // contraste (WCAG 1.4.11).
+                          opacity: isSelected || archived ? 1.0 : 0.6,
+                          child: archived
+                              ? const ArchivedPhotoBox(compact: true)
+                              : SignedPhoto(
+                                  photo: photo,
+                                  fit: BoxFit.cover,
+                                  compact: true,
+                                  retryOnTap: false,
+                                  thumbnail: true,
+                                ),
+                        ),
                       ),
                     ),
-                  ),
+                    // Encima de la miniatura: se alcanza con Tab y se ve el foco.
+                    Positioned.fill(
+                      right: 8,
+                      child: Semantics(
+                        button: true,
+                        selected: isSelected,
+                        label: 'Ver foto ${index + 1} de ${imagenes.length}',
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () => viewModel.selectImage(index),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 );
               },
             ),
@@ -303,33 +355,24 @@ class _Thumbnails extends StatelessWidget {
 }
 
 class _NavButton extends StatelessWidget {
-  const _NavButton({required this.icon, this.onTap});
+  const _NavButton({required this.icon, required this.tooltip, this.onTap});
 
   final IconData icon;
+  final String tooltip;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final isEnabled = onTap != null;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: isEnabled ? Colors.black54 : Colors.black26,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            icon,
-            color: isEnabled ? Colors.white : Colors.white38,
-            size: 28,
-          ),
-        ),
+    return IconButton(
+      onPressed: onTap,
+      tooltip: tooltip,
+      icon: Icon(icon, size: 28),
+      style: IconButton.styleFrom(
+        fixedSize: const Size(44, 44),
+        backgroundColor: Colors.black54,
+        foregroundColor: Colors.white,
+        disabledBackgroundColor: Colors.black26,
+        disabledForegroundColor: Colors.white38,
       ),
     );
   }

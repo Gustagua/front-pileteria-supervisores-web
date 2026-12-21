@@ -114,6 +114,7 @@ void main() {
       expect(vm.loadError, isA<Exception>());
       expect(vm.loadErrorCount, 1);
       expect(vm.reportes, isEmpty);
+      expect(vm.loadFailed, isTrue);
 
       // Reintentar sale bien y limpia el error.
       ds
@@ -122,6 +123,7 @@ void main() {
       await vm.refresh();
       expect(vm.reportes, hasLength(2));
       expect(vm.loadError, isNull);
+      expect(vm.loadFailed, isFalse);
       expect(vm.loadErrorCount, 1);
     });
 

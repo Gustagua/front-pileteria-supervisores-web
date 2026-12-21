@@ -147,14 +147,19 @@ void main() {
 
     expect(find.textContaining('Error cargando reportes'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.text('No hay reportes para mostrar'), findsOneWidget);
+    // No se confunde con «sin reportes» y ofrece reintentar.
+    expect(find.text('No hay reportes para mostrar'), findsNothing);
+    expect(find.text('No se pudieron cargar los reportes'), findsOneWidget);
 
     ds
       ..failOn.clear()
       ..paginas.add(_page(2));
-    await vm.refresh();
+    await tester.tap(find.text('Reintentar'));
+    await tester.pump();
     await tester.pump();
     expect(find.byType(ReportCard), findsNWidgets(2));
+    expect(find.text('Reintentar'), findsNothing);
+    expect(vm.loadFailed, isFalse);
   });
 
   group('filtros', () {

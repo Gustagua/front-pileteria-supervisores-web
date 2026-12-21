@@ -88,6 +88,7 @@ class _ImageZoomDialogState extends State<ImageZoomDialog> {
             top: 16,
             right: 16,
             child: IconButton(
+              tooltip: 'Cerrar',
               icon: const Icon(Icons.close, color: Colors.white, size: 32),
               onPressed: () => Navigator.pop(context),
             ),
@@ -123,6 +124,7 @@ class _ImageZoomDialogState extends State<ImageZoomDialog> {
               child: Center(
                 child: _buildZoomNavButton(
                   icon: Icons.chevron_left,
+                  tooltip: 'Foto anterior',
                   onTap:
                       _currentIndex > 0 ? () => _goTo(_currentIndex - 1) : null,
                 ),
@@ -135,6 +137,7 @@ class _ImageZoomDialogState extends State<ImageZoomDialog> {
               child: Center(
                 child: _buildZoomNavButton(
                   icon: Icons.chevron_right,
+                  tooltip: 'Foto siguiente',
                   onTap: _currentIndex < widget.imagenes.length - 1
                       ? () => _goTo(_currentIndex + 1)
                       : null,
@@ -147,26 +150,21 @@ class _ImageZoomDialogState extends State<ImageZoomDialog> {
     );
   }
 
-  Widget _buildZoomNavButton({required IconData icon, VoidCallback? onTap}) {
-    final isEnabled = onTap != null;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: Container(
-          width: 56,
-          height: 56,
-          decoration: BoxDecoration(
-            color: isEnabled ? Colors.black54 : Colors.black26,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            icon,
-            color: isEnabled ? Colors.white : Colors.white38,
-            size: 36,
-          ),
-        ),
+  Widget _buildZoomNavButton({
+    required IconData icon,
+    required String tooltip,
+    VoidCallback? onTap,
+  }) {
+    return IconButton(
+      onPressed: onTap,
+      tooltip: tooltip,
+      icon: Icon(icon, size: 36),
+      style: IconButton.styleFrom(
+        fixedSize: const Size(56, 56),
+        backgroundColor: Colors.black54,
+        foregroundColor: Colors.white,
+        disabledBackgroundColor: Colors.black26,
+        disabledForegroundColor: Colors.white38,
       ),
     );
   }

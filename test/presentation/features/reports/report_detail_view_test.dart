@@ -403,24 +403,22 @@ void main() {
         ..reporte = reporteFixture(imagenes: [_foto(1), _foto(2)]);
       await _montar(tester, ds);
 
-      InkWell boton(IconData icono) => tester.widget<InkWell>(
-            find
-                .ancestor(
-                  of: find.byIcon(icono).first,
-                  matching: find.byType(InkWell),
-                )
-                .first,
+      IconButton boton(IconData icono) => tester.widget<IconButton>(
+            find.ancestor(
+              of: find.byIcon(icono).first,
+              matching: find.byType(IconButton),
+            ),
           );
 
       expect(find.text('1 / 2'), findsOneWidget);
-      expect(boton(Icons.chevron_left).onTap, isNull);
-      expect(boton(Icons.chevron_right).onTap, isNotNull);
+      expect(boton(Icons.chevron_left).onPressed, isNull);
+      expect(boton(Icons.chevron_right).onPressed, isNotNull);
 
       await tester.tap(find.byIcon(Icons.chevron_right).first);
       await tester.pump();
       expect(find.text('2 / 2'), findsOneWidget);
-      expect(boton(Icons.chevron_right).onTap, isNull);
-      expect(boton(Icons.chevron_left).onTap, isNotNull);
+      expect(boton(Icons.chevron_right).onPressed, isNull);
+      expect(boton(Icons.chevron_left).onPressed, isNotNull);
     });
 
     testWidgets('una sola foto no muestra navegación', (tester) async {

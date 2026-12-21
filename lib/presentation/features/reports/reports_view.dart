@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
@@ -5,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../../data/datasources/report_datasource.dart';
 import '../../../core/logger.dart';
+import '../../widgets/discarded_photos_notice.dart';
 import '../review/review_flow_view.dart';
 import 'report_detail_view.dart';
 
@@ -353,7 +356,7 @@ class _ReportsViewState extends State<ReportsView>
     );
 
     if (result == true) {
-      _refresh();
+      unawaited(_refresh());
     }
   }
 
@@ -1240,6 +1243,12 @@ class _ReporteCard extends StatelessWidget {
                     ],
                   ),
                 ),
+              ],
+
+              // Fotos que el piletero descartó (si hay)
+              if (reporteData.photos.hasDiscarded) ...[
+                const SizedBox(height: 8),
+                DiscardedPhotosLabel(photos: reporteData.photos),
               ],
 
               const SizedBox(height: 12),

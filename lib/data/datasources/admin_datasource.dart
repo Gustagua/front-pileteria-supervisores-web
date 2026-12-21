@@ -1021,8 +1021,8 @@ class AdminDatasource {
         'p_fecha_fin': fechaFin.toUtc().toIso8601String(),
       },
     );
-    VpgLogger.queryResult('piscinas_stats', (response as List).length);
-    return (response as List).cast<Map<String, dynamic>>();
+    VpgLogger.queryResult('piscinas_stats', response.length);
+    return response.cast<Map<String, dynamic>>();
   }
 
   /// Obtiene resumen de productos por categoría.
@@ -1040,8 +1040,8 @@ class AdminDatasource {
         'p_fecha_fin': fechaFin.toUtc().toIso8601String(),
       },
     );
-    VpgLogger.queryResult('productos_resumen', (response as List).length);
-    return (response as List).cast<Map<String, dynamic>>();
+    VpgLogger.queryResult('productos_resumen', response.length);
+    return response.cast<Map<String, dynamic>>();
   }
 
   /// Obtiene estadísticas de ingresos (entradas/salidas).

@@ -42,6 +42,20 @@ extension PiscinaEstadoX on PiscinaEstado {
     };
   }
 
+  /// Color del texto (o ícono) escrito sobre un tinte de [color] al 15 %:
+  /// en tema claro un tono más oscuro del mismo color, para llegar a 4,5:1
+  /// (WCAG AA); en tema oscuro, [color].
+  Color onTint(Brightness brightness) {
+    if (brightness == Brightness.dark) return color;
+    return switch (this) {
+      PiscinaEstado.gris => const Color(0xFF424242),
+      PiscinaEstado.celeste => const Color(0xFF01579B),
+      PiscinaEstado.verde => const Color(0xFF1B5E20),
+      PiscinaEstado.amarillo => const Color(0xFF6B4700),
+      PiscinaEstado.rojo => const Color(0xFFB71C1C),
+    };
+  }
+
   String get label {
     return switch (this) {
       PiscinaEstado.gris => 'Sin reporte',

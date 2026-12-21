@@ -137,7 +137,7 @@ class _HotelsViewState extends State<HotelsView>
             const SizedBox(height: 16),
             Text(
               'No pudimos cargar los hoteles. '
-              'Revisá tu conexión y probá de nuevo.',
+              'Revisá la conexión y volvé a intentar.',
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium,
             ),

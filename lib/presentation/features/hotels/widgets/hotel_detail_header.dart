@@ -57,7 +57,8 @@ class HotelDetailHeader extends StatelessWidget {
     );
   }
 
-  Widget _estadoBadge() {
+  Widget _estadoBadge(Brightness brightness) {
+    final texto = hotel.estado.onTint(brightness);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
@@ -68,12 +69,12 @@ class HotelDetailHeader extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(_estadoIcon(hotel.estado), color: hotel.estado.color, size: 18),
+          Icon(_estadoIcon(hotel.estado), color: texto, size: 18),
           const SizedBox(width: 8),
           Text(
             hotel.estado.label,
             style: TextStyle(
-              color: hotel.estado.color,
+              color: texto,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -129,7 +130,7 @@ class HotelDetailHeader extends StatelessWidget {
     );
     final insignias = [
       if (todosVerificados) _verificadoBadge(),
-      _estadoBadge(),
+      _estadoBadge(theme.brightness),
       if (hotel.tieneAlertaCritica) _alertaCritica(),
     ];
     final volver = IconButton(

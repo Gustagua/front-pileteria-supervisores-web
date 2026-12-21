@@ -155,7 +155,7 @@ class HotelsHeader extends StatelessWidget {
             '$count',
             style: TextStyle(
               fontWeight: FontWeight.bold,
-              color: estado.color,
+              color: estado.onTint(theme.brightness),
               fontSize: 16,
             ),
           ),

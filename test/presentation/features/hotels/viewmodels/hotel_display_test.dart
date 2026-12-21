@@ -145,4 +145,26 @@ void _describirPiscina() {
           reason: e.label);
     }
   });
+
+  test('el texto sobre el tinte de cada estado llega a 4,5:1 en tema claro',
+      () {
+    double lum(Color c) {
+      double ch(double v) => v <= 0.03928
+          ? v / 12.92
+          : math.pow((v + 0.055) / 1.055, 2.4) as double;
+      return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
+    }
+
+    const superficie = Color(0xFFFEF7FF);
+    for (final e in PiscinaEstado.values) {
+      final tinte =
+          Color.alphaBlend(e.color.withValues(alpha: 0.15), superficie);
+      final a = lum(e.onTint(Brightness.light));
+      final b = lum(tinte);
+      final c = (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05);
+      expect(c, greaterThanOrEqualTo(4.5), reason: e.label);
+    }
+    expect(
+        PiscinaEstado.verde.onTint(Brightness.dark), PiscinaEstado.verde.color);
+  });
 }

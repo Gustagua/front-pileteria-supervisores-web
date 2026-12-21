@@ -132,7 +132,8 @@ void main() {
     expect(find.text('Sin registros de entrada/salida'), findsNothing);
     expect(find.text('Sin productos registrados'), findsNothing);
     expect(
-      find.text('No pudimos cargar los datos del hotel. Probá de nuevo.'),
+      find.text('No pudimos cargar los datos del hotel. '
+          'Revisá la conexión y volvé a intentar.'),
       findsNWidgets(2),
     );
 

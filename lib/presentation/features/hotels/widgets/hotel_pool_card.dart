@@ -221,12 +221,12 @@ class HotelPoolCard extends StatelessWidget {
                       children: [
                         if (piscina.ph != null) ...[
                           _miniChip('pH ${piscina.ph!.toStringAsFixed(1)}',
-                              _nivelColor(phNivel(piscina.ph!))),
+                              phNivel(piscina.ph!), theme.brightness),
                           const SizedBox(width: 4),
                         ],
                         if (piscina.cloro != null) ...[
                           _miniChip('Cl ${piscina.cloro!.toStringAsFixed(1)}',
-                              _nivelColor(cloroNivel(piscina.cloro!))),
+                              cloroNivel(piscina.cloro!), theme.brightness),
                         ],
                       ],
                     ),
@@ -240,7 +240,11 @@ class HotelPoolCard extends StatelessWidget {
     );
   }
 
-  static Widget _miniChip(String text, Color color) {
+  /// Chip de una lectura: el tinte y el borde llevan el color del rango y el
+  /// texto un tono más oscuro (en tema claro) para llegar a 4,5:1.
+  static Widget _miniChip(String text, LecturaNivel nivel, Brightness b) {
+    final color = _nivelColor(nivel);
+    final textoColor = b == Brightness.dark ? color : _nivelTextoClaro(nivel);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
@@ -253,11 +257,17 @@ class HotelPoolCard extends StatelessWidget {
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          color: color,
+          color: textoColor,
         ),
       ),
     );
   }
+
+  static Color _nivelTextoClaro(LecturaNivel nivel) => switch (nivel) {
+        LecturaNivel.critico => const Color(0xFFB71C1C),
+        LecturaNivel.atencion => const Color(0xFF7A4F00),
+        LecturaNivel.ok => const Color(0xFF1B5E20),
+      };
 
   static Color _nivelColor(LecturaNivel nivel) => switch (nivel) {
         LecturaNivel.critico => Colors.red,

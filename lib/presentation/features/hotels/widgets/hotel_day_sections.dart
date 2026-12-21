@@ -294,7 +294,8 @@ class _PanelError extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'No pudimos cargar los datos del hotel. Probá de nuevo.',
+                'No pudimos cargar los datos del hotel. '
+                'Revisá la conexión y volvé a intentar.',
                 style: theme.textTheme.bodyMedium,
               ),
             ),

@@ -331,13 +331,21 @@ void main() {
           piscinaFixture(3, ph: 6.8, cloro: 3.4, reporteId: 3),
         ]),
       );
-      Color colorDe(String texto) =>
-          tester.widget<Text>(find.text(texto)).style!.color!;
-      expect(colorDe('pH 7.4'), Colors.green);
-      expect(colorDe('pH 7.7'), Colors.orange);
-      expect(colorDe('pH 6.8'), Colors.red);
-      expect(colorDe('Cl 2.8'), Colors.orange);
-      expect(colorDe('Cl 3.4'), Colors.red);
+      // El rango se ve en el borde y el tinte del chip; el texto es un tono
+      // más oscuro del mismo color (contraste 4,5:1).
+      int colorDe(String texto) {
+        final chip = tester.widget<Container>(find
+            .ancestor(of: find.text(texto), matching: find.byType(Container))
+            .first);
+        final borde = (chip.decoration! as BoxDecoration).border! as Border;
+        return borde.top.color.withValues(alpha: 1).toARGB32();
+      }
+
+      expect(colorDe('pH 7.4'), Colors.green.toARGB32());
+      expect(colorDe('pH 7.7'), Colors.orange.toARGB32());
+      expect(colorDe('pH 6.8'), Colors.red.toARGB32());
+      expect(colorDe('Cl 2.8'), Colors.orange.toARGB32());
+      expect(colorDe('Cl 3.4'), Colors.red.toARGB32());
     });
   });
 
@@ -708,10 +716,7 @@ void main() {
         ),
         findsOneWidget,
       );
-    },
-        skip: _hallazgo('el aviso de la grilla dice «Revisá tu conexión y '
-            'probá de nuevo», no el texto decidido «Revisá la conexión y '
-            'volvé a intentar»'));
+    });
 
     testWidgets('el aviso del panel dice el texto decidido', (tester) async {
       final ds = FakeHotelDatasource()..failOn.add('getIngresosPileteroDelDia');
@@ -724,9 +729,7 @@ void main() {
         ),
         findsWidgets,
       );
-    },
-        skip: _hallazgo('el aviso del panel dice «Probá de nuevo», no el '
-            'texto decidido «Revisá la conexión y volvé a intentar»'));
+    });
 
     testWidgets(
         'contraste ≥ 4,5:1 del texto en el color de estado sobre su tinte '
@@ -735,13 +738,10 @@ void main() {
       final fallan = <String>[];
       for (final e in PiscinaEstado.values) {
         final tinte = Color.alphaBlend(e.color.withValues(alpha: 0.15), fondo);
-        final c = _contraste(e.color, tinte);
+        final c = _contraste(e.onTint(Brightness.light), tinte);
         if (c < 4.5) fallan.add('${e.label} ${c.toStringAsFixed(2)}');
       }
       expect(fallan, isEmpty, reason: fallan.join(', '));
-    },
-        skip: _hallazgo('los totales del encabezado de la grilla y la '
-            'insignia de estado del detalle siguen usando el color de estado '
-            'como texto sobre su tinte, bajo 4,5:1'));
+    });
   });
 }

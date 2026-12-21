@@ -48,7 +48,7 @@ class _NotificacionesSectionState extends State<NotificacionesSection>
       create: () => NotificacionesViewModel(
         datasource: ServiceLocator.instance.adminDatasource,
       ),
-      errorPrefix: 'Error cargando presets',
+      sectionLabel: 'los presets de alertas',
       builder: (context, vm) => Column(
         children: [
           // Tab bar

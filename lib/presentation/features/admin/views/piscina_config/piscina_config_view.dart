@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
 import '../../../../../core/service_locator.dart';
 import '../../viewmodels/piscina_config_view_model.dart';
+import '../../widgets/admin_load_error.dart';
 import 'bulk_frequency_dialog.dart';
 import 'copy_config_dialog.dart';
 import 'piscina_config_app_bar.dart';
@@ -65,14 +68,17 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
     super.dispose();
   }
 
-  Future<void> _loadCurrentConfig() async {
-    final ok = await _vm.loadConfig();
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text('Error cargando configuración: ${_vm.lastError}')),
-      );
-    }
+  /// Carga la configuración. Si falla, la pantalla muestra el aviso con
+  /// «Reintentar» (y «Guardar» queda desactivado) en vez de un SnackBar.
+  Future<void> _loadCurrentConfig() => _vm.loadConfig();
+
+  /// Cuerpo mientras carga o si la carga falló (aviso con «Reintentar»).
+  Widget _buildLoadStateBody() {
+    if (_vm.isLoading) return const Center(child: CircularProgressIndicator());
+    return AdminLoadError(
+      message: adminLoadErrorMessage('la configuración de la piscina'),
+      onRetry: () => unawaited(_loadCurrentConfig()),
+    );
   }
 
   Future<bool> _saveConfig({bool popAfterSave = true}) async {
@@ -219,10 +225,10 @@ class _PiscinaConfigViewState extends State<PiscinaConfigView>
           onBack: _handleBackNavigation,
           onClearBulk: _vm.clearBulkSelection,
           onMenuAction: _handleMenuAction,
-          onSave: _saveConfig,
+          onSave: _vm.canSave ? _saveConfig : null,
         ),
-        body: _vm.isLoading
-            ? const Center(child: CircularProgressIndicator())
+        body: _vm.isLoading || _vm.loadFailed
+            ? _buildLoadStateBody()
             : Row(
                 children: [
                   // Panel principal con tabs

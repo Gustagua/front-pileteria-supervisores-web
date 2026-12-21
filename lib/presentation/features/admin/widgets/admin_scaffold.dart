@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 
+import 'admin_load_error.dart';
+
 export 'admin_form_dialog.dart';
 
 part 'admin_scaffold_inactive_dropdown.dart';
@@ -62,6 +64,7 @@ class AdminSectionScaffold<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final loadError = AdminLoadErrorScope.maybeOf(context);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -82,9 +85,14 @@ class AdminSectionScaffold<T> extends StatelessWidget {
               : _buildWideHeader(theme, searchKey),
           body: isLoading
               ? const Center(child: CircularProgressIndicator())
-              : items.isEmpty
-                  ? _buildEmptyState(theme)
-                  : _buildTable(theme),
+              : loadError?.message != null
+                  ? AdminLoadError(
+                      message: loadError!.message!,
+                      onRetry: loadError.onRetry,
+                    )
+                  : items.isEmpty
+                      ? _buildEmptyState(theme)
+                      : _buildTable(theme),
         );
       },
     );

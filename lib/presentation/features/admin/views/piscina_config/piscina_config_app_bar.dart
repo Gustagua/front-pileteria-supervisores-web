@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 /// Barra superior de «Configurar piscina»: título, pestañas, selección
-/// múltiple, menú de acciones y botón Guardar.
+/// múltiple, menú de acciones y botón Guardar ([onSave] en `null` lo
+/// desactiva: mientras la configuración no cargó bien).
 AppBar buildPiscinaConfigAppBar({
   required BuildContext context,
   required String nombre,
@@ -12,7 +13,7 @@ AppBar buildPiscinaConfigAppBar({
   required VoidCallback onBack,
   required VoidCallback onClearBulk,
   required void Function(String action) onMenuAction,
-  required VoidCallback onSave,
+  required VoidCallback? onSave,
 }) {
   final theme = Theme.of(context);
 

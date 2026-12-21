@@ -33,7 +33,7 @@ class PresetsSection extends StatelessWidget {
       create: () => PresetsViewModel(
         datasource: ServiceLocator.instance.adminDatasource,
       ),
-      errorPrefix: 'Error cargando presets',
+      sectionLabel: 'los presets de tareas',
       builder: (context, vm) =>
           _PresetsView(vm, canApplyToPools: canApplyToPools),
     );

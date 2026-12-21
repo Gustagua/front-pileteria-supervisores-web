@@ -19,7 +19,7 @@ class TareasSection extends StatelessWidget {
       create: () => TareasViewModel(
         datasource: ServiceLocator.instance.adminDatasource,
       ),
-      errorPrefix: 'Error cargando tareas',
+      sectionLabel: 'las tareas',
       builder: (context, vm) => _TareasView(vm),
     );
   }

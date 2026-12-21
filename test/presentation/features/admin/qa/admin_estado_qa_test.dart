@@ -30,9 +30,6 @@ const _qaDobleEnvio =
 const _qaRolesSinAviso =
     'QA #34: si falla la lectura de roles/clientes de un trabajador, el botón no '
     'muestra ningún aviso (excepción sin atrapar; igual en develop)';
-const _qaCargaFallidaBorra =
-    'QA #34: si la carga de «Configurar piscina» falla, Guardar sigue habilitado '
-    'y borra las tareas existentes de la piscina (igual en develop)';
 const _qaDesborde375 =
     'QA #34: «Configurar piscina» desborda 6,5 px a 375 px de ancho en el '
     'encabezado de Propiedades (tab_general.dart:277; igual en develop)';
@@ -169,7 +166,7 @@ void main() {
       expect(find.text('Club Nuevo'), findsOneWidget);
     });
 
-    testWidgets('una recarga fallida conserva la lista y no queda cargando',
+    testWidgets('una recarga fallida muestra el aviso y no queda cargando',
         (tester) async {
       final ds = _Fake();
       final vm = await _montarClientes(tester, ds);
@@ -181,8 +178,18 @@ void main() {
 
       expect(ok, isFalse);
       expect(vm.isLoading, isFalse);
+      // Issue #42: el aviso con «Reintentar» reemplaza a la tabla; al
+      // reintentar con éxito vuelve la lista.
+      expect(find.text('Hotel Sol'), findsNothing);
+      expect(
+          find.text('No pudimos cargar los clientes. '
+              'Revisá la conexión y volvé a intentar.'),
+          findsOneWidget);
+      ds.failOn.clear();
+      await tester.tap(find.text('Reintentar'));
+      await tester.pump();
+      await tester.pump();
       expect(find.text('Hotel Sol'), findsOneWidget);
-      expect(find.textContaining('Error cargando clientes'), findsOneWidget);
     });
   });
 
@@ -501,7 +508,6 @@ void main() {
         expect(ds.calls.any((c) => c.startsWith('removeTareaFromPiscina')),
             isFalse);
       },
-      skip: true, // QA #34: ver `_qaCargaFallidaBorra`
     );
 
     testWidgets(
@@ -555,7 +561,6 @@ void main() {
       [
         _qaDobleEnvio,
         _qaRolesSinAviso,
-        _qaCargaFallidaBorra,
         _qaVolverSinNombre,
         _qaDesborde375
       ],

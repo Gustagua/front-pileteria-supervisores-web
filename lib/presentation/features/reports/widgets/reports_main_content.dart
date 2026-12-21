@@ -1,0 +1,207 @@
+import 'package:flutter/material.dart';
+import 'package:gustagua_ui/gustagua_ui.dart';
+
+import '../../../../data/datasources/report_datasource.dart';
+import '../viewmodels/reports_list_view_model.dart';
+import 'report_card.dart';
+
+/// Centro de la vista de reportes: totales, filtros activos y la lista.
+class ReportsMainContent extends StatelessWidget {
+  const ReportsMainContent({
+    super.key,
+    required this.viewModel,
+    required this.scrollController,
+    required this.onOpenReport,
+  });
+
+  final ReportsListViewModel viewModel;
+  final ScrollController scrollController;
+  final void Function(ReporteConDatos reporte) onOpenReport;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final vm = viewModel;
+    final selectedFilters = vm.selectedFilters;
+    final reportes = vm.reportes;
+
+    return Column(
+      children: [
+        _StatsBar(
+          total: vm.totalReportes,
+          pendientes: vm.pendientesRevision,
+          revisados: vm.revisados,
+        ),
+        if (selectedFilters.isNotEmpty)
+          ActiveFiltersBar(
+            selectedFilters: selectedFilters,
+            onRemoveFilter: vm.removeFilter,
+            onClearAll: vm.clearFilters,
+          ),
+        const Divider(height: 1),
+        Expanded(
+          child: reportes.isEmpty
+              ? _EmptyState(theme: theme)
+              : RefreshIndicator(
+                  onRefresh: vm.refresh,
+                  child: ListView.builder(
+                    controller: scrollController,
+                    padding: const EdgeInsets.all(16),
+                    itemCount: reportes.length + (vm.isLoadingMore ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index == reportes.length) {
+                        return const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: CircularProgressIndicator(),
+                          ),
+                        );
+                      }
+                      final reporteData = reportes[index];
+                      return ReportCard(
+                        reporteData: reporteData,
+                        onTap: () => onOpenReport(reporteData),
+                      );
+                    },
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatsBar extends StatelessWidget {
+  const _StatsBar({
+    required this.total,
+    required this.pendientes,
+    required this.revisados,
+  });
+
+  final int total;
+  final int pendientes;
+  final int revisados;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          _StatCard(
+            icon: Icons.assignment,
+            value: total.toString(),
+            label: 'Total',
+            color: theme.colorScheme.primary,
+          ),
+          const SizedBox(width: 16),
+          _StatCard(
+            icon: Icons.pending_actions,
+            value: pendientes.toString(),
+            label: 'Pendientes',
+            color: Colors.orange,
+          ),
+          const SizedBox(width: 16),
+          _StatCard(
+            icon: Icons.check_circle,
+            value: revisados.toString(),
+            label: 'Revisados',
+            color: Colors.green,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  const _StatCard({
+    required this.icon,
+    required this.value,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String value;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: theme.dividerColor),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: color, size: 28),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    value,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: color,
+                    ),
+                  ),
+                  Text(
+                    label,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.theme});
+
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.assignment_outlined,
+            size: 64,
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'No hay reportes para mostrar',
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Ajusta los filtros para ver reportes',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

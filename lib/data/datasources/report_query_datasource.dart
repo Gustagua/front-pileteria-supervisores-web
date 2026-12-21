@@ -18,7 +18,12 @@ const _reporteSelectQuery = '''
 /// Maneja la obtención de reportes con sus relaciones,
 /// resolviendo manualmente las relaciones cross-schema.
 class ReportQueryDatasource {
-  SupabaseClient get _client => SupabaseClientConfig.client;
+  /// [client] permite inyectar un cliente (tests); sin él se usa el de la app.
+  ReportQueryDatasource({SupabaseClient? client}) : _injectedClient = client;
+
+  final SupabaseClient? _injectedClient;
+
+  SupabaseClient get _client => _injectedClient ?? SupabaseClientConfig.client;
   late final CrossSchemaResolver _resolver = CrossSchemaResolver(_client);
 
   /// Obtiene reportes con datos relacionados resueltos.

@@ -1,6 +1,7 @@
 import 'package:gustagua_core/gustagua_core.dart';
 
 import '../data/datasources/admin_datasource.dart';
+import '../data/datasources/report_datasource.dart';
 
 /// Contenedor de servicios y dependencias para GPG Web.
 ///
@@ -41,4 +42,13 @@ class ServiceLocator {
 
   /// Reemplaza el datasource de Administración (solo para tests).
   set adminDatasource(AdminDatasource? value) => _adminDatasource = value;
+
+  ReportDatasource? _reportDatasource;
+
+  /// Datasource de Reportes: lo comparten los ViewModels de Reportes.
+  ReportDatasource get reportDatasource =>
+      _reportDatasource ??= ReportDatasource();
+
+  /// Reemplaza el datasource de Reportes (solo para tests).
+  set reportDatasource(ReportDatasource? value) => _reportDatasource = value;
 }

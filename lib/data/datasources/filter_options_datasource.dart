@@ -8,7 +8,12 @@ import '../../core/logger.dart';
 /// Maneja queries a schemas externos (clients, worker) para
 /// poblar dropdowns de filtros en la UI.
 class FilterOptionsDatasource {
-  SupabaseClient get _client => SupabaseClientConfig.client;
+  /// [client] permite inyectar un cliente (tests); sin él se usa el de la app.
+  FilterOptionsDatasource({SupabaseClient? client}) : _injectedClient = client;
+
+  final SupabaseClient? _injectedClient;
+
+  SupabaseClient get _client => _injectedClient ?? SupabaseClientConfig.client;
 
   /// Obtiene lista de hoteles (cuentas tipo empresa con servicio pileteria).
   Future<List<Map<String, dynamic>>> getHotelesParaFiltro() async {

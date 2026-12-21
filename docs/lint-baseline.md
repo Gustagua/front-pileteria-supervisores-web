@@ -15,8 +15,8 @@ Un incumplimiento nuevo de cualquiera de esas reglas falla el check. Los `// ign
 
 | Aviso | Sitios | Archivos |
 |---|---|---|
-| `value` -> `initialValue` en `DropdownButtonFormField` | 16 | secciones y editores de admin, `reports_view.dart` |
-| `Radio.groupValue`/`onChanged` -> `RadioGroup` | 6 | `reports_view.dart` |
+| `value` -> `initialValue` en `DropdownButtonFormField` | 16 | secciones y editores de admin, `reports/widgets/reports_filters_panel.dart` |
+| `Radio.groupValue`/`onChanged` -> `RadioGroup` | 6 | `reports/widgets/reports_filters_panel.dart` |
 | `Matrix4.scale` -> `scaleByDouble` | 3 | `report_content_widget.dart` |
 | `dart:html` -> `package:web` | 1 | `excel_export_service.dart` |
 

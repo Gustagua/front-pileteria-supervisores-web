@@ -15,6 +15,8 @@ export 'filter_options_datasource.dart';
 export 'report_actions_datasource.dart';
 export 'report_query_datasource.dart';
 
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'cross_schema_resolver.dart';
 import 'filter_options_datasource.dart';
 import 'report_actions_datasource.dart';
@@ -25,9 +27,15 @@ import 'report_query_datasource.dart';
 /// @Deprecated: Usar directamente los datasources específicos.
 /// Esta clase existe solo para mantener compatibilidad durante la migración.
 class ReportDatasource {
-  final ReportQueryDatasource _queryDatasource = ReportQueryDatasource();
-  final FilterOptionsDatasource _filtersDatasource = FilterOptionsDatasource();
-  final ReportActionsDatasource _actionsDatasource = ReportActionsDatasource();
+  /// [client] permite inyectar un cliente (tests); sin él se usa el de la app.
+  ReportDatasource({SupabaseClient? client})
+      : _queryDatasource = ReportQueryDatasource(client: client),
+        _filtersDatasource = FilterOptionsDatasource(client: client),
+        _actionsDatasource = ReportActionsDatasource(client: client);
+
+  final ReportQueryDatasource _queryDatasource;
+  final FilterOptionsDatasource _filtersDatasource;
+  final ReportActionsDatasource _actionsDatasource;
 
   /// Obtiene reportes con datos relacionados resueltos.
   Future<List<ReporteConDatos>> getReportesConDatos({

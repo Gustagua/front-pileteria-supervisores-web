@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
+import '../../../../core/logger.dart';
 import '../../../../data/datasources/admin_datasource.dart';
 
 /// Estado de la pantalla «Configurar piscina»: datos básicos, propiedades,
@@ -34,6 +35,7 @@ class PiscinaConfigViewModel extends ChangeNotifier {
   bool _isLoading = true;
   bool _isSaving = false;
   bool _hasUnsavedChanges = false;
+  bool _loadFailed = false;
   bool _disposed = false;
 
   String _nombre;
@@ -52,6 +54,14 @@ class PiscinaConfigViewModel extends ChangeNotifier {
   bool get isSaving => _isSaving;
   bool get hasUnsavedChanges => _hasUnsavedChanges;
 
+  /// `true` si la última carga de la configuración falló: no hay nada
+  /// cargado y [save] no escribe, para no pisar la configuración con una
+  /// pantalla vacía. Se apaga cuando una recarga sale bien.
+  bool get loadFailed => _loadFailed;
+
+  /// Si se puede guardar: ya cargó bien y no hay otro guardado en curso.
+  bool get canSave => !_isLoading && !_loadFailed && !_isSaving;
+
   String get nombre => _nombre;
   int? get litros => _litros;
   int? get superficieM2 => _superficieM2;
@@ -63,6 +73,7 @@ class PiscinaConfigViewModel extends ChangeNotifier {
   /// (deja [lastError]); en ambos casos [isLoading] queda en `false`.
   Future<bool> loadConfig() async {
     _isLoading = true;
+    _loadFailed = false;
     notifyListeners();
     try {
       final currentProps = await datasource.getPropiedadesPiscina(piscina.id);
@@ -110,8 +121,12 @@ class PiscinaConfigViewModel extends ChangeNotifier {
       lastError = null;
       notifyListeners();
       return true;
-    } catch (e) {
+    } catch (e, stack) {
+      // El detalle técnico va solo al reporte de errores.
+      VpgLogger.error('Error cargando la configuración de la piscina',
+          error: e, stack: stack);
       lastError = e;
+      _loadFailed = true;
       _isLoading = false;
       notifyListeners();
       return false;
@@ -120,9 +135,10 @@ class PiscinaConfigViewModel extends ChangeNotifier {
 
   /// Escribe los cambios: datos básicos, propiedades y tareas (altas, bajas
   /// y modificaciones). Devuelve `false` si algo falló (deja [lastError]).
-  /// Mientras guarda, una segunda llamada se ignora (`false`, sin error).
+  /// Mientras guarda, una segunda llamada se ignora (`false`, sin error);
+  /// lo mismo si la configuración no cargó ([loadFailed]).
   Future<bool> save() async {
-    if (_isSaving) return false;
+    if (_isSaving || _loadFailed) return false;
     _isSaving = true;
     notifyListeners();
     try {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpg_web/presentation/features/admin/viewmodels/piscina_config_view_model.dart';
@@ -12,6 +14,8 @@ import '../../../../support/fake_admin_datasource.dart';
 import '../../../../support/fixtures.dart';
 
 class _Fake extends FakeAdminDatasource {
+  Completer<void>? gate;
+
   @override
   Future<List<Map<String, dynamic>>> getPropiedadesPiscina(int id) async {
     record('getPropiedadesPiscina');
@@ -21,6 +25,7 @@ class _Fake extends FakeAdminDatasource {
   @override
   Future<List<Map<String, dynamic>>> getTareasPiscina(int id) async {
     record('getTareasPiscina');
+    if (gate != null) await gate!.future;
     return [];
   }
 
@@ -104,13 +109,73 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsNothing);
     });
 
-    testWidgets('si la carga falla avisa y no queda cargando', (tester) async {
+    testWidgets(
+        'si la carga falla muestra el aviso con «Reintentar» y deja Guardar '
+        'desactivado', (tester) async {
       final ds = _Fake()..failOn.add('getTareasPiscina');
       await _montarVista(tester, ds);
 
       expect(
-          find.textContaining('Error cargando configuración'), findsOneWidget);
+          find.text('No pudimos cargar la configuración de la piscina. '
+              'Revisá la conexión y volvé a intentar.'),
+          findsOneWidget);
+      expect(find.text('Reintentar'), findsOneWidget);
+      expect(find.textContaining('boom'), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(_botonPrimario(tester, 'Guardar').onPressed, isNull);
+
+      // Aunque algo intente guardar, no se escribe nada.
+      await tester.tap(find.text('Guardar'), warnIfMissed: false);
+      await tester.pump();
+      expect(ds.calls, isNot(contains('updatePiscina')));
+    });
+
+    testWidgets(
+        'un reintento que sale bien muestra la configuración y habilita '
+        'Guardar', (tester) async {
+      final ds = _Fake()..failOn.add('getTareasPiscina');
+      await _montarVista(tester, ds);
+
+      ds.failOn.clear();
+      await tester.tap(find.text('Reintentar'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Reintentar'), findsNothing);
+      expect(find.text('General'), findsOneWidget);
+      expect(_botonPrimario(tester, 'Guardar').onPressed, isNotNull);
+    });
+
+    testWidgets('un reintento que vuelve a fallar sigue con Guardar apagado',
+        (tester) async {
+      final ds = _Fake()..failOn.add('getTareasPiscina');
+      await _montarVista(tester, ds);
+
+      await tester.tap(find.text('Reintentar'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Reintentar'), findsOneWidget);
+      expect(_botonPrimario(tester, 'Guardar').onPressed, isNull);
+    });
+
+    testWidgets('mientras carga, Guardar está desactivado', (tester) async {
+      final ds = _Fake()..failOn.add('getTareasPiscina');
+      await _montarVista(tester, ds);
+      ds.failOn.clear();
+      ds.gate = Completer<void>();
+
+      await tester.tap(find.text('Reintentar'));
+      await tester.pump();
+
+      expect(find.byType(CircularProgressIndicator), findsWidgets);
+      expect(_botonPrimario(tester, 'Guardar').onPressed, isNull);
+
+      ds.gate!.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(_botonPrimario(tester, 'Guardar').onPressed, isNotNull);
     });
 
     testWidgets('guardar escribe y avisa «Configuración guardada»',

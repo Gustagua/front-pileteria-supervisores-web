@@ -24,7 +24,7 @@ class ClientesSection extends StatelessWidget {
       create: () => ClientesViewModel(
         datasource: ServiceLocator.instance.adminDatasource,
       ),
-      errorPrefix: 'Error cargando clientes',
+      sectionLabel: 'los clientes',
       builder: (context, vm) => _ClientesView(vm),
     );
   }

@@ -24,7 +24,7 @@ class MedicionesSection extends StatelessWidget {
       create: () => MedicionesViewModel(
         datasource: ServiceLocator.instance.adminDatasource,
       ),
-      errorPrefix: 'Error cargando mediciones',
+      sectionLabel: 'los tipos de medición',
       builder: (context, vm) => _MedicionesView(vm),
     );
   }

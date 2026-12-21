@@ -23,7 +23,7 @@ class ProductosSection extends StatelessWidget {
       create: () => ProductosViewModel(
         datasource: ServiceLocator.instance.adminDatasource,
       ),
-      errorPrefix: 'Error cargando productos',
+      sectionLabel: 'los productos',
       builder: (context, vm) => _ProductosView(vm),
     );
   }

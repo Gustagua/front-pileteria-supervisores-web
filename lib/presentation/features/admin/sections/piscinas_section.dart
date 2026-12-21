@@ -23,7 +23,7 @@ class PiscinasSection extends StatelessWidget {
       create: () => PiscinasViewModel(
         datasource: ServiceLocator.instance.adminDatasource,
       ),
-      errorPrefix: 'Error cargando piscinas',
+      sectionLabel: 'las piscinas',
       builder: (context, vm) => _PiscinasView(vm),
     );
   }

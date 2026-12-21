@@ -3,19 +3,23 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/logger.dart';
 import '../viewmodels/admin_list_view_model.dart';
+import 'admin_load_error.dart';
 
 /// Monta el [AdminListViewModel] de una sección de Administración.
 ///
 /// Lo crea, lo carga al abrirse, lo entrega por Provider y lo descarta al
-/// cerrarse. Cada vez que una carga falla avisa con un SnackBar
-/// («[errorPrefix]: error»), sea la primera carga o una recarga.
+/// cerrarse. Si una carga falla (la primera o una recarga), la sección
+/// muestra en su lugar «No pudimos cargar [sectionLabel]…» con «Reintentar»
+/// (ver [AdminLoadErrorScope]); el detalle técnico va solo al reporte de
+/// errores.
 class AdminSectionHost<VM extends AdminListViewModel<dynamic>>
     extends StatefulWidget {
   const AdminSectionHost({
     super.key,
     required this.create,
-    required this.errorPrefix,
+    required this.sectionLabel,
     required this.builder,
     this.viewModel,
   });
@@ -26,8 +30,9 @@ class AdminSectionHost<VM extends AdminListViewModel<dynamic>>
   /// ViewModel ya armado (tests). El anfitrión no lo descarta.
   final VM? viewModel;
 
-  /// Prefijo del aviso cuando falla la carga, p. ej. «Error cargando tareas».
-  final String errorPrefix;
+  /// Qué se carga, en minúscula y con artículo, para el aviso de error:
+  /// p. ej. «las tareas» → «No pudimos cargar las tareas. …».
+  final String sectionLabel;
 
   final Widget Function(BuildContext context, VM viewModel) builder;
 
@@ -50,9 +55,9 @@ class _AdminSectionHostState<VM extends AdminListViewModel<dynamic>>
   void _onChanged() {
     if (!mounted || _viewModel.loadErrorCount == _shownErrors) return;
     _shownErrors = _viewModel.loadErrorCount;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${widget.errorPrefix}: ${_viewModel.loadError}')),
-    );
+    // El texto técnico va solo al reporte de errores, nunca a la pantalla.
+    VpgLogger.error('Error cargando ${widget.sectionLabel}',
+        error: _viewModel.loadError);
   }
 
   @override
@@ -67,7 +72,13 @@ class _AdminSectionHostState<VM extends AdminListViewModel<dynamic>>
     return ChangeNotifierProvider<VM>.value(
       value: _viewModel,
       child: Consumer<VM>(
-        builder: (context, vm, _) => widget.builder(context, vm),
+        builder: (context, vm, _) => AdminLoadErrorScope(
+          message: !vm.isLoading && vm.loadError != null
+              ? adminLoadErrorMessage(widget.sectionLabel)
+              : null,
+          onRetry: () => unawaited(_viewModel.load()),
+          child: widget.builder(context, vm),
+        ),
       ),
     );
   }

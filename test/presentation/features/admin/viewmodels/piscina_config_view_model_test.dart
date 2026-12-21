@@ -180,6 +180,25 @@ void main() {
 
       expect(vm.isLoading, isFalse);
       expect(vm.lastError, isA<Exception>());
+      expect(vm.loadFailed, isTrue);
+      expect(vm.canSave, isFalse);
+    });
+
+    test('con la carga fallida, save no escribe nada hasta que cargue bien',
+        () async {
+      ds.failOn.add('getTareasPiscina');
+      final vm = _vm(ds);
+      await vm.loadConfig();
+      ds.calls.clear();
+
+      expect(await vm.save(), isFalse);
+      expect(ds.calls, isEmpty);
+
+      ds.failOn.clear();
+      expect(await vm.loadConfig(), isTrue);
+      expect(vm.loadFailed, isFalse);
+      expect(vm.canSave, isTrue);
+      expect(await vm.save(), isTrue);
     });
 
     test('recargar descarta los cambios sin guardar', () async {

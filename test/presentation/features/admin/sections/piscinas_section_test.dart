@@ -105,11 +105,13 @@ void main() {
     expect(find.text('Chica'), findsNothing);
   });
 
-  testWidgets('si la carga falla avisa y no queda cargando', (tester) async {
+  testWidgets('si la carga falla muestra el aviso y no queda cargando', (tester) async {
     final ds = _Fake()..failOn.add('getPiscinas');
     await _montar(tester, ds);
 
-    expect(find.textContaining('Error cargando piscinas'), findsOneWidget);
+    expect(find.text('No pudimos cargar las piscinas. Revisá la conexión y volvé a intentar.'), findsOneWidget);
+
+    expect(find.text('Reintentar'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 

@@ -119,11 +119,13 @@ void main() {
     expect(find.text('Cepillo'), findsNothing);
   });
 
-  testWidgets('si la carga falla avisa y no queda cargando', (tester) async {
+  testWidgets('si la carga falla muestra el aviso y no queda cargando', (tester) async {
     final ds = _Fake()..failOn.add('getProductos');
     await _montar(tester, ds);
 
-    expect(find.textContaining('Error cargando productos'), findsOneWidget);
+    expect(find.text('No pudimos cargar los productos. Revisá la conexión y volvé a intentar.'), findsOneWidget);
+
+    expect(find.text('Reintentar'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 

@@ -20,7 +20,7 @@ class PropiedadesSection extends StatelessWidget {
       create: () => PropiedadesViewModel(
         datasource: ServiceLocator.instance.adminDatasource,
       ),
-      errorPrefix: 'Error cargando propiedades',
+      sectionLabel: 'las propiedades',
       builder: (context, vm) => _PropiedadesView(vm),
     );
   }

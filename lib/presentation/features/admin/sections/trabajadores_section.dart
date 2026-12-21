@@ -51,7 +51,7 @@ class TrabajadoresSection extends StatelessWidget {
         datasource: datasource ?? ServiceLocator.instance.adminDatasource,
         loadAccessCatalogs: !supervisorMode,
       ),
-      errorPrefix: 'Error cargando trabajadores',
+      sectionLabel: 'los trabajadores',
       builder: (context, vm) => _TrabajadoresView(
         vm,
         canCreate: canCreate && !supervisorMode,

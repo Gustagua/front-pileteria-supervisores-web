@@ -816,18 +816,13 @@ void main() {
     }
 
     for (final brillo in Brightness.values) {
-      final dark = brillo == Brightness.dark;
-      final motivo = 'tema oscuro: el texto en el color de estado '
-          '(rojo, 4,34 a 4,39:1) sobre su tinte queda bajo 4,5:1; '
-          'PiscinaEstado.onTint y el chip devuelven el color pleno';
-
       testWidgets('grilla: totales por estado en tema ${brillo.name}',
           (tester) async {
         await _montarGrilla(tester,
             ds: _variados(), brillo: brillo, temaReal: true);
         final fallan = fallosDeContraste(tester, panel: false);
         expect(fallan, isEmpty, reason: fallan.join('; '));
-      }, skip: dark && _hallazgo(motivo));
+      });
 
       testWidgets(
           'detalle: insignia de estado y chips de pH y cloro, cada estado, '
@@ -840,7 +835,7 @@ void main() {
           await tester.pumpWidget(const SizedBox());
         }
         expect(fallan, isEmpty, reason: fallan.toSet().join('; '));
-      }, skip: dark && _hallazgo(motivo));
+      });
 
       testWidgets(
           'detalle: horarios, cantidades y «Sin reportes para hoy» del panel '
@@ -854,12 +849,7 @@ void main() {
           await tester.pumpWidget(const SizedBox());
         }
         expect(fallan, isEmpty, reason: fallan.toSet().join('; '));
-      },
-          skip: !dark &&
-              _hallazgo('tema claro: la hora de entrada/salida (verde y '
-                  'naranja), la cantidad de producto (azul) y «Sin reportes '
-                  'para hoy» (gris) usan el color pleno: 1,99 a 2,81:1, '
-                  'preexistente en develop'));
+      });
     }
   });
 }

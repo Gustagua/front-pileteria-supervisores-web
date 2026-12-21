@@ -1,4 +1,4 @@
-// ignore_for_file: use_build_context_synchronously
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
@@ -155,7 +155,7 @@ class _PresetsSectionState extends State<PresetsSection> {
 
               if (mounted) {
                 Navigator.pop(context);
-                _loadData();
+                unawaited(_loadData());
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(existingPreset != null

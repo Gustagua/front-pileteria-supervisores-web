@@ -200,7 +200,6 @@ void main() {
           reason: 'ningún control dentro del error recibe el foco con Tab',
         );
       },
-      skip: _omitir,
     );
 
     testWidgets(
@@ -217,7 +216,6 @@ void main() {
             reason: 'es «button» pero no tiene acción tap');
         handle.dispose();
       },
-      skip: _omitir,
     );
 
     testWidgets(
@@ -297,7 +295,6 @@ void main() {
             reason: 'texto del aviso: onSurface al 40 % sobre surface',
           );
         },
-        skip: _omitir,
       );
     }
   });
@@ -314,7 +311,6 @@ void main() {
         expect(await service.urlFor(_foto), 'https://fotos.test/ok');
         expect(signer.calls, 2);
       },
-      skip: _omitir,
     );
 
     testWidgets('desmontar mientras pide el link no lanza ni deja pendientes',

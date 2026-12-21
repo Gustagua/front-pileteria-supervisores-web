@@ -3,6 +3,7 @@ import 'package:gustagua_core/gustagua_core.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../data/datasources/ingreso_datasource.dart';
+import 'ingresos_load_error.dart';
 
 /// Panel derecho con la lista de registros de ingresos.
 class IngresosRecordsPanel extends StatelessWidget {
@@ -12,12 +13,21 @@ class IngresosRecordsPanel extends StatelessWidget {
     required this.hasMore,
     required this.isLoadingMore,
     required this.scrollController,
+    this.loadFailed = false,
+    this.onRetry,
   });
 
   final List<IngresoConDatos> ingresos;
   final bool hasMore;
   final bool isLoadingMore;
   final ScrollController scrollController;
+
+  /// La carga falló: sin registros, se muestra el aviso en lugar de
+  /// «Sin registros».
+  final bool loadFailed;
+
+  /// «Reintentar» del aviso de carga fallida.
+  final VoidCallback? onRetry;
 
   static const Color _entradaColor = Color(0xFF4CAF50);
   static const Color _salidaColor = Color(0xFFFF9800);
@@ -39,7 +49,9 @@ class IngresosRecordsPanel extends StatelessWidget {
           _buildHeader(theme),
           Expanded(
             child: ingresos.isEmpty
-                ? _buildEmptyState(theme)
+                ? (loadFailed && onRetry != null
+                    ? IngresosLoadError(onRetry: onRetry!)
+                    : _buildEmptyState(theme))
                 : ListView.builder(
                     controller: scrollController,
                     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -195,12 +207,20 @@ class IngresosRecordsPanel extends StatelessWidget {
     );
   }
 
-  /// Versión mobile: muestra solo los primeros 20 registros.
+  /// Versión angosta (bajo 800 px): todos los registros cargados, uno debajo
+  /// del otro. La vista pide la página siguiente con el mismo scroll
+  /// infinito que las otras anchuras.
   static Widget buildMobileList({
     required List<IngresoConDatos> ingresos,
     required ThemeData theme,
+    bool isLoadingMore = false,
+    bool loadFailed = false,
+    VoidCallback? onRetry,
   }) {
     if (ingresos.isEmpty) {
+      if (loadFailed && onRetry != null) {
+        return IngresosLoadError(onRetry: onRetry);
+      }
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
@@ -240,18 +260,16 @@ class IngresosRecordsPanel extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        ...ingresos.take(20).map(
-              (i) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _MobileIngresoItem(ingreso: i),
-              ),
-            ),
-        if (ingresos.length > 20)
-          Center(
-            child: TextButton(
-              onPressed: () {},
-              child: Text('Ver todos (${ingresos.length})'),
-            ),
+        ...ingresos.map(
+          (i) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _MobileIngresoItem(ingreso: i),
+          ),
+        ),
+        if (isLoadingMore)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator()),
           ),
       ],
     );

@@ -12,9 +12,8 @@ import '../../../../support/fake_ingreso_datasource.dart';
 import '../../../../support/report_test_helpers.dart';
 
 // QA #36 (PR #46): casos límite y accesibilidad de la vista de Ingresos.
-// Los tests con `skip: true, // QA #36: …` documentan hallazgos que ya estaban en
-// `develop` (el refactor los movió sin cambiarlos); quien los arregle saca
-// la marca.
+// Los hallazgos que ya estaban en `develop` (el refactor los movió sin
+// cambiarlos) se arreglaron en #47: sus tests ya no están omitidos.
 
 List<IngresoConDatos> _page(int n, {int from = 1}) => [
       for (var i = 0; i < n; i++)
@@ -242,7 +241,7 @@ void main() {
     });
   });
 
-  group('Hallazgos de QA (omitidos hasta que se arreglen)', () {
+  group('Hallazgos de QA #36 (arreglados en #47)', () {
     testWidgets(
       'un fallo de carga muestra un aviso claro con «Reintentar» y no la '
       'excepción cruda',
@@ -261,8 +260,6 @@ void main() {
         // Un error no se confunde con «no hay registros».
         expect(find.text('Sin registros'), findsNothing);
       },
-      skip: true, // QA #36: el aviso de error muestra la excepción cruda,
-      // sin «Reintentar», y la lista queda como «Sin registros»
     );
 
     testWidgets(
@@ -291,25 +288,38 @@ void main() {
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         handle.dispose();
       },
-      skip: true, // QA #36: «anterior», «siguiente» y los tres modos de
-      // barras (entradas, ambos, salidas) son íconos sin nombre accesible
     );
 
     testWidgets(
-      'en pantalla angosta «Ver todos» muestra el resto de los registros',
+      'en pantalla angosta no hay «Ver todos» y el scroll llega a todos los '
+      'registros',
       (tester) async {
-        final ds = FakeIngresoDatasource()..paginas.add(_page(25));
-        await _montar(tester, datasource: ds, ancho: 375, pageSize: 25);
+        final ds = FakeIngresoDatasource()
+          ..paginas.addAll([_page(25), _page(10, from: 26)]);
+        final (vm, _) =
+            await _montar(tester, datasource: ds, ancho: 375, pageSize: 25);
 
-        final boton = find.text('Ver todos (25)');
-        await tester.ensureVisible(boton);
-        await tester.tap(boton);
+        expect(find.textContaining('Ver todos'), findsNothing);
+        expect(vm.ingresos, hasLength(25));
+
+        // Se desplaza hasta el final: pide la página siguiente.
+        await tester.drag(
+            find.byType(SingleChildScrollView).first, const Offset(0, -20000));
         await tester.pump();
+        await tester.pump();
+        expect(vm.ingresos, hasLength(35));
 
-        expect(find.text('Hotel 25'), findsOneWidget);
+        await tester.drag(
+            find.byType(SingleChildScrollView).first, const Offset(0, -20000));
+        await tester.pump();
+        await tester.scrollUntilVisible(
+          find.text('Hotel 35'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Hotel 35'), findsOneWidget);
+        expect(find.textContaining('Registros (35)'), findsOneWidget);
       },
-      skip: true, // QA #36: bajo 800 px solo se ven 20 registros y
-      // «Ver todos» no hace nada
     );
   });
 }

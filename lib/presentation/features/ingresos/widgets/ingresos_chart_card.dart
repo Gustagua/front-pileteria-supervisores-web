@@ -120,14 +120,27 @@ class IngresosChartCard extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _buildModeButton(theme, 'entradas', Icons.login, _entradaColor),
+                _buildModeButton(
+                  theme,
+                  'entradas',
+                  Icons.login,
+                  _entradaColor,
+                  'Entradas',
+                ),
                 _buildModeButton(
                   theme,
                   'ambos',
                   Icons.swap_horiz,
                   theme.colorScheme.primary,
+                  'Entradas y salidas',
                 ),
-                _buildModeButton(theme, 'salidas', Icons.logout, _salidaColor),
+                _buildModeButton(
+                  theme,
+                  'salidas',
+                  Icons.logout,
+                  _salidaColor,
+                  'Salidas',
+                ),
               ],
             ),
           ),
@@ -173,24 +186,29 @@ class IngresosChartCard extends StatelessWidget {
     String mode,
     IconData icon,
     Color color,
+    String tooltip,
   ) {
     final isSelected = vm.chartMode == mode;
-    return InkWell(
-      onTap: () => vm.setChartMode(mode),
-      borderRadius: BorderRadius.circular(6),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color:
-              isSelected ? color.withValues(alpha: 0.15) : Colors.transparent,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Icon(
-          icon,
-          size: 18,
-          color: isSelected
-              ? color
-              : theme.colorScheme.onSurface.withValues(alpha: 0.4),
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: () => vm.setChartMode(mode),
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? color.withValues(alpha: 0.15)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Icon(
+            icon,
+            size: 18,
+            color: isSelected
+                ? color
+                : theme.colorScheme.onSurface.withValues(alpha: 0.4),
+          ),
         ),
       ),
     );
@@ -207,6 +225,7 @@ class IngresosChartCard extends StatelessWidget {
         IconButton(
           onPressed: () => vm.navigateChart(-1),
           icon: const Icon(Icons.chevron_left),
+          tooltip: 'Período anterior',
           iconSize: 20,
           visualDensity: VisualDensity.compact,
         ),
@@ -240,6 +259,7 @@ class IngresosChartCard extends StatelessWidget {
         IconButton(
           onPressed: vm.canNavigateForward ? () => vm.navigateChart(1) : null,
           icon: const Icon(Icons.chevron_right),
+          tooltip: 'Período siguiente',
           iconSize: 20,
           visualDensity: VisualDensity.compact,
         ),

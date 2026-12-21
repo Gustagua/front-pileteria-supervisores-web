@@ -7,6 +7,7 @@ import 'package:gpg_web/data/datasources/ingreso_datasource.dart';
 import 'package:gpg_web/presentation/features/ingresos/ingresos_view.dart';
 import 'package:gpg_web/presentation/features/ingresos/viewmodels/ingresos_view_model.dart';
 import 'package:gpg_web/presentation/features/ingresos/widgets/ingresos_chart_card.dart';
+import 'package:gpg_web/presentation/features/ingresos/widgets/ingresos_load_error.dart';
 import 'package:gpg_web/presentation/features/ingresos/widgets/ingresos_records_panel.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
@@ -122,16 +123,37 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsNothing);
     });
 
-    testWidgets('error al cargar: aviso con el motivo y la vista sigue usable',
-        (tester) async {
+    testWidgets(
+        'error al cargar: aviso claro con «Reintentar» en lugar de «Sin '
+        'registros», sin la excepción', (tester) async {
       final ds = FakeIngresoDatasource()..failOn.add('getIngresos');
       final (vm, _) = await _montar(tester, datasource: ds);
 
-      expect(find.textContaining('Error cargando ingresos'), findsOneWidget);
-      expect(find.text('Sin registros'), findsOneWidget);
+      expect(find.textContaining('Exception'), findsNothing);
+      expect(find.text(ingresosLoadErrorMessage), findsOneWidget);
+      expect(_enRegistros(find.text('Reintentar')), findsOneWidget);
+      expect(find.text('Sin registros'), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
+      // El aviso es el estado de la lista: no hay además un SnackBar.
+      expect(find.byType(SnackBar), findsNothing);
 
-      // Reintentar: elegir otro período recarga y se recupera.
+      // «Reintentar» recarga y se recupera.
+      ds.failOn.clear();
+      ds.paginas.add(_page(1));
+      await tester.tap(find.text('Reintentar'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Hotel 1'), findsOneWidget);
+      expect(find.text(ingresosLoadErrorMessage), findsNothing);
+      expect(vm.loadError, isNull);
+    });
+
+    testWidgets('elegir otro período también recupera de un error',
+        (tester) async {
+      final ds = FakeIngresoDatasource()..failOn.add('getIngresos');
+      final (vm, _) = await _montar(tester, datasource: ds);
+      expect(find.text(ingresosLoadErrorMessage), findsOneWidget);
+
       ds.failOn.clear();
       ds.paginas.add(_page(1));
       await tester.tap(_chip('Hoy'));
@@ -141,22 +163,97 @@ void main() {
       expect(vm.loadError, isNull);
     });
 
-    testWidgets('el aviso se repite en cada fallo, no solo en el primero',
+    testWidgets(
+        'si «Reintentar» vuelve a fallar, el aviso reaparece y el botón '
+        'queda usable', (tester) async {
+      final ds = FakeIngresoDatasource()..failOn.add('getIngresos');
+      final (vm, _) = await _montar(tester, datasource: ds);
+      final errores = vm.loadErrorCount;
+
+      await tester.tap(find.text('Reintentar'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(vm.loadErrorCount, errores + 1);
+      expect(vm.isLoading, isFalse);
+      expect(find.text(ingresosLoadErrorMessage), findsOneWidget);
+      expect(find.text('Reintentar'), findsOneWidget);
+    });
+
+    testWidgets('doble toque en «Reintentar»: una sola carga vigente',
         (tester) async {
       final ds = FakeIngresoDatasource()..failOn.add('getIngresos');
-      await _montar(tester, datasource: ds);
-      expect(find.textContaining('Error cargando ingresos'), findsOneWidget);
-      // El aviso se va solo: aparece, espera 4 s y se retira.
-      for (var i = 0; i < 8; i++) {
-        await tester.pump(const Duration(seconds: 1));
-      }
-      expect(find.textContaining('Error cargando ingresos'), findsNothing);
+      final (vm, _) = await _montar(tester, datasource: ds);
+      ds.failOn.clear();
+      ds.pageBuilder = (_) => _page(2);
 
+      final boton = tester.widget<FilledButton>(
+        find.ancestor(
+          of: find.text('Reintentar'),
+          matching: find.bySubtype<FilledButton>(),
+        ),
+      );
+      boton.onPressed!();
+      boton.onPressed!();
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      expect(vm.isLoading, isFalse);
+      expect(vm.loadError, isNull);
+      expect(vm.ingresos.map((i) => i.ingreso.id), ['i-1', 'i-2']);
+      expect(find.text('Hotel 1'), findsOneWidget);
+    });
+
+    testWidgets('el aviso de error se ve en ancho mediano y angosto',
+        (tester) async {
+      for (final ancho in [1000.0, 375.0]) {
+        final ds = FakeIngresoDatasource()..failOn.add('getIngresos');
+        await _montar(tester, datasource: ds, ancho: ancho);
+        if (ancho < 800) {
+          await tester.scrollUntilVisible(
+            find.text(ingresosLoadErrorMessage),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+        }
+        expect(find.text(ingresosLoadErrorMessage), findsOneWidget,
+            reason: 'ancho $ancho');
+        expect(find.text('Reintentar'), findsOneWidget);
+        expect(find.text('Sin registros'), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('el aviso de error no desborda al 200 % a 375 px',
+        (tester) async {
+      final ds = FakeIngresoDatasource()..failOn.add('getIngresos');
+      await _montar(tester, datasource: ds, ancho: 375, textScale: 2);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'si falla la recarga con registros en pantalla, el aviso reemplaza '
+        'la lista y se puede reintentar', (tester) async {
+      final ds = FakeIngresoDatasource()..paginas.add(_page(2));
+      final (vm, _) = await _montar(tester, datasource: ds);
+      expect(find.text('Hotel 1'), findsOneWidget);
+
+      ds.failOn.add('getIngresos');
       await tester.tap(_chip('Hoy'));
       await tester.pump();
       await tester.pump();
+      expect(find.text('Hotel 1'), findsNothing);
+      expect(find.text(ingresosLoadErrorMessage), findsOneWidget);
 
-      expect(find.textContaining('Error cargando ingresos'), findsOneWidget);
+      ds.failOn.clear();
+      ds.paginas.add(_page(1, from: 9));
+      await tester.tap(find.text('Reintentar'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Hotel 9'), findsOneWidget);
+      expect(vm.loadError, isNull);
     });
   });
 
@@ -364,8 +461,9 @@ void main() {
       expect(ds.ingresosLlamadas.where((c) => c.offset > 0), hasLength(1));
     });
 
-    testWidgets('si falla la página siguiente avisa y conserva lo cargado',
-        (tester) async {
+    testWidgets(
+        'si falla la página siguiente avisa con «Reintentar» y conserva lo '
+        'cargado', (tester) async {
       final ds = FakeIngresoDatasource()..paginas.add(_page(8));
       final (vm, _) =
           await _montar(tester, datasource: ds, pageSize: 8, alto: 500);
@@ -375,9 +473,20 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.textContaining('Error cargando ingresos'), findsOneWidget);
+      expect(find.text(ingresosRefreshErrorMessage), findsOneWidget);
+      expect(find.textContaining('Exception'), findsNothing);
+      expect(find.widgetWithText(SnackBarAction, 'Reintentar'), findsOneWidget);
       expect(vm.ingresos, hasLength(8));
       expect(vm.isLoadingMore, isFalse);
+
+      // «Reintentar» del aviso recarga desde el principio.
+      ds.failOn.clear();
+      ds.paginas.add(_page(2));
+      tester.widget<SnackBarAction>(find.byType(SnackBarAction)).onPressed();
+      await tester.pump();
+      await tester.pump();
+      expect(vm.loadError, isNull);
+      expect(vm.ingresos, hasLength(2));
     });
 
     testWidgets('volver atrás y reentrar recarga sin duplicar registros',
@@ -487,6 +596,101 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Hotel 1'), findsOneWidget);
+    });
+  });
+
+  group('nombres accesibles del gráfico', () {
+    testWidgets('los botones de navegación y de modo tienen su nombre',
+        (tester) async {
+      final ds = FakeIngresoDatasource()..paginas.add(_page(2));
+      final (vm, _) = await _montar(tester, datasource: ds);
+      vm.setChartType('bar');
+      await tester.pump();
+
+      for (final nombre in [
+        'Período anterior',
+        'Período siguiente',
+        'Entradas',
+        'Entradas y salidas',
+        'Salidas',
+      ]) {
+        expect(find.byTooltip(nombre), findsOneWidget, reason: nombre);
+      }
+
+      await tester.tap(find.byTooltip('Salidas'));
+      await tester.pump();
+      expect(vm.chartMode, 'salidas');
+      await tester.tap(find.byTooltip('Entradas y salidas'));
+      await tester.pump();
+      expect(vm.chartMode, 'ambos');
+    });
+  });
+
+  group('registros bajo 800 px (scroll infinito, sin «Ver todos»)', () {
+    testWidgets('con más de 20 registros se ven todos y no hay «Ver todos»',
+        (tester) async {
+      final ds = FakeIngresoDatasource()..paginas.add(_page(25));
+      await _montar(tester, datasource: ds, ancho: 375, pageSize: 25);
+
+      expect(find.textContaining('Ver todos'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('Hotel 25'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Hotel 25'), findsOneWidget);
+    });
+
+    testWidgets('al llegar al final pide la página siguiente, una sola vez',
+        (tester) async {
+      final ds = FakeIngresoDatasource()
+        ..paginas.addAll([_page(25), _page(5, from: 26)]);
+      final (vm, _) =
+          await _montar(tester, datasource: ds, ancho: 375, pageSize: 25);
+      final pedidos = ds.ingresosLlamadas.length;
+
+      await tester.drag(
+          find.byType(SingleChildScrollView).first, const Offset(0, -20000));
+      await tester.pump();
+      await tester.pump();
+
+      expect(ds.ingresosLlamadas.length, pedidos + 1);
+      expect(vm.ingresos, hasLength(30));
+      expect(vm.hasMore, isFalse);
+    });
+
+    testWidgets(
+        'si falla la página siguiente avisa con «Reintentar» y conserva lo '
+        'cargado', (tester) async {
+      final ds = FakeIngresoDatasource()..paginas.add(_page(25));
+      final (vm, _) =
+          await _montar(tester, datasource: ds, ancho: 375, pageSize: 25);
+      ds.failOn.add('getIngresos');
+
+      await tester.drag(
+          find.byType(SingleChildScrollView).first, const Offset(0, -20000));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(ingresosRefreshErrorMessage), findsOneWidget);
+      expect(vm.ingresos, hasLength(25));
+      expect(vm.isLoadingMore, isFalse);
+    });
+
+    testWidgets('con 40 registros y texto al 200 % no desborda',
+        (tester) async {
+      final ds = FakeIngresoDatasource()..paginas.add(_page(40));
+      await _montar(
+        tester,
+        datasource: ds,
+        ancho: 375,
+        textScale: 2,
+        pageSize: 40,
+      );
+      await tester.drag(
+          find.byType(SingleChildScrollView).first, const Offset(0, -20000));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
     });
   });
 }

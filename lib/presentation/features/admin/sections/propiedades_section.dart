@@ -107,102 +107,121 @@ class _PropiedadesView extends StatelessWidget {
 
     if (!context.mounted) return;
 
+    var isSaving = false;
+
     await showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text('Mediciones: ${propiedad['nombre']}'),
-          content: AdminSaveNoticeContent(
-            child: SizedBox(
-            width: 400,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Selecciona las mediciones que esta propiedad habilita:',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 16),
-                ...vm.medicionTipos.map((tipo) {
-                  final id = tipo['id'] as int;
-                  final isSelected = seleccionadas.containsKey(id);
-                  final isObligatoria = seleccionadas[id] ?? false;
-
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: CheckboxListTile(
-                      value: isSelected,
-                      onChanged: (v) {
-                        setDialogState(() {
-                          if (v == true) {
-                            seleccionadas[id] =
-                                false; // Por defecto no obligatoria
-                          } else {
-                            seleccionadas.remove(id);
-                          }
-                        });
-                      },
-                      title: Text(tipo['nombre'] as String? ?? ''),
-                      subtitle: Row(
-                        children: [
-                          Text(
-                            tipo['codigo'] as String? ?? '',
-                            style: const TextStyle(
-                                fontFamily: 'monospace', fontSize: 12),
-                          ),
-                          if (isSelected) ...[
-                            const SizedBox(width: 16),
-                            FilterChip(
-                              label: const Text('Obligatoria'),
-                              selected: isObligatoria,
-                              onSelected: (v) {
-                                setDialogState(() {
-                                  seleccionadas[id] = v;
-                                });
-                              },
-                              visualDensity: VisualDensity.compact,
-                            ),
-                          ],
-                        ],
-                      ),
-                      secondary: Icon(
-                        isSelected ? Icons.check_circle : Icons.circle_outlined,
-                        color: isSelected ? Colors.green : Colors.grey,
-                      ),
+        // Mientras guarda no se cierra: ni con Esc, ni con Atrás, ni tocando
+        // fuera (igual que «Cancelar», que se apaga).
+        builder: (context, setDialogState) => PopScope(
+          canPop: !isSaving,
+          child: AlertDialog(
+            title: Text('Mediciones: ${propiedad['nombre']}'),
+            content: AdminSaveNoticeContent(
+              child: SizedBox(
+                width: 400,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Selecciona las mediciones que esta propiedad habilita:',
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
-                  );
-                }),
-              ],
+                    const SizedBox(height: 16),
+                    ...vm.medicionTipos.map((tipo) {
+                      final id = tipo['id'] as int;
+                      final isSelected = seleccionadas.containsKey(id);
+                      final isObligatoria = seleccionadas[id] ?? false;
+
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: CheckboxListTile(
+                          value: isSelected,
+                          onChanged: (v) {
+                            setDialogState(() {
+                              if (v == true) {
+                                seleccionadas[id] =
+                                    false; // Por defecto no obligatoria
+                              } else {
+                                seleccionadas.remove(id);
+                              }
+                            });
+                          },
+                          title: Text(tipo['nombre'] as String? ?? ''),
+                          subtitle: Row(
+                            children: [
+                              Text(
+                                tipo['codigo'] as String? ?? '',
+                                style: const TextStyle(
+                                    fontFamily: 'monospace', fontSize: 12),
+                              ),
+                              if (isSelected) ...[
+                                const SizedBox(width: 16),
+                                FilterChip(
+                                  label: const Text('Obligatoria'),
+                                  selected: isObligatoria,
+                                  onSelected: (v) {
+                                    setDialogState(() {
+                                      seleccionadas[id] = v;
+                                    });
+                                  },
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                              ],
+                            ],
+                          ),
+                          secondary: Icon(
+                            isSelected
+                                ? Icons.check_circle
+                                : Icons.circle_outlined,
+                            color: isSelected ? Colors.green : Colors.grey,
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
             ),
-            ),
+            actions: [
+              TextButton(
+                onPressed: isSaving ? null : () => Navigator.of(context).pop(),
+                child: const Text('Cancelar'),
+              ),
+              AdminSaveButton(
+                label: 'Guardar',
+                busy: isSaving,
+                onPressed: () async {
+                  // Un segundo toque mientras guarda no envía otra vez.
+                  if (isSaving) return;
+                  AdminSaveNotice.clear();
+                  final navigator = Navigator.of(context);
+                  final messenger = ScaffoldMessenger.of(context);
+                  setDialogState(() => isSaving = true);
+                  try {
+                    await vm.setMediciones(propiedadId, seleccionadas);
+                    if (context.mounted) {
+                      navigator.pop();
+                      messenger.showSnackBar(
+                        const SnackBar(
+                            content: Text('Mediciones actualizadas')),
+                      );
+                    }
+                  } catch (e, s) {
+                    final message = reportAdminSaveError(e, s);
+                    if (context.mounted) {
+                      AdminSaveNotice.show(messenger, message);
+                    }
+                  } finally {
+                    // Si el diálogo sigue abierto, el botón vuelve a habilitarse.
+                    if (context.mounted) setDialogState(() => isSaving = false);
+                  }
+                },
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                try {
-                  await vm.setMediciones(propiedadId, seleccionadas);
-                  if (context.mounted) {
-                    Navigator.of(context).pop();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Mediciones actualizadas')),
-                    );
-                  }
-                } catch (e, s) {
-                  final message = reportAdminSaveError(e, s);
-                  if (context.mounted) {
-                    AdminSaveNotice.show(
-                        ScaffoldMessenger.of(context), message);
-                  }
-                }
-              },
-              child: const Text('Guardar'),
-            ),
-          ],
         ),
       ),
     );

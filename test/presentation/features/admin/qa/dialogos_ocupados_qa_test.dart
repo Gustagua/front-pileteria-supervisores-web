@@ -488,9 +488,7 @@ void main() {
       ds.pendiente!.complete();
       await tester.pumpAndSettle();
       handle.dispose();
-    },
-        skip:
-            true); // QA #71: con el alta en curso «Crear» queda solo con el spinner, sin nombre accesible
+    });
 
     for (final ancho in [375.0, 1280.0]) {
       testWidgets(

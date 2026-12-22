@@ -326,9 +326,7 @@ void main() {
       ds.gate!.complete();
       await tester.pumpAndSettle();
       handle.dispose();
-    },
-        skip:
-            true); // QA #74: con el guardado en curso «Guardar» queda solo con el spinner, sin nombre accesible (en los 6 formularios)
+    });
 
     testWidgets('con teclado: tras un fallo el foco vuelve a «Guardar»',
         (tester) async {
@@ -408,9 +406,7 @@ void main() {
       expect(visor.height, greaterThanOrEqualTo(100),
           reason: 'con el aviso, los botones y el título al 200 % el '
               'formulario queda en ${visor.height} px: no se ve lo tipeado');
-    },
-        skip:
-            true); // QA #74: a 375×667 con texto al 200 % y el aviso de fallo, el cuerpo del formulario queda en 0 px de alto (no se ve lo tipeado) y la columna del diálogo desborda 1 px sobre «Guardar»
+    });
 
     testWidgets(
         'aviso de fallo a 1280×500 (ventana baja) con texto al 200 %: sin '
@@ -482,9 +478,7 @@ void main() {
               'el botón queda sin texto y con un círculo casi invisible');
       ds.gate!.complete();
       await tester.pumpAndSettle();
-    },
-        skip:
-            true); // QA #74: el spinner blanco de «Guardar» ocupado queda sobre el fondo gris del botón apagado (contraste ~1,6:1 en claro): el botón parece vacío
+    });
 
     testWidgets(
         'los botones del pie quedan a la derecha del diálogo, como en los '
@@ -522,9 +516,7 @@ void main() {
 
       ds.gate!.complete();
       await tester.pumpAndSettle();
-    },
-        skip:
-            true); // QA #74: «Mediciones: <propiedad>» (propiedades_section.dart) guarda sin PopScope: Esc, Atrás y toque fuera lo cierran a mitad del guardado
+    });
 
     testWidgets(
         'Mediciones de una propiedad: toque fuera mientras guarda no lo cierra',
@@ -540,9 +532,7 @@ void main() {
 
       ds.gate!.complete();
       await tester.pumpAndSettle();
-    },
-        skip:
-            true); // QA #74: «Mediciones: <propiedad>»: el toque fuera lo cierra mientras guarda
+    });
 
     testWidgets(
         'Mediciones de una propiedad: doble toque en «Guardar» envía una vez',
@@ -560,9 +550,7 @@ void main() {
       ds.gate!.complete();
       await tester.pumpAndSettle();
       expect(ds.medicionesGuardadas, 1);
-    },
-        skip:
-            true); // QA #74: «Mediciones: <propiedad>»: «Guardar» sigue activo mientras guarda y un segundo toque envía otra vez
+    });
 
     testWidgets('Roles de un trabajador: Esc mientras guarda no lo cierra',
         (tester) async {
@@ -586,9 +574,7 @@ void main() {
 
       ds.gate!.complete();
       await tester.pumpAndSettle();
-    },
-        skip:
-            true); // QA #74: «Roles de <trabajador>» (worker_roles_dialog.dart) y «Asignar clientes» (worker_cuentas_dialog.dart) guardan sin PopScope ni botones apagados
+    });
 
     testWidgets(
         'Roles de un trabajador: doble toque en «Guardar» asigna una vez',
@@ -610,8 +596,6 @@ void main() {
       ds.gate!.complete();
       await tester.pumpAndSettle();
       expect(ds.rolesAsignados, 1);
-    },
-        skip:
-            true); // QA #74: «Roles de <trabajador>»: segundo toque en «Guardar» mientras guarda asigna el rol otra vez
+    });
   });
 }

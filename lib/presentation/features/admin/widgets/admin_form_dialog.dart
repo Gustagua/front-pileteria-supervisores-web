@@ -79,12 +79,22 @@ class _AdminFormDialogState extends State<AdminFormDialog> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                // Desplazable: con texto ampliado o un aviso largo el contenido
-                // no desborda el diálogo.
-                Flexible(child: SingleChildScrollView(child: widget.content)),
-                // El aviso de un guardado fallido va aquí, no en un SnackBar
-                // que quedaría debajo del fondo modal.
-                const AdminSaveNoticeBanner(),
+                // Desplazable, junto con el aviso: con texto ampliado en una
+                // pantalla baja el título y los botones ocupan casi todo el
+                // alto y el cuerpo del formulario tiene que seguir visible.
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        widget.content,
+                        // El aviso de un guardado fallido va aquí, no en un
+                        // SnackBar que quedaría debajo del fondo modal.
+                        const AdminSaveNoticeBanner(),
+                      ],
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 24),
                 // Wrap y no Row: con texto al 200 % en pantallas angostas los dos
                 // botones pasan a dos renglones en vez de desbordar. El ancho
@@ -107,18 +117,10 @@ class _AdminFormDialogState extends State<AdminFormDialog> {
                               },
                         child: const Text('Cancelar'),
                       ),
-                      FilledButton(
-                        onPressed: busy || !widget.canSave ? null : _save,
-                        child: busy
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : Text(widget.saveLabel),
+                      AdminSaveButton(
+                        label: widget.saveLabel,
+                        busy: busy,
+                        onPressed: widget.canSave ? _save : null,
                       ),
                     ],
                   ),
@@ -128,6 +130,61 @@ class _AdminFormDialogState extends State<AdminFormDialog> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Botón principal («Guardar») de un diálogo de Administración.
+///
+/// Con [busy] queda apagado pero conserva su color, su tamaño y su nombre
+/// accesible, y muestra un spinner junto al texto: apagado y solo con el
+/// spinner se vería gris, vacío y casi invisible para el lector de pantalla.
+class AdminSaveButton extends StatelessWidget {
+  const AdminSaveButton({
+    super.key,
+    required this.label,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool busy;
+
+  /// `null` lo apaga (formulario inválido). Ocupado, nunca se llama.
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return FilledButton(
+      onPressed: busy ? null : onPressed,
+      style: busy
+          ? FilledButton.styleFrom(
+              disabledBackgroundColor: scheme.primary,
+              disabledForegroundColor: scheme.onPrimary,
+            )
+          : null,
+      child: busy
+          ? Semantics(
+              label: '$label, guardando',
+              excludeSemantics: true,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: scheme.onPrimary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(label),
+                ],
+              ),
+            )
+          : Text(label),
     );
   }
 }

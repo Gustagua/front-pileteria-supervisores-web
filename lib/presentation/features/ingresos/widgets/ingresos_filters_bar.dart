@@ -25,8 +25,9 @@ class IngresosFiltersBar extends StatelessWidget {
   final String? cuentaId;
   final List<Map<String, dynamic>> pileteros;
   final List<Map<String, dynamic>> hoteles;
-  final int totalEntradas;
-  final int totalSalidas;
+  /// Totales del resumen; `null` si la carga falló (se muestra «—»).
+  final int? totalEntradas;
+  final int? totalSalidas;
   final ValueChanged<String> onPeriodoChanged;
   final ValueChanged<IngresoTipo?> onTipoChanged;
   final ValueChanged<String?> onPileteroChanged;
@@ -122,8 +123,18 @@ class IngresosFiltersBar extends StatelessWidget {
               ],
               onCuentaChanged,
             ),
-          _buildStatChip(theme, Icons.login, '$totalEntradas', _entradaColor),
-          _buildStatChip(theme, Icons.logout, '$totalSalidas', _salidaColor),
+          _buildStatChip(
+            theme,
+            Icons.login,
+            totalEntradas?.toString() ?? '—',
+            _entradaColor,
+          ),
+          _buildStatChip(
+            theme,
+            Icons.logout,
+            totalSalidas?.toString() ?? '—',
+            _salidaColor,
+          ),
         ],
       ),
     );

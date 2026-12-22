@@ -31,7 +31,7 @@ class ApplyPresetViewModel extends ChangeNotifier {
   Set<int> _selectedIds = {};
   bool _isLoading = true;
   bool _isApplying = false;
-  int _appliedTotal = 0;
+  final Set<int> _appliedIds = {};
   String _search = '';
   bool _disposed = false;
 
@@ -45,9 +45,9 @@ class ApplyPresetViewModel extends ChangeNotifier {
   bool get isLoading => _isLoading;
   bool get isApplying => _isApplying;
 
-  /// Piscinas a las que ya se aplicó el preset en todos los intentos de este
-  /// diálogo (lo que quedó en la base).
-  int get appliedTotal => _appliedTotal;
+  /// Piscinas distintas a las que ya se aplicó el preset en todos los intentos
+  /// de este diálogo (lo que quedó en la base).
+  int get appliedTotal => _appliedIds.length;
   String get search => _search;
 
   /// Piscinas que coinciden con la búsqueda (por piscina o por cliente).
@@ -135,9 +135,9 @@ class ApplyPresetViewModel extends ChangeNotifier {
       for (final piscinaId in _selectedIds.toList()) {
         await datasource.applyPresetToPiscina(presetId, piscinaId);
         done.add(piscinaId);
-        _appliedTotal++;
+        _appliedIds.add(piscinaId);
       }
-      return _appliedTotal;
+      return _appliedIds.length;
     } catch (e) {
       _selectedIds.removeAll(done);
       throw ApplyPresetException(applied: done.length, total: total, cause: e);

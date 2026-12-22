@@ -325,6 +325,22 @@ void main() {
       expect(vm.selectedIds, {5});
     });
 
+    test('una pileta aplicada dos veces cuenta una sola vez en el total',
+        () async {
+      await vm.load();
+      vm.toggle(2, selected: true);
+      vm.toggle(5, selected: true);
+      ds.failOnPiscina = 5;
+      await expectLater(vm.apply(), throwsA(isA<ApplyPresetException>()));
+      expect(vm.appliedTotal, 1);
+
+      // Se vuelve a tildar la 2 (ya aplicada) además de la 5.
+      vm.toggle(2, selected: true);
+      ds.failOnPiscina = null;
+      expect(await vm.apply(), 2);
+      expect(vm.appliedTotal, 2);
+    });
+
     test('el total acumula todos los intentos aunque haya más de un fallo',
         () async {
       await vm.load();

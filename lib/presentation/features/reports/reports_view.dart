@@ -148,6 +148,8 @@ class _ReportsViewState extends State<ReportsView>
     }
   }
 
+  void _retryStats() => unawaited(_viewModel.reloadStats());
+
   void _openReportDetail(ReporteConDatos reporteData) {
     VpgLogger.info('Abriendo reporte ${reporteData.reporte.id}');
     Navigator.push(
@@ -203,6 +205,8 @@ class _ReportsViewState extends State<ReportsView>
               pendientes: vm.pendientesRevision,
               canStart: vm.pendientesIds.isNotEmpty,
               onStart: _startReviewFlow,
+              statsFailed: vm.statsFailed,
+              onRetry: vm.isLoadingStats ? null : _retryStats,
             ),
           ),
         ],
@@ -218,7 +222,11 @@ class _ReportsViewState extends State<ReportsView>
           onOpenFilters: _openFilters,
           hasActiveFilters: vm.hasActiveFilters,
           showReview: !showReviewPanel,
-          onStartReview: vm.pendientesIds.isNotEmpty ? _startReviewFlow : null,
+          onStartReview: vm.pendientesIds.isNotEmpty && !vm.statsFailed
+              ? _startReviewFlow
+              : null,
+          statsFailed: vm.statsFailed,
+          onRetryStats: vm.isLoadingStats ? null : _retryStats,
         ),
         const Divider(height: 1),
         Expanded(child: row),

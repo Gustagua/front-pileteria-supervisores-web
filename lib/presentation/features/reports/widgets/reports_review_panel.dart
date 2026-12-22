@@ -2,19 +2,37 @@ import 'package:flutter/material.dart';
 
 import 'keyboard_shortcut_row.dart';
 
+/// Aviso cuando no se pudieron cargar los pendientes (los totales o los ids
+/// de los reportes sin revisar): reemplaza a «N reportes pendientes» para no
+/// afirmar un número que no se conoce. Lo usan el panel de revisión y la barra
+/// angosta.
+const String reportsPendingErrorMessage = 'No pudimos cargar los pendientes';
+
 /// Panel de revisión (derecha): cuántos reportes faltan y el botón para
 /// empezar a revisarlos de corrido.
+///
+/// Con [statsFailed] no se sabe cuántos faltan: en lugar del número va un
+/// guion y [reportsPendingErrorMessage] con «Reintentar» ([onRetry], `null`
+/// mientras recarga), y «Iniciar revisión» queda apagado.
 class ReportsReviewPanel extends StatelessWidget {
   const ReportsReviewPanel({
     super.key,
     required this.pendientes,
     required this.canStart,
     required this.onStart,
+    this.statsFailed = false,
+    this.onRetry,
   });
 
   final int pendientes;
   final bool canStart;
   final VoidCallback onStart;
+
+  /// Falló la carga de los totales o de los ids de los pendientes.
+  final bool statsFailed;
+
+  /// «Reintentar» de [statsFailed]; `null` lo deja inactivo.
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -66,25 +84,50 @@ class ReportsReviewPanel extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 24),
-                        Text(
-                          pendientes.toString(),
-                          style: theme.textTheme.displaySmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.orange.shade600,
+                        // El guion no se lee como «guion»: la leyenda ya dice
+                        // qué pasa.
+                        ExcludeSemantics(
+                          excluding: statsFailed,
+                          child: Text(
+                            statsFailed ? '–' : pendientes.toString(),
+                            style: theme.textTheme.displaySmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.orange.shade600,
+                            ),
                           ),
                         ),
-                        Text(
-                          'reportes pendientes',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurface
-                                .withValues(alpha: 0.6),
+                        if (statsFailed) ...[
+                          Semantics(
+                            liveRegion: true,
+                            container: true,
+                            child: Text(
+                              reportsPendingErrorMessage,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurface
+                                    .withValues(alpha: 0.6),
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            onPressed: onRetry,
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Reintentar'),
+                          ),
+                        ] else
+                          Text(
+                            'reportes pendientes',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurface
+                                  .withValues(alpha: 0.6),
+                            ),
+                          ),
                         const SizedBox(height: 32),
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton.icon(
-                            onPressed: canStart ? onStart : null,
+                            onPressed: canStart && !statsFailed ? onStart : null,
                             icon: const Icon(Icons.play_arrow),
                             label: const Text('Iniciar revisión'),
                           ),

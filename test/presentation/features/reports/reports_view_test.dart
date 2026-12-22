@@ -8,6 +8,7 @@ import 'package:gpg_web/presentation/features/reports/report_detail_view.dart';
 import 'package:gpg_web/presentation/features/reports/reports_view.dart';
 import 'package:gpg_web/presentation/features/reports/viewmodels/reports_list_view_model.dart';
 import 'package:gpg_web/presentation/features/reports/widgets/report_card.dart';
+import 'package:gpg_web/presentation/features/reports/widgets/reports_main_content.dart';
 
 import '../../../support/fake_report_datasource.dart';
 import '../../../support/report_test_helpers.dart';
@@ -156,7 +157,7 @@ void main() {
       await _montar(tester, ds);
 
       expect(find.text(aviso), findsOneWidget);
-      expect(find.text('Reintentar'), findsOneWidget);
+      expect(_reintentarTotales, findsOneWidget);
       expect(find.text('Total'), findsNothing);
       expect(find.text('Pendientes'), findsNothing);
       expect(find.text('Revisados'), findsNothing);
@@ -173,7 +174,7 @@ void main() {
       await _montar(tester, ds);
 
       ds.failOn.clear();
-      await tester.tap(find.text('Reintentar'));
+      await tester.tap(_reintentarTotales);
       await tester.pump();
       await tester.pump();
 
@@ -193,10 +194,10 @@ void main() {
       final gate = Completer<void>();
       ds.statsGate = () => gate.future;
       ds.calls.clear();
-      await tester.tap(find.text('Reintentar'));
+      await tester.tap(_reintentarTotales);
       await tester.pump();
       // El segundo toque cae en el botón inactivo: no hace nada.
-      await tester.tap(find.text('Reintentar'), warnIfMissed: false);
+      await tester.tap(_reintentarTotales, warnIfMissed: false);
       await tester.pump();
       gate.complete();
       await tester.pump();
@@ -216,19 +217,19 @@ void main() {
         ..paginas.add(_page(2));
       await _montar(tester, ds);
 
-      await tester.tap(find.text('Reintentar'));
+      await tester.tap(_reintentarTotales);
       await tester.pump();
       await tester.pump();
 
       expect(find.text(aviso), findsOneWidget);
       final boton = tester.widget<ButtonStyleButton>(find.ancestor(
-        of: find.text('Reintentar'),
+        of: _reintentarTotales,
         matching: find.bySubtype<ButtonStyleButton>(),
       ));
       expect(boton.onPressed, isNotNull, reason: 'el botón no quedó trabado');
 
       ds.failOn.clear();
-      await tester.tap(find.text('Reintentar'));
+      await tester.tap(_reintentarTotales);
       await tester.pump();
       await tester.pump();
       expect(find.text(aviso), findsNothing);
@@ -514,3 +515,10 @@ void main() {
     expect(find.byType(ReportCard), findsNWidgets(2));
   });
 }
+
+/// «Reintentar» del aviso de los totales (el del centro de la vista): con los
+/// pendientes caídos el panel de revisión trae el suyo, con el mismo texto.
+Finder get _reintentarTotales => find.descendant(
+      of: find.byType(ReportsMainContent),
+      matching: find.text('Reintentar'),
+    );

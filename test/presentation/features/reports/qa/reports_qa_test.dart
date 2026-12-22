@@ -13,6 +13,7 @@ import 'package:gpg_web/presentation/features/reports/report_detail_view.dart';
 import 'package:gpg_web/presentation/features/reports/reports_view.dart';
 import 'package:gpg_web/presentation/features/reports/viewmodels/reports_list_view_model.dart';
 import 'package:gpg_web/presentation/features/reports/widgets/report_card.dart';
+import 'package:gpg_web/presentation/features/reports/widgets/reports_main_content.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 
 import '../../../../support/fake_report_datasource.dart';
@@ -311,7 +312,7 @@ void main() {
       expect(find.byType(ReportCard), findsNWidgets(2));
       expect(find.text('No pudimos cargar los totales. Revisá la conexión y '
           'volvé a intentar.'), findsOneWidget);
-      expect(find.text('Reintentar'), findsOneWidget);
+      expect(_reintentarTotales, findsOneWidget);
       expect(find.text('Pendientes'), findsNothing);
     });
 
@@ -613,3 +614,10 @@ void main() {
     });
   });
 }
+
+/// «Reintentar» del aviso de los totales (el del centro de la vista): con los
+/// pendientes caídos el panel de revisión trae el suyo, con el mismo texto.
+Finder get _reintentarTotales => find.descendant(
+      of: find.byType(ReportsMainContent),
+      matching: find.text('Reintentar'),
+    );

@@ -12,46 +12,64 @@ final String ingresosLoadErrorMessage = adminLoadErrorMessage('los ingresos');
 const String ingresosRefreshErrorMessage =
     'No pudimos actualizar los ingresos. Probá de nuevo.';
 
-/// Estado de error de la lista de registros, en lugar de «Sin registros».
+/// Aviso de que la carga falló, arriba de la vista, debajo de la barra de
+/// filtros, en todos los anchos: así se ve sin desplazarse aunque la lista de
+/// registros quede al final de la página. Es el único aviso (la lista, el
+/// resumen y el gráfico muestran «—» mientras dure) y lleva «Reintentar».
 ///
-/// Sin scroll propio ni alto fijo: sirve dentro de un panel con alto acotado
-/// y dentro de una lista que se desplaza.
-class IngresosLoadError extends StatelessWidget {
-  const IngresosLoadError({super.key, required this.onRetry});
+/// Apila el botón bajo el texto, así no desborda con texto ampliado al 200 %
+/// ni a 320 px.
+class IngresosLoadBanner extends StatelessWidget {
+  const IngresosLoadBanner({super.key, required this.onRetry});
 
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Semantics(
-          liveRegion: true,
-          container: true,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.cloud_off_outlined,
-                size: 48,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                ingresosLoadErrorMessage,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 12),
-              FilledButton.icon(
+    final scheme = theme.colorScheme;
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        decoration: BoxDecoration(
+          color: scheme.errorContainer,
+          border: Border(bottom: BorderSide(color: theme.dividerColor)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.cloud_off_outlined,
+                  size: 20,
+                  color: scheme.onErrorContainer,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    ingresosLoadErrorMessage,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onErrorContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: FilledButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh),
                 label: const Text('Reintentar'),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

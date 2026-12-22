@@ -131,7 +131,10 @@ void main() {
 
       expect(find.textContaining('Exception'), findsNothing);
       expect(find.text(ingresosLoadErrorMessage), findsOneWidget);
-      expect(_enRegistros(find.text('Reintentar')), findsOneWidget);
+      // El aviso con «Reintentar» está arriba (#58), no en la lista.
+      expect(find.byType(IngresosLoadBanner), findsOneWidget);
+      expect(find.text('Reintentar'), findsOneWidget);
+      expect(_enRegistros(find.text('Reintentar')), findsNothing);
       expect(find.text('Sin registros'), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       // El aviso es el estado de la lista: no hay además un SnackBar.

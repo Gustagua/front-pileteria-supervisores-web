@@ -30,7 +30,9 @@ class IngresosChartCard extends StatelessWidget {
           const SizedBox(height: 16),
           SizedBox(
             height: 280,
-            child: vm.chartType == 'dumbbell'
+            child: vm.loadFailed
+                ? _buildNoData(theme)
+                : vm.chartType == 'dumbbell'
                 ? IngresosDumbbellChart(
                     visitas: vm.dumbbellChartData,
                     chartPeriod: vm.chartPeriod,
@@ -53,11 +55,29 @@ class IngresosChartCard extends StatelessWidget {
                         chartMode: vm.chartMode,
                       ),
           ),
-          if (vm.chartType == 'dumbbell') ...[
+          if (vm.chartType == 'dumbbell' && !vm.loadFailed) ...[
             const SizedBox(height: 8),
             const DumbbellChartLegend(),
           ],
         ],
+      ),
+    );
+  }
+
+  /// Con la carga fallida el gráfico no tiene datos que mostrar: ni un
+  /// gráfico vacío ni «Sin visitas en este período» (sería decir que no hubo
+  /// visitas). El aviso con «Reintentar» está arriba de la vista.
+  Widget _buildNoData(ThemeData theme) {
+    return Center(
+      child: Semantics(
+        label: 'Sin datos por el error de carga',
+        excludeSemantics: true,
+        child: Text(
+          '—',
+          style: theme.textTheme.headlineMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
       ),
     );
   }

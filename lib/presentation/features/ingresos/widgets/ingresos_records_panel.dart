@@ -3,7 +3,6 @@ import 'package:gustagua_core/gustagua_core.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../data/datasources/ingreso_datasource.dart';
-import 'ingresos_load_error.dart';
 
 /// Panel derecho con la lista de registros de ingresos.
 class IngresosRecordsPanel extends StatelessWidget {
@@ -14,7 +13,6 @@ class IngresosRecordsPanel extends StatelessWidget {
     required this.isLoadingMore,
     required this.scrollController,
     this.loadFailed = false,
-    this.onRetry,
   });
 
   final List<IngresoConDatos> ingresos;
@@ -22,12 +20,10 @@ class IngresosRecordsPanel extends StatelessWidget {
   final bool isLoadingMore;
   final ScrollController scrollController;
 
-  /// La carga falló: sin registros, se muestra el aviso en lugar de
-  /// «Sin registros».
+  /// La carga falló: sin registros, se muestra «—» en lugar de «Sin
+  /// registros» (no sabemos si no hay). El aviso con «Reintentar» está
+  /// arriba de la vista ([IngresosLoadBanner]).
   final bool loadFailed;
-
-  /// «Reintentar» del aviso de carga fallida.
-  final VoidCallback? onRetry;
 
   static const Color _entradaColor = Color(0xFF4CAF50);
   static const Color _salidaColor = Color(0xFFFF9800);
@@ -49,9 +45,7 @@ class IngresosRecordsPanel extends StatelessWidget {
           _buildHeader(theme),
           Expanded(
             child: ingresos.isEmpty
-                ? (loadFailed && onRetry != null
-                    ? IngresosLoadError(onRetry: onRetry!)
-                    : _buildEmptyState(theme))
+                ? _buildEmptyState(theme, loadFailed: loadFailed)
                 : ListView.builder(
                     controller: scrollController,
                     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -99,7 +93,7 @@ class IngresosRecordsPanel extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
-              '${ingresos.length}',
+              loadFailed && ingresos.isEmpty ? '—' : '${ingresos.length}',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -112,21 +106,24 @@ class IngresosRecordsPanel extends StatelessWidget {
     );
   }
 
-  Widget _buildEmptyState(ThemeData theme) {
+  Widget _buildEmptyState(ThemeData theme, {bool loadFailed = false}) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            Icons.inbox_outlined,
+            loadFailed ? Icons.cloud_off_outlined : Icons.inbox_outlined,
             size: 48,
             color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
           ),
           const SizedBox(height: 12),
           Text(
-            'Sin registros',
+            loadFailed ? '—' : 'Sin registros',
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+              // El «—» de un error es información: contraste de texto (4,5:1).
+              color: loadFailed
+                  ? theme.colorScheme.onSurfaceVariant
+                  : theme.colorScheme.onSurface.withValues(alpha: 0.4),
             ),
           ),
         ],
@@ -215,27 +212,25 @@ class IngresosRecordsPanel extends StatelessWidget {
     required ThemeData theme,
     bool isLoadingMore = false,
     bool loadFailed = false,
-    VoidCallback? onRetry,
   }) {
     if (ingresos.isEmpty) {
-      if (loadFailed && onRetry != null) {
-        return IngresosLoadError(onRetry: onRetry);
-      }
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(
             children: [
               Icon(
-                Icons.inbox_outlined,
+                loadFailed ? Icons.cloud_off_outlined : Icons.inbox_outlined,
                 size: 48,
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
               ),
               const SizedBox(height: 12),
               Text(
-                'Sin registros',
+                loadFailed ? '—' : 'Sin registros',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+                  color: loadFailed
+                      ? theme.colorScheme.onSurfaceVariant
+                      : theme.colorScheme.onSurface.withValues(alpha: 0.4),
                 ),
               ),
             ],

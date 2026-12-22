@@ -10,11 +10,18 @@ class IngresosStatsSection extends StatelessWidget {
     required this.summary,
     required this.statsPorPiletero,
     required this.statsPorHotel,
+    this.loadFailed = false,
   });
 
   final IngresosSummary? summary;
   final List<IngresoGroupStats> statsPorPiletero;
   final List<IngresoGroupStats> statsPorHotel;
+
+  /// La carga falló: los totales muestran «—» (un cero sería información
+  /// falsa) y no hay tablas por grupo.
+  final bool loadFailed;
+
+  static const String _sinDato = '—';
 
   static const Color _entradaColor = Color(0xFF4CAF50);
   static const Color _salidaColor = Color(0xFFFF9800);
@@ -27,7 +34,7 @@ class IngresosStatsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildSummaryCard(theme),
-        if (statsPorPiletero.isNotEmpty) ...[
+        if (!loadFailed && statsPorPiletero.isNotEmpty) ...[
           const SizedBox(height: 16),
           _buildGroupTable(
             theme,
@@ -36,7 +43,7 @@ class IngresosStatsSection extends StatelessWidget {
             stats: statsPorPiletero,
           ),
         ],
-        if (statsPorHotel.isNotEmpty) ...[
+        if (!loadFailed && statsPorHotel.isNotEmpty) ...[
           const SizedBox(height: 16),
           _buildGroupTable(
             theme,
@@ -79,56 +86,62 @@ class IngresosStatsSection extends StatelessWidget {
                 theme,
                 Icons.login,
                 'Entradas',
-                '${s?.totalEntradas ?? 0}',
+                loadFailed ? _sinDato : '${s?.totalEntradas ?? 0}',
                 _entradaColor,
               ),
               _buildStatItem(
                 theme,
                 Icons.logout,
                 'Salidas',
-                '${s?.totalSalidas ?? 0}',
+                loadFailed ? _sinDato : '${s?.totalSalidas ?? 0}',
                 _salidaColor,
               ),
               _buildStatItem(
                 theme,
                 Icons.check_circle_outline,
                 'Visitas',
-                '${s?.visitasCompletas ?? 0}/${s?.totalVisitas ?? 0}',
+                loadFailed
+                    ? _sinDato
+                    : '${s?.visitasCompletas ?? 0}/${s?.totalVisitas ?? 0}',
                 theme.colorScheme.primary,
               ),
               _buildStatItem(
                 theme,
                 Icons.schedule,
                 'Total Horas',
-                '${s?.totalHoras.toStringAsFixed(1) ?? '0'}h',
+                loadFailed
+                    ? _sinDato
+                    : '${s?.totalHoras.toStringAsFixed(1) ?? '0'}h',
                 Colors.blue,
               ),
               _buildStatItem(
                 theme,
                 Icons.trending_up,
                 'Horas/Día',
-                '${s?.promedioHorasDia.toStringAsFixed(1) ?? '0'}h',
+                loadFailed
+                    ? _sinDato
+                    : '${s?.promedioHorasDia.toStringAsFixed(1) ?? '0'}h',
                 Colors.indigo,
               ),
               _buildStatItem(
                 theme,
                 Icons.wb_sunny_outlined,
                 'Prom. Entrada',
-                s?.promedioHoraEntrada ?? '--',
+                loadFailed ? _sinDato : s?.promedioHoraEntrada ?? '--',
                 _entradaColor,
               ),
               _buildStatItem(
                 theme,
                 Icons.nights_stay_outlined,
                 'Prom. Salida',
-                s?.promedioHoraSalida ?? '--',
+                loadFailed ? _sinDato : s?.promedioHoraSalida ?? '--',
                 _salidaColor,
               ),
               _buildStatItem(
                 theme,
                 Icons.timer_outlined,
                 'Prom. Duración',
-                s?.promedioDuracionFormateada ?? '--',
+                loadFailed ? _sinDato : s?.promedioDuracionFormateada ?? '--',
                 Colors.teal,
               ),
             ],

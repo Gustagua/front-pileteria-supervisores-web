@@ -117,7 +117,6 @@ class _IngresosViewState extends State<IngresosView>
         isLoadingMore: vm.isLoadingMore,
         scrollController: _scrollController,
         loadFailed: vm.loadError != null,
-        onRetry: _retry,
       );
 
   Widget _buildWideLayout(IngresosViewModel vm) {
@@ -139,7 +138,15 @@ class _IngresosViewState extends State<IngresosView>
             onCuentaChanged: (v) => unawaited(vm.setCuenta(v)),
           ),
         ),
-        Expanded(flex: 2, child: _buildCenterPanel(vm)),
+        Expanded(
+          flex: 2,
+          child: Column(
+            children: [
+              _buildLoadBanner(vm),
+              Expanded(child: _buildCenterPanel(vm)),
+            ],
+          ),
+        ),
         SizedBox(width: 380, child: _buildRecordsPanel(vm)),
       ],
     );
@@ -154,6 +161,7 @@ class _IngresosViewState extends State<IngresosView>
           child: Column(
             children: [
               _buildFiltersBar(vm),
+              _buildLoadBanner(vm),
               Expanded(child: _buildCenterPanel(vm)),
             ],
           ),
@@ -167,6 +175,7 @@ class _IngresosViewState extends State<IngresosView>
     return Column(
       children: [
         _buildFiltersBar(vm),
+        _buildLoadBanner(vm),
         Expanded(
           child: SingleChildScrollView(
             controller: _scrollController,
@@ -179,6 +188,7 @@ class _IngresosViewState extends State<IngresosView>
                   summary: vm.summary,
                   statsPorPiletero: vm.statsPorPiletero,
                   statsPorHotel: vm.statsPorHotel,
+                  loadFailed: vm.loadFailed,
                 ),
                 const SizedBox(height: 16),
                 IngresosRecordsPanel.buildMobileList(
@@ -186,7 +196,6 @@ class _IngresosViewState extends State<IngresosView>
                   theme: Theme.of(context),
                   isLoadingMore: vm.isLoadingMore,
                   loadFailed: vm.loadError != null,
-                  onRetry: _retry,
                 ),
               ],
             ),
@@ -196,6 +205,12 @@ class _IngresosViewState extends State<IngresosView>
     );
   }
 
+  /// Aviso de error de la carga, arriba y en todos los anchos. Sin error no
+  /// ocupa lugar.
+  Widget _buildLoadBanner(IngresosViewModel vm) => vm.loadFailed
+      ? IngresosLoadBanner(onRetry: _retry)
+      : const SizedBox.shrink();
+
   Widget _buildFiltersBar(IngresosViewModel vm) {
     return IngresosFiltersBar(
       periodoSeleccionado: vm.periodo,
@@ -204,8 +219,8 @@ class _IngresosViewState extends State<IngresosView>
       cuentaId: vm.cuentaId,
       pileteros: vm.pileteros,
       hoteles: vm.hoteles,
-      totalEntradas: vm.summary?.totalEntradas ?? 0,
-      totalSalidas: vm.summary?.totalSalidas ?? 0,
+      totalEntradas: vm.loadFailed ? null : vm.summary?.totalEntradas ?? 0,
+      totalSalidas: vm.loadFailed ? null : vm.summary?.totalSalidas ?? 0,
       onPeriodoChanged: (v) => unawaited(vm.setPeriodo(v)),
       onTipoChanged: (v) => unawaited(vm.setTipo(v)),
       onPileteroChanged: (v) => unawaited(vm.setPiletero(v)),
@@ -225,6 +240,7 @@ class _IngresosViewState extends State<IngresosView>
             summary: vm.summary,
             statsPorPiletero: vm.statsPorPiletero,
             statsPorHotel: vm.statsPorHotel,
+            loadFailed: vm.loadFailed,
           ),
         ],
       ),

@@ -66,6 +66,7 @@ class IngresosViewModel extends ChangeNotifier {
 
   // Errores y control de respuestas tardías.
   Object? _loadError;
+  bool _reloadFailed = false;
   int _loadErrorCount = 0;
   int _generation = 0;
   bool _disposed = false;
@@ -97,6 +98,13 @@ class IngresosViewModel extends ChangeNotifier {
 
   /// Último error de carga, o `null` si la última carga salió bien.
   Object? get loadError => _loadError;
+
+  /// La última carga completa (primera carga, recarga o cambio de filtro)
+  /// falló, en todo o en parte: el resumen, las visitas o las estadísticas
+  /// pueden estar vacíos por el error y no porque no haya nada. La vista
+  /// muestra el aviso arriba y «—» en lugar de ceros. Una página siguiente
+  /// que falla no lo activa: los datos de lo ya cargado siguen siendo ciertos.
+  bool get loadFailed => _reloadFailed;
 
   /// Cuenta los errores de carga: la vista lo mira para avisar cada vez.
   int get loadErrorCount => _loadErrorCount;
@@ -180,6 +188,7 @@ class IngresosViewModel extends ChangeNotifier {
     ]);
     if (generation != _generation) return;
     final error = errors.whereType<Object>().firstOrNull;
+    _reloadFailed = error != null;
     if (error != null) _reportError(error);
   }
 

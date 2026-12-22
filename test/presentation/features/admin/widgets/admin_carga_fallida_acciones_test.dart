@@ -371,7 +371,8 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text(adminSaveErrorMessage), findsOneWidget);
+      // Falló la primera: ninguna se aplicó y el aviso lo dice.
+      expect(find.text(applyPresetPartialErrorMessage(0, 2)), findsOneWidget);
 
       expect(find.textContaining('Exception'), findsNothing);
       expect(find.textContaining('boom'), findsNothing);

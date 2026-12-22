@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/service_locator.dart';
 import '../viewmodels/tareas_view_model.dart';
+import '../widgets/admin_name_error.dart';
 import '../widgets/admin_scaffold.dart';
 import '../widgets/admin_section_host.dart';
 import '../widgets/admin_save_error.dart';
@@ -40,46 +41,52 @@ class _TareasView extends StatelessWidget {
 
     await showDialog(
       context: context,
-      builder: (context) => AdminFormDialog(
-        title: isEdit ? 'Editar Tarea' : 'Nueva Tarea',
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nombreController,
-              decoration: const InputDecoration(
-                labelText: 'Nombre *',
-                hintText: 'ej: Barrefondo, Limpieza skimmers',
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AdminFormDialog(
+          title: isEdit ? 'Editar Tarea' : 'Nueva Tarea',
+          canSave: isAdminNameValid(nombreController.text),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nombreController,
+                decoration: InputDecoration(
+                  labelText: 'Nombre *',
+                  hintText: 'ej: Barrefondo, Limpieza skimmers',
+                  error: adminNameErrorWidget(nombreController.text),
+                ),
+                onChanged: (_) => setDialogState(() {}),
               ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: descripcionController,
-              decoration: const InputDecoration(
-                labelText: 'Descripción',
-                hintText: 'Instrucciones o detalles de la tarea',
+              const SizedBox(height: 16),
+              TextField(
+                controller: descripcionController,
+                decoration: const InputDecoration(
+                  labelText: 'Descripción',
+                  hintText: 'Instrucciones o detalles de la tarea',
+                ),
+                maxLines: 3,
               ),
-              maxLines: 3,
-            ),
-          ],
-        ),
-        onSave: () async {
-          final data = {
-            'nombre': nombreController.text.trim(),
-            'descripcion': descripcionController.text.trim().isEmpty
-                ? null
-                : descripcionController.text.trim(),
-          };
+            ],
+          ),
+          onSave: () async {
+            if (!isAdminNameValid(nombreController.text)) return;
+            final data = {
+              'nombre': nombreController.text.trim(),
+              'descripcion': descripcionController.text.trim().isEmpty
+                  ? null
+                  : descripcionController.text.trim(),
+            };
 
-          final navigator = Navigator.of(context);
-          final messenger = ScaffoldMessenger.of(context);
-          try {
-            await vm.save(data, id: item?['id'] as int?);
-            if (context.mounted) navigator.pop();
-          } catch (e, s) {
-            AdminSaveNotice.show(messenger, reportAdminSaveError(e, s));
-          }
-        },
+            final navigator = Navigator.of(context);
+            final messenger = ScaffoldMessenger.of(context);
+            try {
+              await vm.save(data, id: item?['id'] as int?);
+              if (context.mounted) navigator.pop();
+            } catch (e, s) {
+              AdminSaveNotice.show(messenger, reportAdminSaveError(e, s));
+            }
+          },
+        ),
       ),
     );
   }

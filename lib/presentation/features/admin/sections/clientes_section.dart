@@ -8,6 +8,7 @@ import '../../../../core/service_locator.dart';
 import '../../../../services/excel_export_service.dart';
 import '../dialogs/export_report_dialog.dart';
 import '../viewmodels/clientes_view_model.dart';
+import '../widgets/admin_name_error.dart';
 import '../widgets/admin_scaffold.dart';
 import '../widgets/admin_section_host.dart';
 import '../widgets/admin_save_error.dart';
@@ -49,16 +50,19 @@ class _ClientesView extends StatelessWidget {
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AdminFormDialog(
           title: isEdit ? 'Editar Cliente' : 'Nuevo Cliente',
+          canSave: isAdminNameValid(nombreController.text),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               TextField(
                 controller: nombreController,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Nombre *',
                   hintText: 'ej: Hotel Las Palmas',
+                  error: adminNameErrorWidget(nombreController.text),
                 ),
+                onChanged: (_) => setDialogState(() {}),
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<TipoCuenta>(
@@ -105,6 +109,7 @@ class _ClientesView extends StatelessWidget {
             ],
           ),
           onSave: () async {
+            if (!isAdminNameValid(nombreController.text)) return;
             final data = ClientesViewModel.buildData(
               nombre: nombreController.text,
               tipo: tipo,

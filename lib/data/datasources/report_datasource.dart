@@ -15,6 +15,7 @@ export 'filter_options_datasource.dart';
 export 'report_actions_datasource.dart';
 export 'report_query_datasource.dart';
 
+import 'package:gustagua_core/gustagua_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'cross_schema_resolver.dart';
@@ -28,9 +29,10 @@ import 'report_query_datasource.dart';
 /// Esta clase existe solo para mantener compatibilidad durante la migración.
 class ReportDatasource {
   /// [client] permite inyectar un cliente (tests); sin él se usa el de la app.
-  ReportDatasource({SupabaseClient? client})
-      : _queryDatasource = ReportQueryDatasource(client: client),
-        _filtersDatasource = FilterOptionsDatasource(client: client),
+  ReportDatasource({SupabaseClient? client, LoggerPort? logger})
+      : _queryDatasource =
+            ReportQueryDatasource(client: client, logger: logger),
+        _filtersDatasource = FilterOptionsDatasource(client: client, logger: logger),
         _actionsDatasource = ReportActionsDatasource(client: client);
 
   final ReportQueryDatasource _queryDatasource;

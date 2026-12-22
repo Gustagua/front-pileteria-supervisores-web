@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
-import '../../../../core/logger.dart';
 import '../../../../data/datasources/filter_options_datasource.dart';
 import '../../../../data/datasources/ingreso_datasource.dart';
 import '../../../../data/models/ingreso_stats.dart';
 import 'ingresos_period.dart';
+import '../../../../core/service_locator.dart';
 
 /// Estado de la vista de Ingresos: filtros, registros paginados, resumen,
 /// estadísticas, visitas del gráfico y la ventana del gráfico.
@@ -170,8 +170,8 @@ class IngresosViewModel extends ChangeNotifier {
       notifyListeners();
     } catch (e, stack) {
       // Sin opciones los desplegables quedan vacíos, pero la vista sigue.
-      VpgLogger.error('Error cargando opciones de filtro',
-          error: e, stack: stack);
+      ServiceLocator.instance.logger.error('Error cargando opciones de filtro',
+          exception: e, stackTrace: stack);
     }
   }
 
@@ -219,7 +219,7 @@ class IngresosViewModel extends ChangeNotifier {
       notifyListeners();
       return null;
     } catch (e, stack) {
-      VpgLogger.error('Error cargando ingresos', error: e, stack: stack);
+      ServiceLocator.instance.logger.error('Error cargando ingresos', exception: e, stackTrace: stack);
       if (generation == _generation && reset) {
         _ingresos = const [];
         _hasMore = false;
@@ -249,8 +249,8 @@ class IngresosViewModel extends ChangeNotifier {
       }
       return null;
     } catch (e, stack) {
-      VpgLogger.error('Error cargando el resumen de ingresos',
-          error: e, stack: stack);
+      ServiceLocator.instance.logger.error('Error cargando el resumen de ingresos',
+          exception: e, stackTrace: stack);
       if (generation == _generation) {
         _summary = null;
         notifyListeners();
@@ -279,7 +279,7 @@ class IngresosViewModel extends ChangeNotifier {
       }
       return null;
     } catch (e, stack) {
-      VpgLogger.error('Error cargando las visitas', error: e, stack: stack);
+      ServiceLocator.instance.logger.error('Error cargando las visitas', exception: e, stackTrace: stack);
       if (generation == _generation) {
         _visitas = const [];
         notifyListeners();
@@ -320,8 +320,8 @@ class IngresosViewModel extends ChangeNotifier {
       }
       return null;
     } catch (e, stack) {
-      VpgLogger.error('Error cargando las estadísticas',
-          error: e, stack: stack);
+      ServiceLocator.instance.logger.error('Error cargando las estadísticas',
+          exception: e, stackTrace: stack);
       if (generation == _generation) {
         _statsPorPiletero = const [];
         _statsPorHotel = const [];

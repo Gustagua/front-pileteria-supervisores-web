@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/logger.dart';
 import '../../domain/entities/tarea_programada.dart';
+import '../../core/service_locator.dart';
 
 /// Datasource de las tareas programadas de las piscinas (`tareas_piscina`),
 /// para el dashboard de tareas atrasadas.
@@ -12,9 +13,14 @@ import '../../domain/entities/tarea_programada.dart';
 /// solo del servidor (`service_role`).
 class TareaDatasource {
   /// [client] permite inyectar un cliente (tests); sin él se usa el de la app.
-  TareaDatasource({SupabaseClient? client}) : _injectedClient = client;
+  TareaDatasource({SupabaseClient? client, LoggerPort? logger})
+      : _injectedClient = client,
+        _injectedLogger = logger;
 
   final SupabaseClient? _injectedClient;
+  final LoggerPort? _injectedLogger;
+
+  LoggerPort get _logger => _injectedLogger ?? ServiceLocator.instance.logger;
 
   SupabaseClient get _client => _injectedClient ?? SupabaseClientConfig.client;
 
@@ -27,7 +33,7 @@ class TareaDatasource {
   /// Quedan afuera las tareas sin frecuencia (opcionales), las desactivadas,
   /// las del catálogo desactivado y las de piscinas u hoteles inactivos.
   Future<List<TareaProgramada>> getTareasProgramadas() async {
-    VpgLogger.query('tareas_piscina',
+    _logger.query('tareas_piscina',
         schema: 'pileteria', filters: {'activo': true, 'programadas': true});
 
     final filas = <Map<String, dynamic>>[];
@@ -46,7 +52,7 @@ class TareaDatasource {
       filas.addAll(lista);
       if (lista.length < pageSize) break;
     }
-    VpgLogger.queryResult('tareas_piscina', filas.length);
+    _logger.queryResult('tareas_piscina', filas.length);
 
     final cuentaIds = <String>{
       for (final f in filas)
@@ -55,7 +61,7 @@ class TareaDatasource {
     };
     if (cuentaIds.isEmpty) return const [];
 
-    VpgLogger.query('cuentas',
+    _logger.query('cuentas',
         schema: 'clients', filters: {'ids': cuentaIds.length});
     final cuentasResponse = await _client
         .schema('clients')
@@ -66,7 +72,7 @@ class TareaDatasource {
       for (final c in (cuentasResponse as List).cast<Map<String, dynamic>>())
         if ((c['activo'] as bool?) ?? true) c['id'] as String: c,
     };
-    VpgLogger.queryResult('cuentas', cuentas.length);
+    _logger.queryResult('cuentas', cuentas.length);
 
     final tareas = <TareaProgramada>[];
     for (final fila in filas) {

@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
-import '../../../../core/logger.dart';
 import '../../../../data/datasources/report_datasource.dart';
 import '../../admin/widgets/admin_load_error.dart';
+import '../../../../core/service_locator.dart';
 
 /// En qué paso está la revisión en serie.
 enum ReviewPhase {
@@ -155,7 +155,7 @@ class ReviewFlowViewModel extends ChangeNotifier {
       }
       notifyListeners();
     } catch (e, stack) {
-      VpgLogger.error('Error cargando reporte', error: e, stack: stack);
+      ServiceLocator.instance.logger.error('Error cargando reporte', exception: e, stackTrace: stack);
       if (generation != _generation) return;
       // El detalle técnico va solo al reporte de errores (arriba).
       _error = adminLoadErrorMessage('el reporte');
@@ -217,7 +217,7 @@ class ReviewFlowViewModel extends ChangeNotifier {
       _reviewed++;
       marked = true;
     } catch (e) {
-      VpgLogger.error('Error marcando reporte', error: e);
+      ServiceLocator.instance.logger.error('Error marcando reporte', exception: e);
       _markError = e;
       _markErrorCount++;
     } finally {
@@ -266,7 +266,7 @@ class ReviewFlowViewModel extends ChangeNotifier {
           arrived.add(id);
         }
       } catch (e) {
-        VpgLogger.error('Error consultando reporte $id', error: e);
+        ServiceLocator.instance.logger.error('Error consultando reporte $id', exception: e);
         failures++;
         stillWaiting.add(id);
       }

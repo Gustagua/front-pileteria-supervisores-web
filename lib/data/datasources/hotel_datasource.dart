@@ -8,13 +8,19 @@ import '../../domain/entities/photo_ref.dart';
 import '../../domain/entities/piscina_con_estado.dart';
 import '../../domain/entities/piscina_estado.dart';
 import '../../domain/entities/report_photos.dart';
+import '../../core/service_locator.dart';
 
 /// Datasource para obtener datos de hoteles y piscinas.
 class HotelDatasource {
   /// [client] permite inyectar un cliente (tests); sin él se usa el de la app.
-  HotelDatasource({SupabaseClient? client}) : _injectedClient = client;
+  HotelDatasource({SupabaseClient? client, LoggerPort? logger})
+      : _injectedClient = client,
+        _injectedLogger = logger;
 
   final SupabaseClient? _injectedClient;
+  final LoggerPort? _injectedLogger;
+
+  LoggerPort get _logger => _injectedLogger ?? ServiceLocator.instance.logger;
 
   SupabaseClient get _client => _injectedClient ?? SupabaseClientConfig.client;
 
@@ -25,7 +31,7 @@ class HotelDatasource {
   Future<List<HotelConEstado>> getHotelesConEstado({DateTime? fecha}) async {
     final stopwatch = Stopwatch()..start();
     fecha ??= DateTime.now();
-    VpgLogger.query('cuentas',
+    _logger.query('cuentas',
         schema: 'clients',
         filters: {'tipo': 'empresa', 'fecha': fecha.toIso8601String()});
 
@@ -44,28 +50,28 @@ class HotelDatasource {
         .eq('activo', true)
         .order('nombre');
     var cuentas = (cuentasResponse as List).cast<Map<String, dynamic>>();
-    VpgLogger.queryResult('cuentas', cuentas.length);
+    _logger.queryResult('cuentas', cuentas.length);
 
     // Obtener piscinas activas
-    VpgLogger.query('piscinas', schema: 'pileteria', filters: {'activo': true});
+    _logger.query('piscinas', schema: 'pileteria', filters: {'activo': true});
     final piscinasResponse = await _client
         .schema('pileteria')
         .from('piscinas')
         .select('id, cuenta_id, nombre, litros, superficie_m2, descripcion')
         .eq('activo', true);
-    VpgLogger.queryResult('piscinas', (piscinasResponse as List).length);
+    _logger.queryResult('piscinas', (piscinasResponse as List).length);
 
     // Obtener propiedades de piscinas
-    VpgLogger.query('propiedades_piscina', schema: 'pileteria');
+    _logger.query('propiedades_piscina', schema: 'pileteria');
     final propiedadesResponse = await _client
         .schema('pileteria')
         .from('propiedades_piscina')
         .select('piscina_id, propiedades(codigo)');
-    VpgLogger.queryResult(
+    _logger.queryResult(
         'propiedades_piscina', (propiedadesResponse as List).length);
 
     // Obtener reportes del día
-    VpgLogger.query('reportes',
+    _logger.query('reportes',
         schema: 'pileteria', filters: {'fecha': fecha.toIso8601String()});
     final inicioDelDia = DateTime(fecha.year, fecha.month, fecha.day);
     final finDelDia = inicioDelDia.add(const Duration(days: 1));
@@ -81,7 +87,7 @@ class HotelDatasource {
         .gte('realizado_en', inicioDelDia.toIso8601String())
         .lt('realizado_en', finDelDia.toIso8601String())
         .order('realizado_en', ascending: false);
-    VpgLogger.queryResult('reportes', (reportesResponse as List).length);
+    _logger.queryResult('reportes', (reportesResponse as List).length);
 
     // Construir mapa de propiedades por piscina
     final propiedadesPorPiscina = <int, List<String>>{};
@@ -124,7 +130,7 @@ class HotelDatasource {
     // Esto evita dejar la grilla vacia cuando no hay reportes/completados para el dia.
     if (cuentas.isEmpty && piscinasPorCuenta.isNotEmpty) {
       final cuentaIdsConPiscinas = piscinasPorCuenta.keys.toList();
-      VpgLogger.query(
+      _logger.query(
         'cuentas',
         schema: 'clients',
         filters: {
@@ -139,7 +145,7 @@ class HotelDatasource {
           .inFilter('id', cuentaIdsConPiscinas)
           .order('nombre');
       cuentas = (cuentasFallbackResponse as List).cast<Map<String, dynamic>>();
-      VpgLogger.queryResult('cuentas_fallback', cuentas.length);
+      _logger.queryResult('cuentas_fallback', cuentas.length);
     }
 
     final cuentasActivas =
@@ -170,7 +176,7 @@ class HotelDatasource {
     }).toList();
 
     stopwatch.stop();
-    VpgLogger.info('getHotelesConEstado completado', ctx: {
+    _logger.info('getHotelesConEstado completado', ctx: {
       'hoteles': hoteles.length,
       'duracion_ms': stopwatch.elapsedMilliseconds,
     });
@@ -265,7 +271,7 @@ class HotelDatasource {
 
   /// Carga los rangos de mediciones desde la base de datos.
   Future<void> _cargarRangosMediciones() async {
-    VpgLogger.query('medicion_tipos', schema: 'pileteria');
+    _logger.query('medicion_tipos', schema: 'pileteria');
     final response =
         await _client.schema('pileteria').from('medicion_tipos').select('''
           id,
@@ -273,7 +279,7 @@ class HotelDatasource {
           rango_ideal_min, rango_ideal_max,
           rango_warning_alto, rango_critico_alto
         ''');
-    VpgLogger.queryResult('medicion_tipos', (response as List).length);
+    _logger.queryResult('medicion_tipos', (response as List).length);
 
     _rangosPorTipo = {};
     for (final tipo in response) {
@@ -343,7 +349,7 @@ class HotelDatasource {
     final inicioDelDia = DateTime(fecha.year, fecha.month, fecha.day);
     final finDelDia = inicioDelDia.add(const Duration(days: 1));
 
-    VpgLogger.query('ingresos', schema: 'pileteria', filters: {
+    _logger.query('ingresos', schema: 'pileteria', filters: {
       'cuenta_id': cuentaId,
       'fecha': fecha.toIso8601String(),
     });
@@ -357,7 +363,7 @@ class HotelDatasource {
         .lt('timestamp', finDelDia.toIso8601String())
         .order('timestamp', ascending: true);
 
-    VpgLogger.queryResult('ingresos', (response as List).length);
+    _logger.queryResult('ingresos', (response as List).length);
 
     DateTime? entrada;
     DateTime? salida;
@@ -409,7 +415,7 @@ class HotelDatasource {
     fecha ??= DateTime.now();
     final fechaLocal = DateTime(fecha.year, fecha.month, fecha.day);
 
-    VpgLogger.query(
+    _logger.query(
       'rpc:get_hotel_productos_usados_dia',
       schema: 'pileteria',
       filters: {
@@ -428,7 +434,7 @@ class HotelDatasource {
       );
 
       final rows = (response as List?) ?? [];
-      VpgLogger.queryResult('productos usados', rows.length);
+      _logger.queryResult('productos usados', rows.length);
 
       return rows
           .map((row) => ProductoDelDia(
@@ -439,11 +445,11 @@ class HotelDatasource {
               ))
           .toList();
     } catch (e, stack) {
-      VpgLogger.warn(
+      _logger.warn(
         'RPC get_hotel_productos_usados_dia falló, usando fallback legacy',
         ctx: {'cuenta_id': cuentaId, 'fecha': _formatSqlDate(fechaLocal)},
       );
-      VpgLogger.error('Fallback getProductosUsadosDelDia', error: e, stack: stack);
+      _logger.error('Fallback getProductosUsadosDelDia', exception: e, stackTrace: stack);
       return _getProductosUsadosDelDiaLegacy(cuentaId, fecha: fechaLocal);
     }
   }

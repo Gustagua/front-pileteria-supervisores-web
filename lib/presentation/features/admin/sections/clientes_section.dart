@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
-import '../../../../core/logger.dart';
 import '../../../../core/service_locator.dart';
 import '../../../../services/excel_export_service.dart';
 import '../dialogs/export_report_dialog.dart';
@@ -196,8 +195,8 @@ class _ClientesView extends StatelessWidget {
       }
     } catch (e, s) {
       // El detalle técnico va solo al reporte de errores.
-      VpgLogger.error('Error generando el reporte de la cuenta',
-          error: e, stack: s);
+      ServiceLocator.instance.logger.error('Error generando el reporte de la cuenta',
+          exception: e, stackTrace: s);
       if (context.mounted) {
         Navigator.of(context).pop(); // Cerrar loading
         ScaffoldMessenger.of(context).showSnackBar(

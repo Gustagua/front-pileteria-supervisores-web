@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 
-import '../../../../core/logger.dart';
 import '../../../../core/service_locator.dart';
 import '../viewmodels/apply_preset_view_model.dart';
 import 'admin_load_error.dart';
@@ -67,7 +66,7 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
     // El detalle técnico va solo al reporte de errores; el diálogo muestra
     // el aviso con «Reintentar».
     if (!ok) {
-      VpgLogger.error('Error cargando las piscinas', error: _vm.loadError);
+      ServiceLocator.instance.logger.error('Error cargando las piscinas', exception: _vm.loadError);
     }
   }
 

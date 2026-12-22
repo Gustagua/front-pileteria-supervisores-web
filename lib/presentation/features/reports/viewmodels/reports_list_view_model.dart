@@ -3,8 +3,8 @@ import 'package:gustagua_core/gustagua_core.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/logger.dart';
 import '../../../../data/datasources/report_datasource.dart';
+import '../../../../core/service_locator.dart';
 
 /// Estado de la lista de reportes: página actual, totales, filtros y
 /// opciones de los filtros.
@@ -115,7 +115,7 @@ class ReportsListViewModel extends ChangeNotifier {
   /// Carga todo junto: totales, primera página y opciones de los filtros.
   /// Nunca queda trabado en «cargando»: un fallo deja [loadError].
   Future<void> loadInitial() async {
-    VpgLogger.info('Cargando datos iniciales de reportes');
+    ServiceLocator.instance.logger.info('Cargando datos iniciales de reportes');
     _isLoading = true;
     notifyListeners();
     try {
@@ -133,7 +133,7 @@ class ReportsListViewModel extends ChangeNotifier {
   /// Recarga totales y primera página (tras revisar un reporte, o al tirar
   /// de la lista).
   Future<void> refresh() async {
-    VpgLogger.info('Refrescando reportes');
+    ServiceLocator.instance.logger.info('Refrescando reportes');
     await _loadStats();
     await _loadReportes(reset: true);
   }
@@ -167,13 +167,13 @@ class ReportsListViewModel extends ChangeNotifier {
       final pendientes =
           await datasource.getReportesCount(soloSinRevisar: true);
       final ids = await datasource.getReportesPendientesIds(limit: 100);
-      VpgLogger.info('Stats cargados: total=$total, pendientes=$pendientes');
+      ServiceLocator.instance.logger.info('Stats cargados: total=$total, pendientes=$pendientes');
       _totalReportes = total;
       _pendientesRevision = pendientes;
       _pendientesIds = ids;
       _statsFailed = false;
     } catch (e, stack) {
-      VpgLogger.error('Error cargando stats', error: e, stack: stack);
+      ServiceLocator.instance.logger.error('Error cargando stats', exception: e, stackTrace: stack);
       _statsFailed = true;
     } finally {
       _statsInFlight--;
@@ -183,7 +183,7 @@ class ReportsListViewModel extends ChangeNotifier {
 
   Future<void> _loadFilterOptions() async {
     try {
-      VpgLogger.info('Cargando opciones de filtro');
+      ServiceLocator.instance.logger.info('Cargando opciones de filtro');
       final results = await Future.wait([
         datasource.getHotelesParaFiltro(),
         datasource.getPileterosParaFiltro(),
@@ -211,11 +211,11 @@ class ReportsListViewModel extends ChangeNotifier {
           ),
       ];
       notifyListeners();
-      VpgLogger.info(
+      ServiceLocator.instance.logger.info(
         'Opciones cargadas: ${hoteles.length} hoteles, ${pileteros.length} pileteros',
       );
     } catch (e) {
-      VpgLogger.error('Error cargando opciones de filtro', error: e);
+      ServiceLocator.instance.logger.error('Error cargando opciones de filtro', exception: e);
     }
   }
 
@@ -228,7 +228,7 @@ class ReportsListViewModel extends ChangeNotifier {
 
     final generation = reset ? ++_reloadGeneration : _reloadGeneration;
     try {
-      VpgLogger.info('Cargando reportes offset=$_offset, limit=$pageSize');
+      ServiceLocator.instance.logger.info('Cargando reportes offset=$_offset, limit=$pageSize');
       final reportes = await datasource.getReportesConFiltros(
         fechaDesde: _fechaDesde,
         fechaHasta: _fechaHasta,
@@ -240,7 +240,7 @@ class ReportsListViewModel extends ChangeNotifier {
         offset: _offset,
         limit: pageSize,
       );
-      VpgLogger.info('Reportes cargados: ${reportes.length}');
+      ServiceLocator.instance.logger.info('Reportes cargados: ${reportes.length}');
 
       // Cambió un filtro (o se refrescó) mientras esto viajaba: la
       // respuesta es de otra consulta y no se mezcla.
@@ -252,7 +252,7 @@ class ReportsListViewModel extends ChangeNotifier {
       _loadError = null;
       notifyListeners();
     } catch (e, stack) {
-      VpgLogger.error('Error cargando reportes', error: e, stack: stack);
+      ServiceLocator.instance.logger.error('Error cargando reportes', exception: e, stackTrace: stack);
       if (generation != _reloadGeneration) return;
       _loadError = e;
       _loadErrorCount++;
@@ -357,7 +357,7 @@ class ReportsListViewModel extends ChangeNotifier {
   }
 
   Future<void> _filtersChanged() async {
-    VpgLogger.info('Aplicando filtros');
+    ServiceLocator.instance.logger.info('Aplicando filtros');
     notifyListeners();
     await _loadReportes(reset: true);
   }

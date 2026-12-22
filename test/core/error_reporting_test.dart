@@ -87,7 +87,8 @@ void main() {
     test('sin DSN, reportar no falla', () {
       ErrorReporter.sink = const NoopErrorSink();
       expect(
-          () => VpgLogger.error('x', error: StateError('e')), returnsNormally);
+          () => VpgLogger().error('x', exception: StateError('e')),
+          returnsNormally);
     });
   });
 
@@ -140,7 +141,8 @@ void main() {
       ErrorReporter.sink = sink;
       final error = StateError('boom');
       final stack = StackTrace.current;
-      VpgLogger.error('Error cargando reporte', error: error, stack: stack);
+      VpgLogger().error('Error cargando reporte',
+          exception: error, stackTrace: stack);
       expect(sink.exceptions, hasLength(1));
       expect(sink.exceptions.single.error, same(error));
       expect(sink.exceptions.single.stack, same(stack));
@@ -150,7 +152,7 @@ void main() {
     test('error sin excepción -> captureMessage', () {
       final sink = _FakeSink();
       ErrorReporter.sink = sink;
-      VpgLogger.error('algo falló');
+      VpgLogger().error('algo falló');
       expect(sink.messages, ['algo falló']);
       expect(sink.exceptions, isEmpty);
     });
@@ -158,8 +160,9 @@ void main() {
     test('queryError y mutationError se reportan', () {
       final sink = _FakeSink();
       ErrorReporter.sink = sink;
-      VpgLogger.queryError('reportes', Exception('q'));
-      VpgLogger.mutationError('update', 'reportes', Exception('m'));
+      final logger = VpgLogger();
+      logger.queryError('reportes', Exception('q'));
+      logger.mutationError('update', 'reportes', Exception('m'));
       expect(sink.exceptions, hasLength(2));
       expect(sink.exceptions[0].message, contains('reportes'));
       expect(sink.exceptions[1].message, contains('update'));
@@ -168,8 +171,10 @@ void main() {
     test('info y warn no se reportan', () {
       final sink = _FakeSink();
       ErrorReporter.sink = sink;
-      VpgLogger.info('hola');
-      VpgLogger.warn('ojo');
+      final logger = VpgLogger();
+      logger.debug('d');
+      logger.info('hola');
+      logger.warn('ojo');
       expect(sink.exceptions, isEmpty);
       expect(sink.messages, isEmpty);
     });
@@ -178,8 +183,9 @@ void main() {
         () async {
       ErrorReporter.sink = _ThrowingSink();
       await runZonedGuarded(() async {
-        VpgLogger.error('a', error: StateError('x'));
-        VpgLogger.error('b');
+        final logger = VpgLogger();
+        logger.error('a', exception: StateError('x'));
+        logger.error('b');
         await Future<void>.delayed(Duration.zero);
       }, (e, s) => fail('no debía escaparse: $e'));
     });

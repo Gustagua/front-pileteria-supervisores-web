@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../../core/logger.dart';
 import '../../../../data/datasources/hotel_datasource.dart';
 import '../../../../domain/entities/hotel_con_estado.dart';
 import 'hotel_display.dart';
+import '../../../../core/service_locator.dart';
 
 /// Estado de la vista de Hoteles: lista de hoteles con el estado de sus
 /// piscinas para una fecha, la fecha elegida y el hotel abierto.
@@ -102,7 +102,7 @@ class HotelsViewModel extends ChangeNotifier {
       _loadError = null;
     } catch (e, stack) {
       if (generation != _generation) return;
-      VpgLogger.error('Cargando hoteles', error: e, stack: stack);
+      ServiceLocator.instance.logger.error('Cargando hoteles', exception: e, stackTrace: stack);
       final cargada = _loadedFecha;
       if (cargada != null && !_mismoDia(cargada, fecha)) {
         // Falló otra fecha: la lista es de un día distinto al elegido.

@@ -198,9 +198,7 @@ void main() {
         (tester) async {
       final (grafico, _) = await medir(tester, false);
       expect(grafico, greaterThanOrEqualTo(3.0), reason: '2,85:1');
-    },
-        skip: _skip(
-            'QA #58: «—» del gráfico a 2,85:1 en tema claro (mínimo 3:1)'));
+    });
 
     for (final oscuro in [false, true]) {
       testWidgets(
@@ -208,10 +206,7 @@ void main() {
           '${oscuro ? 'oscuro' : 'claro'}', (tester) async {
         final (_, lista) = await medir(tester, oscuro);
         expect(lista, greaterThanOrEqualTo(4.5));
-      },
-          skip: _skip(
-              'QA #58: «—» de la lista a 2,85:1 (claro) y 3,83:1 (oscuro): '
-              'onSurface al 40 % no llega a 4,5:1'));
+      });
     }
   });
 

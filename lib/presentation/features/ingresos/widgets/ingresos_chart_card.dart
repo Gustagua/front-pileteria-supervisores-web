@@ -75,7 +75,7 @@ class IngresosChartCard extends StatelessWidget {
         child: Text(
           '—',
           style: theme.textTheme.headlineMedium?.copyWith(
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
       ),

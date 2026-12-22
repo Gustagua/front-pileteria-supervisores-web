@@ -120,7 +120,10 @@ class IngresosRecordsPanel extends StatelessWidget {
           Text(
             loadFailed ? '—' : 'Sin registros',
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+              // El «—» de un error es información: contraste de texto (4,5:1).
+              color: loadFailed
+                  ? theme.colorScheme.onSurfaceVariant
+                  : theme.colorScheme.onSurface.withValues(alpha: 0.4),
             ),
           ),
         ],
@@ -225,7 +228,9 @@ class IngresosRecordsPanel extends StatelessWidget {
               Text(
                 loadFailed ? '—' : 'Sin registros',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+                  color: loadFailed
+                      ? theme.colorScheme.onSurfaceVariant
+                      : theme.colorScheme.onSurface.withValues(alpha: 0.4),
                 ),
               ),
             ],

@@ -491,9 +491,7 @@ void main() {
       expect(tester.takeException(), isNull,
           reason: 'la fila «Seleccionar todas» + «3 seleccionadas» desborda '
               '56 px a 375 px (preexistente)');
-    },
-        skip:
-            _skipQa); // QA #64: «Aplicar a piletas» desborda 56 px a la derecha a 375 px con piletas elegidas (fila «Seleccionar todas» + chip «N seleccionadas»; preexistente)
+    });
 
     testWidgets('375 px al 200 %: el aviso se lee y nada queda trabado',
         (tester) async {

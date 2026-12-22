@@ -394,8 +394,6 @@ void main() {
           ds.gate!.complete();
           await tester.pumpAndSettle();
         },
-        skip: ancho <
-            640, // QA #71: a 375 px, con todas las piletas elegidas «Deseleccionar todas» + el chip «N seleccionadas» desbordan 56 px a la derecha (preexistente)
       );
     }
   });

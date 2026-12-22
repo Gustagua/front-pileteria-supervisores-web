@@ -154,7 +154,11 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
                           ),
                           const SizedBox(height: 8),
                           // Seleccionar todas
-                          Row(
+                          // Wrap: en pantallas angostas o con texto grande el chip
+                          // baja a otra línea en vez de desbordar.
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               TextButton.icon(
                                 onPressed: _vm.toggleAllFiltered,
@@ -170,7 +174,6 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
                                       : 'Seleccionar todas',
                                 ),
                               ),
-                              const Spacer(),
                               if (selectedIds.isNotEmpty)
                                 Chip(
                                   label: Text(

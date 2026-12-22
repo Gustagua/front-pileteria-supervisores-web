@@ -496,9 +496,7 @@ void main() {
       expect(campo.right - guardar.right, lessThanOrEqualTo(1),
           reason: '«Guardar» termina ${campo.right - guardar.right} px antes '
               'del borde derecho del contenido: quedó pegado a la izquierda');
-    },
-        skip:
-            true); // QA #74: el pie pasó de Row(end) a Wrap sin ancho completo: «Cancelar»/«Guardar» quedan a la izquierda del diálogo en todos los formularios (antes a la derecha, como los AlertDialog hermanos)
+    });
   });
 
   group('Diálogos hermanos que guardan sin la regla (QA #74)', () {

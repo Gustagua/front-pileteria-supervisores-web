@@ -9,15 +9,16 @@ import '../admin/admin_view.dart';
 import '../hotels/hotels_view.dart';
 import '../reports/reports_view.dart';
 import '../ingresos/ingresos_view.dart';
+import '../tasks/overdue_tasks_view.dart';
 import 'shell_access.dart';
 import 'widgets/shell_message_view.dart';
 
 /// Tipo de pestaña activa.
-enum MainTab { hoteles, reportes, ingresos, admin }
+enum MainTab { hoteles, reportes, ingresos, tareas, admin }
 
 /// Shell principal con navegación por tabs.
 ///
-/// Contiene: Hoteles | Reportes | Ingresos | Admin
+/// Contiene: Hoteles | Reportes | Ingresos | Tareas | Admin
 ///
 /// Solo entran un admin y un supervisor de piletería ([ShellAccess]): con
 /// cualquier otro rol se muestra el aviso «Esta web es para supervisores» y
@@ -51,7 +52,7 @@ class MainShellView extends StatefulWidget {
   /// Cierre de sesión. Por defecto, `signOut` de Supabase.
   final Future<void> Function()? onSignOut;
 
-  /// Contenido de cada pestaña (siempre 4). Por defecto, las vistas reales.
+  /// Contenido de cada pestaña (siempre 5). Por defecto, las vistas reales.
   final List<Widget> Function(ShellAccess access)? bodyBuilder;
 
   @override
@@ -159,7 +160,13 @@ class _MainShellViewState extends State<MainShellView>
     }
   }
 
-  static const _tabLabels = ['Hoteles', 'Reportes', 'Ingresos', 'Admin'];
+  static const _tabLabels = [
+    'Hoteles',
+    'Reportes',
+    'Ingresos',
+    'Tareas',
+    'Admin',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -237,6 +244,7 @@ class _MainShellViewState extends State<MainShellView>
               const HotelsView(),
               const ReportsView(),
               const IngresosView(),
+              const OverdueTasksView(),
               AdminView(isAdmin: _access.isAdmin),
             ],
       ),

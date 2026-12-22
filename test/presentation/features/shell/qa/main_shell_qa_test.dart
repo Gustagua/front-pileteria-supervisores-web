@@ -69,7 +69,7 @@ Future<void> _cargarFuentes() async {
 /// vista sobrevive a los cambios de ancho.
 List<Widget> _cuerpo(ShellAccess access) => [
       const Center(child: TextField(key: Key('campo'))),
-      for (final t in ['Reportes', 'Ingresos', 'Admin'])
+      for (final t in ['Reportes', 'Ingresos', 'Tareas', 'Admin'])
         Center(child: Text('Contenido de $t')),
     ];
 
@@ -223,7 +223,7 @@ void main() {
       expect(_foco(), 'menu');
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      expect(find.byType(CheckedPopupMenuItem<int>), findsNWidgets(4));
+      expect(find.byType(CheckedPopupMenuItem<int>), findsNWidgets(5));
 
       // La primera flecha lleva el foco al primer ítem (Hoteles).
       for (var i = 0; i < 3; i++) {

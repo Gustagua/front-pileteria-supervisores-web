@@ -70,7 +70,7 @@ Future<void> _montar(
             currentUserId: () => 'u-1',
             onSignOut: () async {},
             bodyBuilder: (ShellAccess access) => [
-              for (final t in ['Hoteles', 'Reportes', 'Ingresos', 'Admin'])
+              for (final t in ['Hoteles', 'Reportes', 'Ingresos', 'Tareas', 'Admin'])
                 Center(child: Text('Contenido de $t')),
             ],
           ),

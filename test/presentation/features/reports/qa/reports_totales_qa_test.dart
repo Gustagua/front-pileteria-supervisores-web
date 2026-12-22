@@ -15,6 +15,9 @@ import 'package:gpg_web/presentation/features/reports/reports_view.dart';
 import 'package:gpg_web/presentation/features/reports/viewmodels/reports_list_view_model.dart';
 import 'package:gpg_web/presentation/features/reports/widgets/report_card.dart';
 import 'package:gpg_web/presentation/features/reports/widgets/reports_filters_panel.dart';
+import 'package:gpg_web/presentation/features/reports/widgets/reports_main_content.dart';
+import 'package:gpg_web/presentation/features/reports/widgets/reports_narrow_bar.dart';
+import 'package:gpg_web/presentation/features/reports/widgets/reports_review_panel.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -34,11 +37,6 @@ const _avisoTotales =
     'No pudimos cargar los totales. Revisá la conexión y volvé a intentar.';
 const _avisoLista =
     'No pudimos cargar los reportes. Revisá la conexión y volvé a intentar.';
-
-/// QA #56: con los totales caídos el panel de revisión muestra «0 reportes
-/// pendientes» junto al aviso (el texto de ese caso no está decidido; ver
-/// PENDIENTES). El implementador saca la marca cuando se decida.
-const _skipPanelRevision = true;
 
 final _raiz = GlobalKey();
 final _shotsDir = Platform.environment['QA_SHOTS_DIR'];
@@ -190,8 +188,16 @@ Color _colorDeTexto(WidgetTester tester, Finder f) {
       Colors.black;
 }
 
+/// «Reintentar» del aviso de los totales (el del centro de la vista): con los
+/// pendientes caídos el panel de revisión y la barra angosta traen el suyo,
+/// con el mismo texto.
+Finder get _reintentarTotales => find.descendant(
+      of: find.byType(ReportsMainContent),
+      matching: find.text('Reintentar'),
+    );
+
 Finder get _botonReintentar => find.ancestor(
-      of: find.text('Reintentar'),
+      of: _reintentarTotales,
       matching: find.bySubtype<ButtonStyleButton>(),
     );
 
@@ -307,7 +313,7 @@ void main() {
         await _capturar(tester, 'totales_error_1400_$t');
 
         expect(find.text(_avisoTotales), findsOneWidget);
-        expect(find.text('Reintentar'), findsOneWidget);
+        expect(_reintentarTotales, findsOneWidget);
         final tema = Theme.of(tester.element(find.byType(Scaffold).first));
         final c = _contraste(
           _colorDeTexto(tester, find.text(_avisoTotales)),
@@ -347,7 +353,7 @@ void main() {
       await _lista(tester, ds);
       ds.failOn.clear();
       ds.fallaIds = true;
-      await tester.tap(find.text('Reintentar'));
+      await tester.tap(_reintentarTotales);
       await tester.pump();
       await tester.pump();
       expect(find.text(_avisoTotales), findsOneWidget);
@@ -356,7 +362,7 @@ void main() {
           isNotNull,
           reason: 'el botón no queda trabado tras fallar');
       ds.fallaIds = false;
-      await tester.tap(find.text('Reintentar'));
+      await tester.tap(_reintentarTotales);
       await tester.pump();
       await tester.pump();
       expect(find.text(_avisoTotales), findsNothing);
@@ -370,7 +376,7 @@ void main() {
       ds.failOn.clear();
       final gate = Completer<void>();
       ds.statsGate = () => gate.future;
-      await tester.tap(find.text('Reintentar'));
+      await tester.tap(_reintentarTotales);
       await tester.pump();
       expect(
           tester.widget<ButtonStyleButton>(_botonReintentar).onPressed, isNull);
@@ -390,11 +396,11 @@ void main() {
       await _capturar(tester, 'totales_y_lista_error_1400');
       expect(find.text(_avisoTotales), findsOneWidget);
       expect(find.text(_avisoLista), findsWidgets);
-      expect(find.text('Reintentar'), findsNWidgets(2));
+      expect(_reintentarTotales, findsNWidgets(2));
 
       // «Reintentar» de la lista recarga también los totales.
       ds.failOn.clear();
-      await tester.tap(find.text('Reintentar').last);
+      await tester.tap(_reintentarTotales.last);
       await tester.pump();
       await tester.pump(const Duration(seconds: 8)); // se va el SnackBar
       await tester.pumpAndSettle();
@@ -451,7 +457,7 @@ void main() {
       await _lista(tester, ds);
       final nodo = tester.getSemantics(find.text(_avisoTotales));
       expect(nodo.label, contains('No pudimos cargar los totales'));
-      expect(find.bySemanticsLabel('Reintentar'), findsOneWidget);
+      expect(find.bySemanticsLabel('Reintentar'), findsNWidgets(2));
       handle.dispose();
     });
 
@@ -486,7 +492,7 @@ void main() {
       final ds = _ds()..failOn.add('getReportesCount');
       await _lista(tester, ds);
       ds.failOn.clear();
-      await tester.tap(find.text('Reintentar'));
+      await tester.tap(_reintentarTotales);
       await tester.pump();
       await tester.pump();
       final iniciar = tester.widget<ButtonStyleButton>(find.ancestor(
@@ -526,15 +532,256 @@ void main() {
 
     testWidgets('con los totales caídos, el panel de revisión no afirma 0',
         (tester) async {
-      // Ver PENDIENTES: el texto del panel con los totales caídos no está
-      // decidido. Hoy muestra «0 reportes pendientes» junto al aviso.
       final ds = _ds()..failOn.add('getReportesCount');
       await _lista(tester, ds);
       await _capturar(tester, 'totales_error_panel_revision_1400');
       expect(find.text('0'), findsNothing,
-          reason:
-              'el panel dice «0 reportes pendientes» con los totales caídos');
-    }, skip: _skipPanelRevision);
+          reason: 'el panel dice «0 reportes pendientes» con los totales caídos');
+    });
+  });
+
+  group('Panel de revisión con los pendientes caídos (#66)', () {
+    const leyenda = 'No pudimos cargar los pendientes';
+
+    Finder enPanel(Finder f) =>
+        find.descendant(of: find.byType(ReportsReviewPanel), matching: f);
+    Finder enBarra(Finder f) =>
+        find.descendant(of: find.byType(ReportsNarrowBar), matching: f);
+
+    ButtonStyleButton boton(WidgetTester tester, Finder texto) =>
+        tester.widget<ButtonStyleButton>(
+          find.ancestor(of: texto, matching: find.bySubtype<ButtonStyleButton>()),
+        );
+
+    testWidgets('sano: muestra el número y deja iniciar la revisión',
+        (tester) async {
+      await _lista(tester, _ds());
+      expect(enPanel(find.text('12')), findsOneWidget);
+      expect(enPanel(find.text('reportes pendientes')), findsOneWidget);
+      expect(find.text(leyenda), findsNothing);
+      expect(boton(tester, find.text('Iniciar revisión')).onPressed, isNotNull);
+    });
+
+    for (final falla in ['totales', 'pendientes', 'ids']) {
+      testWidgets('falla $falla: guion, leyenda y «Iniciar revisión» apagado',
+          (tester) async {
+        final ds = _ds();
+        switch (falla) {
+          case 'totales':
+            ds.failOn.add('getReportesCount');
+          case 'pendientes':
+            ds.fallaPendientes = true;
+          case 'ids':
+            ds.fallaIds = true;
+        }
+        await _lista(tester, ds);
+        await _capturar(tester, 'panel_revision_pendientes_error_$falla');
+        expect(enPanel(find.text('–')), findsOneWidget);
+        expect(enPanel(find.text('0')), findsNothing);
+        expect(enPanel(find.text('12')), findsNothing);
+        expect(enPanel(find.text('reportes pendientes')), findsNothing);
+        expect(enPanel(find.text(leyenda)), findsOneWidget);
+        expect(enPanel(find.text('Reintentar')), findsOneWidget);
+        expect(boton(tester, find.text('Iniciar revisión')).onPressed, isNull,
+            reason: 'no se puede iniciar con los pendientes sin conocer');
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('«Reintentar» del panel recupera el número y el botón',
+        (tester) async {
+      final ds = _ds()..fallaIds = true;
+      await _lista(tester, ds);
+      ds.fallaIds = false;
+      await tester.tap(enPanel(find.text('Reintentar')));
+      await tester.pump();
+      await tester.pump();
+      expect(enPanel(find.text('12')), findsOneWidget);
+      expect(find.text(leyenda), findsNothing);
+      expect(find.text(_avisoTotales), findsNothing);
+      expect(boton(tester, find.text('Iniciar revisión')).onPressed, isNotNull);
+    });
+
+    testWidgets('mientras recarga, «Reintentar» del panel queda inactivo y '
+        'un segundo toque no pide otra vez', (tester) async {
+      final ds = _ds()..failOn.add('getReportesCount');
+      await _lista(tester, ds);
+      ds.failOn.clear();
+      final gate = Completer<void>();
+      ds.statsGate = () => gate.future;
+      ds.calls.clear();
+      await tester.tap(enPanel(find.text('Reintentar')));
+      await tester.pump();
+      expect(boton(tester, enPanel(find.text('Reintentar'))).onPressed, isNull);
+      await tester.tap(enPanel(find.text('Reintentar')), warnIfMissed: false);
+      await tester.pump();
+      gate.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(ds.calls.where((c) => c == 'getReportesCount'), hasLength(2));
+      expect(enPanel(find.text('12')), findsOneWidget);
+    });
+
+    testWidgets('si «Reintentar» vuelve a fallar, el botón queda activo',
+        (tester) async {
+      final ds = _ds()..failOn.add('getReportesCount');
+      await _lista(tester, ds);
+      await tester.tap(enPanel(find.text('Reintentar')));
+      await tester.pump();
+      await tester.pump();
+      expect(enPanel(find.text('–')), findsOneWidget);
+      expect(boton(tester, enPanel(find.text('Reintentar'))).onPressed,
+          isNotNull);
+      expect(boton(tester, find.text('Iniciar revisión')).onPressed, isNull);
+    });
+
+    testWidgets('una recarga que falla tras una carga buena no deja el número '
+        'viejo', (tester) async {
+      final ds = _ds();
+      final vm = await _lista(tester, ds);
+      expect(enPanel(find.text('12')), findsOneWidget);
+      ds.failOn.add('getReportesCount');
+      await vm.refresh();
+      await tester.pump();
+      expect(enPanel(find.text('12')), findsNothing);
+      expect(enPanel(find.text('–')), findsOneWidget);
+      expect(boton(tester, find.text('Iniciar revisión')).onPressed, isNull);
+    });
+
+    testWidgets('volver atrás y reentrar con los pendientes caídos sigue '
+        'avisando', (tester) async {
+      final ds = _ds()..failOn.add('getReportesCount');
+      await _lista(tester, ds);
+      await tester.pumpWidget(const SizedBox());
+      await _lista(tester, ds);
+      expect(enPanel(find.text(leyenda)), findsOneWidget);
+      expect(enPanel(find.text('0')), findsNothing);
+    });
+
+    testWidgets('semántica: la leyenda es región viva y el guion no se lee',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      final ds = _ds()..failOn.add('getReportesCount');
+      await _lista(tester, ds);
+      final nodo = tester.getSemantics(enPanel(find.text(leyenda)));
+      expect(nodo.label, contains(leyenda));
+      expect(find.bySemanticsLabel('–'), findsNothing);
+      handle.dispose();
+    });
+
+    for (final (ancho, alto, escala, nombre) in [
+      (800.0, 700.0, 1.0, '800'),
+      (1000.0, 700.0, 1.0, '1000'),
+      (1400.0, 900.0, 1.0, '1400'),
+    ]) {
+      for (final oscuro in [false, true]) {
+        final t = oscuro ? 'oscuro' : 'claro';
+        testWidgets('panel a $nombre ($t): sin desbordes y botón ≥ 40 px',
+            (tester) async {
+          final ds = _ds()..failOn.add('getReportesCount');
+          await _lista(tester, ds,
+              ancho: ancho, alto: alto, textScale: escala, oscuro: oscuro);
+          await _capturar(tester, 'panel_revision_error_${nombre}_$t');
+          expect(tester.takeException(), isNull);
+          final boton = tester.getRect(find.ancestor(
+              of: enPanel(find.text('Reintentar')),
+              matching: find.bySubtype<ButtonStyleButton>()));
+          expect(boton.height, greaterThanOrEqualTo(40));
+          final aviso = tester.getRect(enPanel(find.text(leyenda)));
+          expect(aviso.left, greaterThanOrEqualTo(0));
+          expect(aviso.right, lessThanOrEqualTo(ancho));
+        });
+      }
+    }
+
+    group('con menos de 800 px (barra angosta)', () {
+      testWidgets('sano: sin aviso y «Iniciar revisión» activo',
+          (tester) async {
+        await _lista(tester, _ds(), ancho: 600, alto: 800);
+        expect(find.text(leyenda), findsNothing);
+        expect(boton(tester, find.text('Iniciar revisión')).onPressed,
+            isNotNull);
+      });
+
+      for (final falla in ['totales', 'ids']) {
+        testWidgets('falla $falla: aviso con «Reintentar» y botón apagado',
+            (tester) async {
+          final ds = _ds();
+          if (falla == 'totales') {
+            ds.failOn.add('getReportesCount');
+          } else {
+            ds.fallaIds = true;
+          }
+          await _lista(tester, ds, ancho: 600, alto: 800);
+          await _capturar(tester, 'barra_angosta_pendientes_error_$falla');
+          expect(enBarra(find.text(leyenda)), findsOneWidget);
+          expect(enBarra(find.text('Reintentar')), findsOneWidget);
+          expect(find.byType(ReportsReviewPanel), findsNothing);
+          expect(
+              boton(tester, enBarra(find.text('Iniciar revisión'))).onPressed,
+              isNull);
+          expect(tester.takeException(), isNull);
+        });
+      }
+
+      testWidgets('«Reintentar» de la barra recupera el botón y saca el aviso',
+          (tester) async {
+        final ds = _ds()..failOn.add('getReportesCount');
+        await _lista(tester, ds, ancho: 600, alto: 800);
+        ds.failOn.clear();
+        await tester.tap(enBarra(find.text('Reintentar')));
+        await tester.pump();
+        await tester.pump();
+        expect(find.text(leyenda), findsNothing);
+        expect(find.text(_avisoTotales), findsNothing);
+        expect(boton(tester, find.text('Iniciar revisión')).onPressed,
+            isNotNull);
+      });
+
+      testWidgets('mientras recarga, «Reintentar» de la barra queda inactivo',
+          (tester) async {
+        final ds = _ds()..failOn.add('getReportesCount');
+        await _lista(tester, ds, ancho: 600, alto: 800);
+        ds.failOn.clear();
+        final gate = Completer<void>();
+        ds.statsGate = () => gate.future;
+        ds.calls.clear();
+        await tester.tap(enBarra(find.text('Reintentar')));
+        await tester.pump();
+        expect(boton(tester, enBarra(find.text('Reintentar'))).onPressed,
+            isNull);
+        await tester.tap(enBarra(find.text('Reintentar')), warnIfMissed: false);
+        await tester.pump();
+        gate.complete();
+        await tester.pump();
+        await tester.pump();
+        expect(ds.calls.where((c) => c == 'getReportesCount'), hasLength(2));
+      });
+
+      for (final (ancho, alto, escala, nombre) in [
+        (320.0, 568.0, 1.0, '320'),
+        (320.0, 568.0, 2.0, '320_x2'),
+        (375.0, 667.0, 1.0, '375'),
+      ]) {
+        for (final oscuro in [false, true]) {
+          final t = oscuro ? 'oscuro' : 'claro';
+          testWidgets('barra a $nombre ($t): sin desbordes y se alcanza',
+              (tester) async {
+            final ds = _ds()..failOn.add('getReportesCount');
+            await _lista(tester, ds,
+                ancho: ancho, alto: alto, textScale: escala, oscuro: oscuro);
+            await _capturar(tester, 'barra_angosta_error_${nombre}_$t');
+            expect(tester.takeException(), isNull);
+            final aviso = tester.getRect(enBarra(find.text(leyenda)));
+            expect(aviso.left, greaterThanOrEqualTo(0));
+            expect(aviso.right, lessThanOrEqualTo(ancho));
+            final b = tester.getRect(enBarra(find.text('Reintentar')));
+            expect(b.right, lessThanOrEqualTo(ancho));
+            expect(b.left, greaterThanOrEqualTo(0));
+          });
+        }
+      }
+    });
   });
 
   group('Rango de fechas', () {

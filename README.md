@@ -32,15 +32,19 @@ docker compose -p mi-agente -f compose.dev.yml run --rm flutter flutter test
 
 ### Libs compartidas: de dónde se resuelven
 
-`gustagua_core` y `gustagua_ui` se declaran en `pubspec.yaml` con `url: https://github.com/Gustagua/lib-*.git` y `ref: vX.Y.Z`. La URL **se queda en GitHub** a propósito: es la única que ven todos los consumidores (Docker local, CI de Forgejo, Actions de deploy y Codemagic); la forja corre en `localhost` y esos pipelines no la alcanzan.
+`gustagua_core` y `gustagua_ui` se declaran en `pubspec.yaml` con `url: https://github.com/Gustagua/lib-*.git` y `ref: vX.Y.Z`. La URL **se queda en GitHub** a propósito: es la que alcanzan todos los consumidores, incluidos Actions de deploy y Codemagic.
 
-GitHub es de solo lectura: **nadie empuja a mano** (ni personas ni agentes). Según el punto 2 de [ADR-004](https://github.com/Gustagua/docs-organizacion/blob/main/docs/decisiones/ADR-004-deploys-en-github-y-espejo-autenticado.md), los tags `v*` de `lib-core` y `lib-ui`, igual que los tags de deploy (`deploy@*`, `deploy/mobile/*`), **se envían a GitHub en el momento** de crearlos en Forgejo, sin esperar al espejo semanal: así GitHub Actions y Codemagic los resuelven enseguida. El resto (`develop` y las ramas de trabajo) sigue con el espejo semanal Forgejo -> GitHub. **Ese envío inmediato todavía está apagado** (lo arma infra): mientras siga así, los tags de las libs llegan recién con el espejo y el paso manual de enviar el tag sigue haciendo falta. Por eso el orden para subir una lib es:
+En **desarrollo (Docker) y en el CI de Forgejo** esa URL se reescribe a la copia local de la forja: la carpeta `/datos/gustagua-libs` (la mantiene infra, se actualiza cada minuto) se monta en solo lectura y su `gitconfig` (`GIT_CONFIG_SYSTEM`, con `insteadOf`) manda las dos libs a esa copia. `pubspec.yaml` y `pubspec.lock` no cambian. La carpeta se puede cambiar con la variable `GUSTAGUA_LIBS`; en una PC sin esa carpeta, las libs salen de GitHub.
+
+Por decisión de Cristian (22/12/2026), **GitHub se actualiza recién al pasar a producción**, con los tags incluidos, y **nadie empuja a mano** (ni personas ni agentes). El orden para subir una lib es:
 
 1. Mergear el cambio en la lib (en la forja) y crear el tag `vX.Y.Z` (`lib-core` primero, después `lib-ui`).
-2. **Esperar a que el tag esté en GitHub**: se comprueba con `git ls-remote --tags https://github.com/Gustagua/lib-core.git vX.Y.Z`. Con el envío inmediato encendido, el tag aparece solo en GitHub; mientras siga apagado, se le pide a infra que lo envíe (o que corra el espejo) antes de seguir.
-3. Recién entonces subir el `ref` en `pubspec.yaml`, correr `flutter pub get` en Docker (actualiza `pubspec.lock`: `resolved-ref` es el SHA del tag) y commitear ambos archivos. Con un `ref` que todavía no está en GitHub, `pub get` falla en Docker, CI y deploy.
+2. Esperar a que el tag esté en la copia local: `git ls-remote --tags /datos/gustagua-libs/lib-core.git vX.Y.Z`.
+3. Subir el `ref` en `pubspec.yaml`, correr `flutter pub get` en Docker (actualiza `pubspec.lock`: `resolved-ref` es el SHA del tag) y commitear ambos archivos.
 
-Si algún día la URL pasa a la forja, es una decisión de Cristian (deploys y espejo) y un cambio coordinado en todas las apps.
+**Los releases (Actions de deploy y Codemagic) siguen compilando contra GitHub**: antes de publicar, los tags que usa `pubspec.yaml` tienen que estar allá.
+
+Si algún día la URL de `pubspec.yaml` pasa a la forja, es una decisión de Cristian (deploys y espejo) y un cambio coordinado en todas las apps.
 
 ### Reporte de errores (Sentry)
 

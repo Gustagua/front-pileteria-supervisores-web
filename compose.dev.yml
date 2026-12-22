@@ -5,7 +5,11 @@ services:
       dockerfile: dockerfile.dev
     # Una imagen por repo (misma con cualquier `-p`): se reconstruye solo si cambia dockerfile.dev.
     image: front-pileteria-supervisores-web-dev:latest
+    # lib-core y lib-ui salen de la copia local de Forgejo (README, «Libs compartidas»).
+    environment:
+      GIT_CONFIG_SYSTEM: /gustagua-libs/gitconfig
     volumes:
+      - ${GUSTAGUA_LIBS:-/datos/gustagua-libs}:/gustagua-libs:ro
       - .:/app
       - pub_cache:/pub-cache
       - gradle_cache:/gradle-cache

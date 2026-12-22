@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../viewmodels/trabajadores_view_model.dart';
+import '../../widgets/admin_form_dialog.dart';
 import '../worker_form_rules.dart';
 import 'worker_phone_error.dart';
 
@@ -225,8 +226,10 @@ Future<void> showWorkerCreateDialog(
                         child: const Text('Cancelar'),
                       ),
                       const SizedBox(width: 12),
-                      FilledButton(
-                        onPressed: isCreating || phoneError() != null
+                      AdminSaveButton(
+                        label: 'Crear',
+                        busy: isCreating,
+                        onPressed: phoneError() != null
                             ? null
                             : () async {
                                 // Validaciones
@@ -277,14 +280,6 @@ Future<void> showWorkerCreateDialog(
                                   });
                                 }
                               },
-                        child: isCreating
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Text('Crear'),
                       ),
                     ],
                   ),

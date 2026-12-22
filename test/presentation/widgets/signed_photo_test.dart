@@ -112,6 +112,30 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
+  testWidgets(
+      '403 del servidor: no se muestra la foto, sale el aviso y no se '
+      'reintenta solo', (tester) async {
+    signer.failWith = const PhotoUrlException(
+      'sin_acceso',
+      status: 403,
+      message: 'No tenés acceso a esta foto.',
+    );
+    await _montar(tester, service, _foto);
+    await _asentar(tester);
+
+    expect(find.text(photoLoadErrorMessage), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(signer.calls, hasLength(1));
+
+    // Solo el toque del usuario vuelve a pedir; nunca queda un indicador
+    // trabado.
+    await tester.tap(find.text(photoLoadErrorMessage));
+    await _asentar(tester);
+    expect(find.text(photoLoadErrorMessage), findsOneWidget);
+    expect(signer.calls, hasLength(2));
+  });
+
   testWidgets('tocar el error vuelve a pedir el link', (tester) async {
     await _montar(tester, service, _foto);
     await _asentar(tester);

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/logger.dart';
 import '../../../core/service_locator.dart';
 import '../../../data/datasources/report_datasource.dart';
 import '../admin/widgets/admin_load_error.dart';
@@ -73,7 +72,7 @@ class _ReportDetailViewState extends State<ReportDetailView> {
   @override
   void initState() {
     super.initState();
-    VpgLogger.info(
+    ServiceLocator.instance.logger.info(
         'ReportDetailView initState para reporte ${widget.reporteId}');
     _viewModel.addListener(_onChanged);
     unawaited(_viewModel.load());

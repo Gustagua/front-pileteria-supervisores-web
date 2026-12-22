@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/logger.dart';
 import '../viewmodels/admin_list_view_model.dart';
 import 'admin_load_error.dart';
+import '../../../../core/service_locator.dart';
 
 /// Monta el [AdminListViewModel] de una sección de Administración.
 ///
@@ -56,8 +56,8 @@ class _AdminSectionHostState<VM extends AdminListViewModel<dynamic>>
     if (!mounted || _viewModel.loadErrorCount == _shownErrors) return;
     _shownErrors = _viewModel.loadErrorCount;
     // El texto técnico va solo al reporte de errores, nunca a la pantalla.
-    VpgLogger.error('Error cargando ${widget.sectionLabel}',
-        error: _viewModel.loadError);
+    ServiceLocator.instance.logger.error('Error cargando ${widget.sectionLabel}',
+        exception: _viewModel.loadError);
   }
 
   @override

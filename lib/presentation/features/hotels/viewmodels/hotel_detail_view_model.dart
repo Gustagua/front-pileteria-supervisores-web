@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../../core/logger.dart';
 import '../../../../data/datasources/hotel_datasource.dart';
 import '../../../../domain/entities/hotel_dia.dart';
 import 'hotel_display.dart';
+import '../../../../core/service_locator.dart';
 
 /// Estado del panel derecho del detalle de un hotel: horarios del piletero y
 /// productos usados en el día.
@@ -70,7 +70,7 @@ class HotelDetailViewModel extends ChangeNotifier {
       _loadError = null;
     } catch (e, stack) {
       if (generation != _generation) return;
-      VpgLogger.error('Cargando panel del hotel', error: e, stack: stack);
+      ServiceLocator.instance.logger.error('Cargando panel del hotel', exception: e, stackTrace: stack);
       _ingresos = IngresosDelDia.vacio;
       _productos = const [];
       _loadError = e;

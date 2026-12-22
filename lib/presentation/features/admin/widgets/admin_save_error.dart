@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../core/service_locator.dart';
 
-import '../../../../core/logger.dart';
 
 /// Aviso cuando falla un guardado (o una acción que escribe) en
 /// Administración. Dice qué pasó y qué hacer; el detalle técnico nunca se
@@ -20,8 +20,8 @@ String applyPresetPartialErrorMessage(int applied, int total) =>
 
 /// Manda el detalle técnico de un guardado fallido al reporte de errores.
 void logAdminSaveError(Object error, [StackTrace? stack]) {
-  VpgLogger.error('Error guardando en Administración',
-      error: error, stack: stack);
+  ServiceLocator.instance.logger.error('Error guardando en Administración',
+      exception: error, stackTrace: stack);
 }
 
 /// Reporta [error] y devuelve el aviso para mostrar al usuario

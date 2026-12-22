@@ -7,6 +7,7 @@ import '../data/datasources/report_datasource.dart';
 import '../data/datasources/tarea_datasource.dart';
 import '../data/services/photo_url_service.dart';
 import '../data/services/sign_read_photo_url_signer.dart';
+import 'logger.dart';
 
 /// Contenedor de servicios y dependencias para GPG Web.
 ///
@@ -42,6 +43,15 @@ class ServiceLocator {
 
   /// Cliente de Supabase.
   SupabaseClientConfig get supabase => SupabaseClientConfig();
+
+  LoggerPort? _logger;
+
+  /// Logger de la app: implementa el `LoggerPort` de `gustagua_core` y reporta los errores a
+  /// Sentry ([VpgLogger]). Los datasources lo reciben por parámetro y, sin él, usan este.
+  LoggerPort get logger => _logger ??= VpgLogger();
+
+  /// Reemplaza el logger (solo para tests).
+  set logger(LoggerPort? value) => _logger = value;
 
   AdminDatasource? _adminDatasource;
 

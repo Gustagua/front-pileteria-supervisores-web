@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/logger.dart';
 import 'cross_schema_resolver.dart';
+import '../../core/service_locator.dart';
 
 /// Query base para reportes con relaciones del mismo schema.
 const _reporteSelectQuery = '''
@@ -19,12 +20,17 @@ const _reporteSelectQuery = '''
 /// resolviendo manualmente las relaciones cross-schema.
 class ReportQueryDatasource {
   /// [client] permite inyectar un cliente (tests); sin él se usa el de la app.
-  ReportQueryDatasource({SupabaseClient? client}) : _injectedClient = client;
+  ReportQueryDatasource({SupabaseClient? client, LoggerPort? logger})
+      : _injectedClient = client,
+        _injectedLogger = logger;
 
   final SupabaseClient? _injectedClient;
+  final LoggerPort? _injectedLogger;
+
+  LoggerPort get _logger => _injectedLogger ?? ServiceLocator.instance.logger;
 
   SupabaseClient get _client => _injectedClient ?? SupabaseClientConfig.client;
-  late final CrossSchemaResolver _resolver = CrossSchemaResolver(_client);
+  late final CrossSchemaResolver _resolver = CrossSchemaResolver(_client, _logger);
 
   /// Obtiene reportes con datos relacionados resueltos.
   Future<List<ReporteConDatos>> getReportesConDatos({
@@ -35,7 +41,7 @@ class ReportQueryDatasource {
     int limit = 20,
   }) async {
     final stopwatch = Stopwatch()..start();
-    VpgLogger.query('reportes', schema: 'pileteria', filters: {
+    _logger.query('reportes', schema: 'pileteria', filters: {
       'fechaDesde': fechaDesde?.toIso8601String(),
       'fechaHasta': fechaHasta?.toIso8601String(),
       'soloSinRevisar': soloSinRevisar,
@@ -57,7 +63,7 @@ class ReportQueryDatasource {
     final reportesResponse = await query
         .order('realizado_en', ascending: false)
         .range(offset, offset + limit - 1);
-    VpgLogger.queryResult('reportes', (reportesResponse as List).length);
+    _logger.queryResult('reportes', (reportesResponse as List).length);
 
     final reportes = reportesResponse as List;
     if (reportes.isEmpty) return [];
@@ -65,7 +71,7 @@ class ReportQueryDatasource {
     final result = await _resolveReportesRelations(reportes.cast<Map<String, dynamic>>());
 
     stopwatch.stop();
-    VpgLogger.info('getReportesConDatos completado', ctx: {
+    _logger.info('getReportesConDatos completado', ctx: {
       'reportes': result.length,
       'duracion_ms': stopwatch.elapsedMilliseconds,
     });
@@ -233,7 +239,7 @@ class ReportQueryDatasource {
     int limit = 20,
   }) async {
     final stopwatch = Stopwatch()..start();
-    VpgLogger.query('reportes', schema: 'pileteria', filters: {
+    _logger.query('reportes', schema: 'pileteria', filters: {
       'fechaDesde': fechaDesde?.toIso8601String(),
       'fechaHasta': fechaHasta?.toIso8601String(),
       'hotelId': hotelId,
@@ -285,7 +291,7 @@ class ReportQueryDatasource {
     final reportesResponse = await query
         .order('realizado_en', ascending: false)
         .range(offset, offset + limit - 1);
-    VpgLogger.queryResult('reportes', (reportesResponse as List).length);
+    _logger.queryResult('reportes', (reportesResponse as List).length);
 
     var reportes = reportesResponse as List;
     if (reportes.isEmpty) return [];
@@ -306,7 +312,7 @@ class ReportQueryDatasource {
     final result = await _resolveReportesRelations(reportesFiltrados);
 
     stopwatch.stop();
-    VpgLogger.info('getReportesConFiltros completado', ctx: {
+    _logger.info('getReportesConFiltros completado', ctx: {
       'reportes': result.length,
       'duracion_ms': stopwatch.elapsedMilliseconds,
     });

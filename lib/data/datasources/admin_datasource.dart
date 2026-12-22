@@ -2,13 +2,19 @@ import 'package:gustagua_core/gustagua_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/logger.dart';
+import '../../core/service_locator.dart';
 
 /// Datasource centralizado para operaciones CRUD de administración.
 class AdminDatasource {
   /// [client] permite inyectar un cliente (tests); sin él se usa el de la app.
-  AdminDatasource({SupabaseClient? client}) : _injectedClient = client;
+  AdminDatasource({SupabaseClient? client, LoggerPort? logger})
+      : _injectedClient = client,
+        _injectedLogger = logger;
 
   final SupabaseClient? _injectedClient;
+  final LoggerPort? _injectedLogger;
+
+  LoggerPort get _logger => _injectedLogger ?? ServiceLocator.instance.logger;
 
   SupabaseClient get _client => _injectedClient ?? SupabaseClientConfig.client;
 
@@ -17,32 +23,32 @@ class AdminDatasource {
   // ============================================================
 
   Future<List<Cuenta>> getCuentas() async {
-    VpgLogger.query('cuentas', schema: 'clients');
+    _logger.query('cuentas', schema: 'clients');
     final response = await _client
         .schema('clients')
         .from('cuentas')
         .select()
         .order('nombre');
-    VpgLogger.queryResult('cuentas', (response as List).length);
+    _logger.queryResult('cuentas', (response as List).length);
     return (response as List)
         .map((e) => Cuenta.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 
   Future<Cuenta> createCuenta(Map<String, dynamic> data) async {
-    VpgLogger.mutation('INSERT', 'cuentas', schema: 'clients', data: data);
+    _logger.mutation('INSERT', 'cuentas', schema: 'clients', data: data);
     final response = await _client
         .schema('clients')
         .from('cuentas')
         .insert(data)
         .select()
         .single();
-    VpgLogger.mutationSuccess('INSERT', 'cuentas');
+    _logger.mutationSuccess('INSERT', 'cuentas');
     return Cuenta.fromJson(response);
   }
 
   Future<Cuenta> updateCuenta(String id, Map<String, dynamic> data) async {
-    VpgLogger.mutation('UPDATE', 'cuentas', schema: 'clients', data: {'id': id, ...data});
+    _logger.mutation('UPDATE', 'cuentas', schema: 'clients', data: {'id': id, ...data});
     final response = await _client
         .schema('clients')
         .from('cuentas')
@@ -50,14 +56,14 @@ class AdminDatasource {
         .eq('id', id)
         .select()
         .single();
-    VpgLogger.mutationSuccess('UPDATE', 'cuentas');
+    _logger.mutationSuccess('UPDATE', 'cuentas');
     return Cuenta.fromJson(response);
   }
 
   Future<void> deleteCuenta(String id) async {
-    VpgLogger.mutation('DELETE', 'cuentas', schema: 'clients', data: {'id': id});
+    _logger.mutation('DELETE', 'cuentas', schema: 'clients', data: {'id': id});
     await _client.schema('clients').from('cuentas').delete().eq('id', id);
-    VpgLogger.mutationSuccess('DELETE', 'cuentas');
+    _logger.mutationSuccess('DELETE', 'cuentas');
   }
 
   // ============================================================
@@ -66,14 +72,14 @@ class AdminDatasource {
 
   /// Piscina con nombre de cuenta (resuelve join cross-schema).
   Future<List<(Piscina, String?)>> getPiscinasConCuenta() async {
-    VpgLogger.query('piscinas', schema: 'pileteria');
+    _logger.query('piscinas', schema: 'pileteria');
     // Query 1: Piscinas
     final piscinasResponse = await _client
         .schema('pileteria')
         .from('piscinas')
         .select()
         .order('nombre');
-    VpgLogger.queryResult('piscinas', (piscinasResponse as List).length);
+    _logger.queryResult('piscinas', (piscinasResponse as List).length);
     
     final piscinas = (piscinasResponse as List)
         .map((e) => Piscina.fromJson(e as Map<String, dynamic>))
@@ -83,13 +89,13 @@ class AdminDatasource {
     
     // Query 2: Cuentas de esas piscinas
     final cuentaIds = piscinas.map((p) => p.cuentaId).toSet().toList();
-    VpgLogger.query('cuentas', schema: 'clients', filters: {'ids': cuentaIds.length});
+    _logger.query('cuentas', schema: 'clients', filters: {'ids': cuentaIds.length});
     final cuentasResponse = await _client
         .schema('clients')
         .from('cuentas')
         .select('id, nombre')
         .inFilter('id', cuentaIds);
-    VpgLogger.queryResult('cuentas', (cuentasResponse as List).length);
+    _logger.queryResult('cuentas', (cuentasResponse as List).length);
     
     final cuentasMap = <String, String>{};
     for (final c in cuentasResponse as List) {
@@ -101,27 +107,27 @@ class AdminDatasource {
   }
 
   Future<List<Piscina>> getPiscinas() async {
-    VpgLogger.query('piscinas', schema: 'pileteria');
+    _logger.query('piscinas', schema: 'pileteria');
     final response = await _client
         .schema('pileteria')
         .from('piscinas')
         .select()
         .order('nombre');
-    VpgLogger.queryResult('piscinas', (response as List).length);
+    _logger.queryResult('piscinas', (response as List).length);
     return (response as List)
         .map((e) => Piscina.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 
   Future<Piscina> createPiscina(Map<String, dynamic> data) async {
-    VpgLogger.mutation('INSERT', 'piscinas', schema: 'pileteria', data: data);
+    _logger.mutation('INSERT', 'piscinas', schema: 'pileteria', data: data);
     final response = await _client
         .schema('pileteria')
         .from('piscinas')
         .insert(data)
         .select()
         .single();
-    VpgLogger.mutationSuccess('INSERT', 'piscinas');
+    _logger.mutationSuccess('INSERT', 'piscinas');
     return Piscina.fromJson(response);
   }
 
@@ -1017,7 +1023,7 @@ class AdminDatasource {
     required DateTime fechaInicio,
     required DateTime fechaFin,
   }) async {
-    VpgLogger.query('rpc:get_cuenta_piscinas_stats', schema: 'pileteria');
+    _logger.query('rpc:get_cuenta_piscinas_stats', schema: 'pileteria');
     final response = await _client.schema('pileteria').rpc(
       'get_cuenta_piscinas_stats',
       params: {
@@ -1026,7 +1032,7 @@ class AdminDatasource {
         'p_fecha_fin': fechaFin.toUtc().toIso8601String(),
       },
     );
-    VpgLogger.queryResult('piscinas_stats', response.length);
+    _logger.queryResult('piscinas_stats', response.length);
     return response.cast<Map<String, dynamic>>();
   }
 
@@ -1036,7 +1042,7 @@ class AdminDatasource {
     required DateTime fechaInicio,
     required DateTime fechaFin,
   }) async {
-    VpgLogger.query('rpc:get_cuenta_productos_resumen', schema: 'pileteria');
+    _logger.query('rpc:get_cuenta_productos_resumen', schema: 'pileteria');
     final response = await _client.schema('pileteria').rpc(
       'get_cuenta_productos_resumen',
       params: {
@@ -1045,7 +1051,7 @@ class AdminDatasource {
         'p_fecha_fin': fechaFin.toUtc().toIso8601String(),
       },
     );
-    VpgLogger.queryResult('productos_resumen', response.length);
+    _logger.queryResult('productos_resumen', response.length);
     return response.cast<Map<String, dynamic>>();
   }
 
@@ -1055,7 +1061,7 @@ class AdminDatasource {
     required DateTime fechaInicio,
     required DateTime fechaFin,
   }) async {
-    VpgLogger.query('rpc:get_cuenta_ingresos_stats', schema: 'pileteria');
+    _logger.query('rpc:get_cuenta_ingresos_stats', schema: 'pileteria');
     final response = await _client.schema('pileteria').rpc(
       'get_cuenta_ingresos_stats',
       params: {
@@ -1064,7 +1070,7 @@ class AdminDatasource {
         'p_fecha_fin': fechaFin.toUtc().toIso8601String(),
       },
     );
-    VpgLogger.queryResult('ingresos_stats', response == null ? 0 : 1);
+    _logger.queryResult('ingresos_stats', response == null ? 0 : 1);
     if (response is List && response.isNotEmpty) {
       return response.first as Map<String, dynamic>;
     }

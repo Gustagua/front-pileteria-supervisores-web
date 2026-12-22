@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
-import '../../../../core/logger.dart';
 import '../../../../data/datasources/report_datasource.dart';
 import '../../../../domain/entities/report_photos.dart';
 import 'report_tasks_analysis.dart';
+import '../../../../core/service_locator.dart';
 
 /// Estado del detalle de un reporte: datos cargados, foto seleccionada,
 /// «marcar revisado» en curso y clasificación de tareas.
@@ -111,14 +111,14 @@ class ReportDetailViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       final data = await (loadReporte ?? datasource.getReporteById)(_reporteId);
-      VpgLogger.info('Reporte cargado: ${data?.reporte.id}');
+      ServiceLocator.instance.logger.info('Reporte cargado: ${data?.reporte.id}');
       if (generation != _loadGeneration) return;
       _setData(data);
       _loadError = null;
       _isLoading = false;
       notifyListeners();
     } catch (e, stack) {
-      VpgLogger.error('Error cargando reporte', error: e, stack: stack);
+      ServiceLocator.instance.logger.error('Error cargando reporte', exception: e, stackTrace: stack);
       if (generation != _loadGeneration) return;
       _loadError = e;
       _loadErrorCount++;
@@ -162,11 +162,11 @@ class ReportDetailViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       await datasource.marcarRevisado(data.reporte.id, userId);
-      VpgLogger.info('Reporte ${data.reporte.id} marcado como revisado');
+      ServiceLocator.instance.logger.info('Reporte ${data.reporte.id} marcado como revisado');
       await load();
       return true;
     } catch (e) {
-      VpgLogger.error('Error marcando reporte', error: e);
+      ServiceLocator.instance.logger.error('Error marcando reporte', exception: e);
       _markError = e;
       _markErrorCount++;
       return false;

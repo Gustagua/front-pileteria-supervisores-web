@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/logger.dart';
 import '../models/ingreso_stats.dart';
+import '../../core/service_locator.dart';
 
 /// Ingreso con datos relacionados (piletero, cuenta).
 class IngresoConDatos {
@@ -25,9 +26,14 @@ class IngresoConDatos {
 /// Por eso usamos queries separadas.
 class IngresoDatasource {
   /// [client] permite inyectar un cliente (tests); sin él se usa el de la app.
-  IngresoDatasource({SupabaseClient? client}) : _injectedClient = client;
+  IngresoDatasource({SupabaseClient? client, LoggerPort? logger})
+      : _injectedClient = client,
+        _injectedLogger = logger;
 
   final SupabaseClient? _injectedClient;
+  final LoggerPort? _injectedLogger;
+
+  LoggerPort get _logger => _injectedLogger ?? ServiceLocator.instance.logger;
 
   SupabaseClient get _client => _injectedClient ?? SupabaseClientConfig.client;
 
@@ -42,7 +48,7 @@ class IngresoDatasource {
     int limit = 50,
   }) async {
     final stopwatch = Stopwatch()..start();
-    VpgLogger.query('ingresos', schema: 'pileteria', filters: {
+    _logger.query('ingresos', schema: 'pileteria', filters: {
       'fechaDesde': fechaDesde?.toIso8601String(),
       'tipo': tipo?.name,
       'pileteroId': pileteroId,
@@ -71,7 +77,7 @@ class IngresoDatasource {
     final ingresosResponse = await query
         .order('timestamp', ascending: false)
         .range(offset, offset + limit - 1);
-    VpgLogger.queryResult('ingresos', (ingresosResponse as List).length);
+    _logger.queryResult('ingresos', (ingresosResponse as List).length);
 
     final ingresos = (ingresosResponse as List)
         .map((e) => Ingreso.fromJson(e as Map<String, dynamic>))
@@ -84,7 +90,7 @@ class IngresoDatasource {
     final cuentaIds = ingresos.map((i) => i.cuentaId).toSet().toList();
 
     // Query 2: Profiles (cross-schema: worker.profiles)
-    VpgLogger.query('profiles', schema: 'worker', filters: {'ids': pileteroIds.length});
+    _logger.query('profiles', schema: 'worker', filters: {'ids': pileteroIds.length});
     final profilesMap = <String, String>{};
     if (pileteroIds.isNotEmpty) {
       final profilesResponse = await _client
@@ -101,7 +107,7 @@ class IngresoDatasource {
     }
 
     // Query 3: Cuentas (cross-schema: clients.cuentas)
-    VpgLogger.query('cuentas', schema: 'clients', filters: {'ids': cuentaIds.length});
+    _logger.query('cuentas', schema: 'clients', filters: {'ids': cuentaIds.length});
     final cuentasMap = <String, String>{};
     if (cuentaIds.isNotEmpty) {
       final cuentasResponse = await _client
@@ -125,7 +131,7 @@ class IngresoDatasource {
     }).toList();
     
     stopwatch.stop();
-    VpgLogger.info('getIngresos completado', ctx: {
+    _logger.info('getIngresos completado', ctx: {
       'ingresos': result.length,
       'duracion_ms': stopwatch.elapsedMilliseconds,
     });
@@ -174,7 +180,7 @@ class IngresoDatasource {
     String? cuentaId,
   }) async {
     final stopwatch = Stopwatch()..start();
-    VpgLogger.query('get_visitas_timeline', schema: 'pileteria', filters: {
+    _logger.query('get_visitas_timeline', schema: 'pileteria', filters: {
       'fechaDesde': fechaDesde.toIso8601String(),
       'pileteroId': pileteroId,
       'cuentaId': cuentaId,
@@ -195,7 +201,7 @@ class IngresoDatasource {
         .toList();
 
     stopwatch.stop();
-    VpgLogger.info('getVisitasTimeline completado', ctx: {
+    _logger.info('getVisitasTimeline completado', ctx: {
       'visitas': result.length,
       'duracion_ms': stopwatch.elapsedMilliseconds,
     });
@@ -210,7 +216,7 @@ class IngresoDatasource {
     String? pileteroId,
     String? cuentaId,
   }) async {
-    VpgLogger.query('get_ingresos_stats_by_group', schema: 'pileteria', filters: {
+    _logger.query('get_ingresos_stats_by_group', schema: 'pileteria', filters: {
       'groupBy': groupBy,
       'pileteroId': pileteroId,
       'cuentaId': cuentaId,
@@ -239,7 +245,7 @@ class IngresoDatasource {
     String? pileteroId,
     String? cuentaId,
   }) async {
-    VpgLogger.query('get_ingresos_summary', schema: 'pileteria', filters: {
+    _logger.query('get_ingresos_summary', schema: 'pileteria', filters: {
       'fechaDesde': fechaDesde.toIso8601String(),
       'pileteroId': pileteroId,
       'cuentaId': cuentaId,

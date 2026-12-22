@@ -365,10 +365,10 @@ void main() {
         await _abrirFiltros(tester);
         await tester.tap(find.text('Estado de revisión'));
         await tester.pumpAndSettle();
-        final radio = tester.widget<RadioListTile<bool?>>(
-          find.widgetWithText(RadioListTile<bool?>, 'Revisados'),
+        final grupo = tester.widget<RadioGroup<bool?>>(
+          find.byType(RadioGroup<bool?>),
         );
-        expect(radio.groupValue, isTrue);
+        expect(grupo.groupValue, isTrue);
       },
     );
 

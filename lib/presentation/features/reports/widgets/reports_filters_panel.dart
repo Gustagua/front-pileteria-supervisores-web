@@ -163,7 +163,8 @@ class _HotelFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DropdownButtonFormField<String?>(
-      value: viewModel.hotelId,
+      key: ValueKey(viewModel.hotelId),
+      initialValue: viewModel.hotelId,
       isExpanded: true,
       decoration: _dropdownDecoration,
       hint: const Text('Todos los hoteles'),
@@ -191,7 +192,8 @@ class _PileteroFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DropdownButtonFormField<String?>(
-      value: viewModel.pileteroId,
+      key: ValueKey(viewModel.pileteroId),
+      initialValue: viewModel.pileteroId,
       isExpanded: true,
       decoration: _dropdownDecoration,
       hint: const Text('Todos los pileteros'),
@@ -323,16 +325,18 @@ class _EstadoRevisionFilter extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           title: Text(title),
           value: value,
-          groupValue: viewModel.revision,
-          onChanged: (_) => viewModel.setRevision(value),
         );
 
-    return Column(
-      children: [
-        option('Todos', null),
-        option('Sin revisar', false),
-        option('Revisados', true),
-      ],
+    return RadioGroup<bool?>(
+      groupValue: viewModel.revision,
+      onChanged: viewModel.setRevision,
+      child: Column(
+        children: [
+          option('Todos', null),
+          option('Sin revisar', false),
+          option('Revisados', true),
+        ],
+      ),
     );
   }
 }

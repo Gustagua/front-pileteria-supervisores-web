@@ -27,6 +27,8 @@ dependencies:
   syncfusion_flutter_xlsio: ^27.1.48
   # Reporte de errores (Sentry): un solo centro de información para web y mobile (G-19).
   sentry_flutter: ^9.0.0
+  # Descarga del Excel desde el navegador (reemplaza a dart:html).
+  web: ^1.1.0
 
 dev_dependencies:
   flutter_test:

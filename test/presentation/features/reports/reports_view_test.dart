@@ -341,6 +341,46 @@ void main() {
       expect(find.text('Limpiar'), findsOneWidget);
     });
 
+    testWidgets(
+        'el desplegable de hotel sigue al filtro cuando cambia desde afuera '
+        '(Limpiar) y la revisión vuelve a «Todos»', (tester) async {
+      final ds = _datasource()
+        ..pageBuilder =
+            (c) => c.hotelId == null ? _page(3) : _page(1, from: 50);
+      await _montar(tester, ds, alto: 1600);
+
+      await tester.tap(find.text('Hotel'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String?>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hotel Sol').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Estado de revisión'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(RadioListTile<bool?>, 'Revisados'));
+      await tester.pumpAndSettle();
+
+      DropdownButtonFormField<String?> hotel() =>
+          tester.widget(find.byType(DropdownButtonFormField<String?>).first);
+      expect(hotel().initialValue, 'h1');
+      expect(
+        tester.widget<RadioGroup<bool?>>(find.byType(RadioGroup<bool?>))
+            .groupValue,
+        isTrue,
+      );
+
+      await tester.tap(find.text('Limpiar').first);
+      await tester.pumpAndSettle();
+
+      expect(hotel().initialValue, isNull);
+      expect(find.text('Hotel Sol'), findsNothing);
+      expect(
+        tester.widget<RadioGroup<bool?>>(find.byType(RadioGroup<bool?>))
+            .groupValue,
+        isNull,
+      );
+    });
+
     testWidgets('estado, revisión y productos; «Limpiar» deja todo como estaba',
         (
       tester,

@@ -297,12 +297,13 @@ class _AlertPresetSelector extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         DropdownButtonFormField<int?>(
+          key: ValueKey(selectedPresetId),
           decoration: const InputDecoration(
             labelText: 'Preset de alerta',
             border: OutlineInputBorder(),
             isDense: true,
           ),
-          value: selectedPresetId,
+          initialValue: selectedPresetId,
           items: [
             const DropdownMenuItem(
               value: null,

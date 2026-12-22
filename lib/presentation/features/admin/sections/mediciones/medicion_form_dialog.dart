@@ -178,7 +178,7 @@ class _MedicionFormDialogState extends State<MedicionFormDialog> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: _tipoDato,
+                      initialValue: _tipoDato,
                       decoration:
                           const InputDecoration(labelText: 'Tipo de dato'),
                       items: const [

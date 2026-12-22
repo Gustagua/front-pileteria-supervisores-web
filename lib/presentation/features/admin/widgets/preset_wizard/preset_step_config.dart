@@ -311,12 +311,13 @@ class _PresetStepConfigState extends State<PresetStepConfig> {
                           ),
                           const SizedBox(height: 16),
                           DropdownButtonFormField<int?>(
+                            key: ValueKey(currentAlertPresetId),
                             decoration: const InputDecoration(
                               labelText: 'Preset de alerta',
                               isDense: true,
                               border: OutlineInputBorder(),
                             ),
-                            value: currentAlertPresetId,
+                            initialValue: currentAlertPresetId,
                             items: [
                               const DropdownMenuItem(
                                 value: null,

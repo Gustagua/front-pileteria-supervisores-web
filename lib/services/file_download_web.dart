@@ -1,14 +1,15 @@
-// ignore_for_file: avoid_web_libraries_in_flutter
-
-import 'dart:html' as html;
+import 'dart:js_interop';
 import 'dart:typed_data';
+
+import 'package:web/web.dart' as web;
 
 /// Dispara la descarga de [bytes] con el nombre [filename].
 void downloadFile(List<int> bytes, String filename) {
-  final blob = html.Blob([Uint8List.fromList(bytes)]);
-  final url = html.Url.createObjectUrlFromBlob(blob);
-  html.AnchorElement(href: url)
-    ..setAttribute('download', filename)
-    ..click();
-  html.Url.revokeObjectUrl(url);
+  final blob = web.Blob(<JSAny>[Uint8List.fromList(bytes).toJS].toJS);
+  final url = web.URL.createObjectURL(blob);
+  final anchor = web.document.createElement('a') as web.HTMLAnchorElement
+    ..href = url
+    ..download = filename;
+  anchor.click();
+  web.URL.revokeObjectURL(url);
 }

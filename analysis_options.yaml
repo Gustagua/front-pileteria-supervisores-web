@@ -1,12 +1,9 @@
 # Análisis estático del repo (G-20). El check (`bin/check.sh`) corre
-# `flutter analyze --no-fatal-infos`: los warnings y errores cortan el check.
+# `flutter analyze` sin `--no-fatal-infos`: cualquier aviso (error, warning o
+# info) corta el check.
 #
-# Las reglas de abajo se suben a `warning` a propósito: por defecto un lint es
-# `info` (no fatal) y no cortaría el check. Así un incumplimiento nuevo de esas
-# reglas falla el check.
-#
-# Lo que sigue como `info` (no fatal) es el baseline documentado en
-# `docs/lint-baseline.md`, con su issue de cierre.
+# Las reglas de abajo se suben a `warning` a propósito: son las que más pesan y
+# así el aviso dice con claridad que no se puede dejar pasar.
 include: package:flutter_lints/flutter.yaml
 
 analyzer:

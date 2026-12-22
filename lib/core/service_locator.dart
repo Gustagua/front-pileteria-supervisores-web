@@ -5,6 +5,8 @@ import '../data/datasources/hotel_datasource.dart';
 import '../data/datasources/ingreso_datasource.dart';
 import '../data/datasources/report_datasource.dart';
 import '../data/datasources/tarea_datasource.dart';
+import '../data/services/photo_url_service.dart';
+import '../data/services/sign_read_photo_url_signer.dart';
 
 /// Contenedor de servicios y dependencias para GPG Web.
 ///
@@ -30,6 +32,10 @@ class ServiceLocator {
     );
 
     await SupabaseClientConfig.initialize();
+
+    // Las fotos son privadas (ADR-009): el link de cada una se pide a la Edge
+    // Function sign-read con la sesión del usuario.
+    PhotoUrlService.configure(SignReadPhotoUrlSigner());
 
     _initialized = true;
   }

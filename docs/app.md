@@ -1,47 +1,48 @@
 # VPG Web - Visor Piletería
 
-Dashboard web para supervisores de piletería.
+Panel web para supervisores de piletería y administradores.
 
 ## Overview
 
 | Aspecto | Detalle |
 |---------|---------|
 | Plataforma | Flutter Web |
-| Usuarios | Supervisores piletería |
+| Usuarios | Supervisores de piletería y administradores |
 | Modo | Online (siempre conectado) |
-| Ubicación | `apps/pileteria/vpg-web/` |
-
-## Características Clave
-
-- 📊 Dashboard de estado de piscinas
-- 📋 Revisión y aprobación de reportes
-- 🔔 Alertas de valores fuera de rango
-- 📈 Históricos y tendencias
-- 🗺️ Vista de mapa de ubicaciones
+| Repo | `front-pileteria-supervisores-web` |
 
 ---
 
 ## Funcionalidades Principales
 
-### Dashboard
-- Vista general de todas las piscinas
-- Indicadores de estado (normal, atención, crítico)
-- Filtros por hotel, zona, estado
+La barra tiene las pestañas **Hoteles**, **Reportes**, **Ingresos**, **Tareas** y **Admin**.
+
+### Hoteles
+- Estado de las piscinas de cada hotel en el día elegido: «Sin reporte», «En proceso», «OK», «Atención» o
+  «Crítico».
+- Detalle del hotel: piscinas con pH y cloro coloreados según el rango, el reporte del día de cada una, horarios del
+  piletero y productos usados en el día.
 
 ### Reportes
-- Lista de reportes pendientes de revisión
-- Detalle de mediciones
-- Aprobar/rechazar con comentarios
+- Lista de reportes con filtros por hotel, piletero, fechas, estado de la pileta, estado de revisión y uso de
+  productos.
+- Detalle del reporte: fotos con zoom, mediciones coloreadas según el rango de cada tipo, observaciones,
+  productos y tareas (realizadas, realizadas con tardanza y atrasadas).
+- Revisión: un reporte se marca como «revisado», desde el detalle o en serie (uno tras otro, también con el
+  teclado).
 
-### Alertas
-- Valores químicos fuera de rango
-- Piscinas sin reporte reciente
-- Dispositivos IoT desconectados
+### Ingresos
+- Entradas, salidas y horas trabajadas de los pileteros, con filtros por período, tipo, trabajador y hotel.
+- Gráfico, resumen del período y horas por trabajador y por hotel. Solo lectura.
 
-### Históricos
-- Gráficas de evolución de parámetros
-- Comparativas entre periodos
-- Exportación de datos
+### Tareas
+- Tareas atrasadas por hotel y piscina, con filtros por prioridad y días de atraso
+  (ver [`tareas-atrasadas.md`](./tareas-atrasadas.md)).
+
+### Admin
+- Clientes, Piscinas, Trabajadores, Propiedades, Tareas, Mediciones, Productos, Presets y Notificaciones
+  (presets de escalamiento de alertas).
+- Exportación a Excel del reporte de un cliente («Exportar Reporte», en Clientes).
 
 ---
 
@@ -49,30 +50,29 @@ Dashboard web para supervisores de piletería.
 
 ```
 lib/
-├── core/
+├── config/              # Fondos del login
+├── core/                # ServiceLocator, logger, reporte de errores, tema
 ├── domain/
 │   ├── entities/
-│   └── repositories/
-├── application/
-│   └── usecases/
+│   └── ports/
 ├── data/
 │   ├── datasources/     # Solo remote (Supabase)
-│   └── repositories/
+│   ├── models/
+│   └── services/        # Links y miniaturas de fotos
+├── services/            # Exportación a Excel y descarga de archivos
 └── presentation/
-    └── features/
-        ├── dashboard/
-        ├── reports/
-        ├── alerts/
-        └── analytics/
+    ├── features/        # shell, auth, hotels, reports, review, ingresos, tasks, admin
+    └── widgets/         # Contenido de reporte y fotos, compartidos
 ```
+
+Las miniaturas de las fotos se describen en [`miniaturas-fotos.md`](./miniaturas-fotos.md).
 
 ### Diferencias con GPG
 
 | Aspecto | GPG Mobile | VPG Web |
 |---------|------------|---------|
-| Storage local | Hive (offline) | Ninguno |
+| Storage local de datos | Hive (offline) | Ninguno |
 | Cola de upload | Sí | No necesita |
-| Realtime | Solo invalidación | Actualizaciones en vivo |
 | Catálogos | Cache local | Fetch on demand |
 
 ### Capa de estado de Administración
@@ -93,65 +93,7 @@ Las secciones de `lib/presentation/features/admin/` no hablan con Supabase: leen
 
 ---
 
-## Realtime
-
-VPG usa Realtime de Supabase para **actualizaciones en vivo**:
-
-```dart
-void setupRealtimeListeners() {
-  // Nuevos reportes
-  supabase.channel('new_reports')
-    .onPostgresChanges(
-      event: PostgresChangeEvent.insert,
-      schema: 'pileteria',
-      table: 'reportes',
-      callback: (payload) {
-        reportsNotifier.addReport(Report.fromJson(payload.newRecord));
-      },
-    )
-    .subscribe();
-
-  // Alertas
-  supabase.channel('alerts')
-    .onPostgresChanges(
-      event: PostgresChangeEvent.insert,
-      schema: 'pileteria',
-      table: 'alertas',
-      callback: (payload) {
-        alertsNotifier.addAlert(Alert.fromJson(payload.newRecord));
-        _showNotification(payload.newRecord);
-      },
-    )
-    .subscribe();
-}
-```
-
----
-
-## Responsive Layout
-
-VPG debe funcionar en diferentes tamaños de pantalla:
-
-```dart
-class DashboardView extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth > 1200) {
-          return _DesktopLayout();
-        } else if (constraints.maxWidth > 800) {
-          return _TabletLayout();
-        } else {
-          return _MobileLayout();
-        }
-      },
-    );
-  }
-}
-```
-
-### Acceso por rol (decisiones de Cristian, 21/12/2026)
+## Acceso por rol (decisiones de Cristian, 21/12/2026)
 
 Es una comodidad de la pantalla: el permiso real lo dan la RLS y las funciones del servidor.
 
@@ -169,12 +111,3 @@ Es una comodidad de la pantalla: el permiso real lo dan la RLS y las funciones d
   (`review/viewmodels/review_flow_view_model.dart`) queda «Esperando fotos» y se sigue con los demás; al
   terminar la serie se consulta de nuevo a los que esperaban: los que ya recibieron sus fotos se ofrecen para
   revisar y los otros siguen esperando (resumen con «Volver a consultar»).
-
----
-
-## TODO
-
-> Esta documentación está en desarrollo. Secciones pendientes:
-> - Flujo de aprobación de reportes
-> - Integración con IoT
-> - Exportación de datos

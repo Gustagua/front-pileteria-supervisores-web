@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpg_web/domain/entities/tarea_programada.dart';
+import 'package:gustagua_core/gustagua_core.dart' show TaskOverdue;
 
 /// Tarea de prueba con la frecuencia y la última ejecución dadas.
 TareaProgramada _tarea(
@@ -229,9 +230,9 @@ void main() {
   for (final (descripcion, tipo, ultima, intervalo, dia, esperado) in casos) {
     test(descripcion, () {
       final atraso = _tarea(tipo, ultima, intervalo: intervalo).atrasoAl(dia);
-      expect(atraso?.dias, esperado);
+      expect(atraso?.days, esperado);
       expect(atraso == null, esperado == null);
-      expect(atraso?.nuncaRealizada ?? false, isFalse);
+      expect(atraso?.isNeverDone ?? false, isFalse);
     });
   }
 
@@ -263,7 +264,7 @@ void main() {
     for (final (descripcion, tipo, intervalo, n, esperado) in porDias) {
       test(descripcion, () {
         final tarea = _tarea(tipo, haceDias(n), intervalo: intervalo);
-        expect(tarea.atrasoAl(hoy)?.dias, esperado);
+        expect(tarea.atrasoAl(hoy)?.days, esperado);
       });
     }
 
@@ -307,15 +308,15 @@ void main() {
     for (final (descripcion, tipo, intervalo, ultima, esperado) in porMeses) {
       test(descripcion, () {
         final tarea = _tarea(tipo, ultima, intervalo: intervalo);
-        expect(tarea.atrasoAl(hoy)?.dias, esperado);
+        expect(tarea.atrasoAl(hoy)?.days, esperado);
       });
     }
 
     test('cada tarea que figura lo hace con el atraso del servidor, y la que '
         'nunca se hizo como «nunca realizada» (999 en el servidor)', () {
       final nunca = _tarea('cada_x_dias', null, intervalo: 5).atrasoAl(hoy);
-      expect(nunca?.nuncaRealizada, isTrue);
-      expect(nunca?.dias, isNull);
+      expect(nunca?.isNeverDone, isTrue);
+      expect(nunca?.days, isNull);
     });
   });
 
@@ -332,8 +333,8 @@ void main() {
       test('$tipo sin ejecuciones figura como «nunca realizada»', () {
         final atraso = _tarea(tipo, null).atrasoAl(hoy);
         expect(atraso, isNotNull);
-        expect(atraso!.nuncaRealizada, isTrue);
-        expect(atraso.dias, isNull);
+        expect(atraso!.isNeverDone, isTrue);
+        expect(atraso.days, isNull);
       });
     }
   });
@@ -357,8 +358,8 @@ void main() {
 
     test('la hora de «hoy» tampoco', () {
       final t = _tarea('diaria', DateTime(2026, 12, 19));
-      expect(t.atrasoAl(DateTime(2026, 12, 21, 0, 0))?.dias, 1);
-      expect(t.atrasoAl(DateTime(2026, 12, 21, 23, 59))?.dias, 1);
+      expect(t.atrasoAl(DateTime(2026, 12, 21, 0, 0))?.days, 1);
+      expect(t.atrasoAl(DateTime(2026, 12, 21, 23, 59))?.days, 1);
     });
 
     test('una fecha en UTC se cuenta en el día local', () {
@@ -373,18 +374,18 @@ void main() {
 
     test('un atraso que cruza fin de mes y de año', () {
       final t = _tarea('diaria', DateTime(2026, 12, 25));
-      expect(t.atrasoAl(DateTime(2027, 1, 3))?.dias, 8);
+      expect(t.atrasoAl(DateTime(2027, 1, 3))?.days, 8);
     });
   });
 
   test('TareaAtrasada expone los días y si nunca se hizo', () {
     final nunca = TareaAtrasada(
       tarea: _tarea('diaria', null),
-      atraso: const AtrasoDeTarea.nunca(),
+      atraso: const TaskOverdue.never(),
     );
     final cinco = TareaAtrasada(
       tarea: _tarea('diaria', DateTime(2026, 12, 15)),
-      atraso: const AtrasoDeTarea.dias(5),
+      atraso: const TaskOverdue.days(5),
     );
     expect(nunca.dias, isNull);
     expect(nunca.nuncaRealizada, isTrue);

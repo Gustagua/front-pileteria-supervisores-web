@@ -235,6 +235,90 @@ void main() {
     });
   }
 
+  group('mismos casos que el servidor (pgTAP 9g y Deno, backend #82)', () {
+    // Un caso por fila de `9g_tareas_atrasadas_frecuencias.sql`: la última
+    // ejecución se expresa en días antes de «hoy» (21/12/2026) y los meses
+    // parten del día 1 del mes en curso, como en el test SQL.
+    DateTime haceDias(int n) => DateTime(2026, 12, 21 - n, 14);
+
+    final porDias = <(String, String, int, int, int?)>[
+      // (descripción, tipo, intervalo, hecha hace N días, atraso esperado)
+      ('diaria hecha hoy: no figura', 'diaria', 1, 0, null),
+      ('diaria hecha ayer: vence hoy, no figura', 'diaria', 1, 1, null),
+      ('diaria hecha anteayer: 1 día', 'diaria', 1, 2, 1),
+      ('diaria hecha hace 5: 4 días', 'diaria', 1, 5, 4),
+      ('cada 3 días hecha hace 3: no figura', 'cada_x_dias', 3, 3, null),
+      ('cada 3 días hecha hace 4: 1 día', 'cada_x_dias', 3, 4, 1),
+      ('cada 3 días hecha hace 10: 7 días', 'cada_x_dias', 3, 10, 7),
+      ('semanal hecha hace 7: no figura', 'semanal', 1, 7, null),
+      ('semanal hecha hace 8: 1 día', 'semanal', 1, 8, 1),
+      ('semanal hecha hace 14: 7 días', 'semanal', 1, 14, 7),
+      ('cada 2 semanas hecha hace 14: no figura', 'cada_x_semanas', 2, 14, null),
+      ('cada 2 semanas hecha hace 15: 1 día', 'cada_x_semanas', 2, 15, 1),
+      ('cada 2 semanas hecha hace 20: 6 días', 'cada_x_semanas', 2, 20, 6),
+      ('bisemanal hecha hace 14: no figura', 'bisemanal', 1, 14, null),
+      ('bisemanal hecha hace 15: 1 día', 'bisemanal', 1, 15, 1),
+      ('bisemanal hecha hace 21: 7 días', 'bisemanal', 1, 21, 7),
+    ];
+    for (final (descripcion, tipo, intervalo, n, esperado) in porDias) {
+      test(descripcion, () {
+        final tarea = _tarea(tipo, haceDias(n), intervalo: intervalo);
+        expect(tarea.atrasoAl(hoy)?.dias, esperado);
+      });
+    }
+
+    final porMeses = <(String, String, int, DateTime, int?)>[
+      (
+        'mensual hecha el día 1 de este mes: no figura',
+        'mensual',
+        1,
+        DateTime(2026, 12, 1),
+        null
+      ),
+      (
+        'mensual hecha el día 1 del mes pasado: venció el 1 (20 días)',
+        'mensual',
+        1,
+        DateTime(2026, 11, 1),
+        20
+      ),
+      (
+        'mensual hecha el 10 de hace 2 meses: venció el 10 del mes pasado',
+        'mensual',
+        1,
+        DateTime(2026, 10, 10),
+        41
+      ),
+      (
+        'cada 2 meses hecha el día 1 del mes pasado: no figura',
+        'cada_x_meses',
+        2,
+        DateTime(2026, 11, 1),
+        null
+      ),
+      (
+        'cada 2 meses hecha el día 1 de hace 2 meses: venció el 1 (20 días)',
+        'cada_x_meses',
+        2,
+        DateTime(2026, 10, 1),
+        20
+      ),
+    ];
+    for (final (descripcion, tipo, intervalo, ultima, esperado) in porMeses) {
+      test(descripcion, () {
+        final tarea = _tarea(tipo, ultima, intervalo: intervalo);
+        expect(tarea.atrasoAl(hoy)?.dias, esperado);
+      });
+    }
+
+    test('cada tarea que figura lo hace con el atraso del servidor, y la que '
+        'nunca se hizo como «nunca realizada» (999 en el servidor)', () {
+      final nunca = _tarea('cada_x_dias', null, intervalo: 5).atrasoAl(hoy);
+      expect(nunca?.nuncaRealizada, isTrue);
+      expect(nunca?.dias, isNull);
+    });
+  });
+
   group('nunca realizada', () {
     for (final tipo in [
       'diaria',

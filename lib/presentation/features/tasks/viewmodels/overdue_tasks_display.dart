@@ -1,3 +1,5 @@
+import 'package:gustagua_core/gustagua_core.dart' show TaskOverdue;
+
 import '../../../../domain/entities/tarea_programada.dart';
 import '../../hotels/viewmodels/hotel_display.dart';
 
@@ -23,8 +25,8 @@ String prioridadLabel(int? prioridad) => switch (prioridad) {
 
 /// Atraso como texto: «1 día de atraso», «8 días de atraso» o «Nunca
 /// realizada».
-String atrasoLabel(AtrasoDeTarea atraso) {
-  final dias = atraso.dias;
+String atrasoLabel(TaskOverdue atraso) {
+  final dias = atraso.days;
   if (dias == null) return 'Nunca realizada';
   return dias == 1 ? '1 día de atraso' : '$dias días de atraso';
 }

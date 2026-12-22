@@ -129,9 +129,10 @@ class ReportTasksAnalysis {
     final refDate = _refDate;
     final tareaId = tp['tarea_id'];
     if (refDate == null || tareaId is! int) return 0;
-    final nextDue = _computeNextDue(tp, refDate, prevEjecuciones[tareaId]);
-    if (nextDue == null) return 0;
-    return refDate.difference(_truncDay(nextDue)).inDays;
+    final schedule = _scheduleOf(tp, prevEjecuciones[tareaId]);
+    // Sin ejecución previa la tarea vence el día del reporte: 0 días.
+    if (schedule == null || schedule.ultimaEjecucion == null) return 0;
+    return schedule.daysOverdueOn(refDate);
   }
 
   /// Programación de la tarea [tareaId], si la piscina la tiene.
@@ -163,52 +164,33 @@ class ReportTasksAnalysis {
   }
 
   /// Próxima fecha en que la tarea debía ejecutarse, dada su programación y
-  /// la última ejecución previa al reporte.
+  /// la última ejecución previa al reporte. El cálculo es de [TaskSchedule]
+  /// (`gustagua_core`); acá solo se decide qué pasa si la tarea no tiene
+  /// ejecución previa: se toma como pendiente el día del reporte, para que
+  /// aparezca como «programada» y no como atrasada.
   DateTime? _computeNextDue(
     Map<String, dynamic> tp,
     DateTime refDate,
     DateTime? ultimaEjec,
   ) {
-    final tipoFrec = tp['tipo_frecuencia'] as String?;
-    if (tipoFrec == null) return null;
-    final intervalo = (tp['intervalo'] as int?) ?? 1;
-    final diasSemana = (tp['dias_semana'] as List?)?.whereType<int>().toList();
-    final diaDelMes = tp['dia_del_mes'] as int?;
-
-    if (ultimaEjec == null) return _findValidDay(refDate, diasSemana);
-
-    final DateTime next;
-    switch (tipoFrec) {
-      case 'diaria':
-      case 'cada_x_dias':
-        next = ultimaEjec.add(Duration(days: intervalo));
-      case 'semanal':
-      case 'cada_x_semanas':
-        next = ultimaEjec.add(Duration(days: 7 * intervalo));
-      case 'bisemanal':
-        next = ultimaEjec.add(Duration(days: 14 * intervalo));
-      case 'mensual':
-      case 'cada_x_meses':
-        next = DateTime(
-          ultimaEjec.year,
-          ultimaEjec.month + intervalo,
-          diaDelMes ?? ultimaEjec.day,
-          ultimaEjec.hour,
-          ultimaEjec.minute,
-        );
-      default:
-        return null;
-    }
-    return _findValidDay(next, diasSemana);
+    final schedule = _scheduleOf(tp, ultimaEjec);
+    if (schedule == null) return null;
+    if (ultimaEjec == null) return refDate;
+    return schedule.dueDate;
   }
 
-  DateTime _findValidDay(DateTime from, List<int>? diasSemana) {
-    if (diasSemana == null || diasSemana.isEmpty) return from;
-    for (var i = 0; i < 7; i++) {
-      final candidate = from.add(Duration(days: i));
-      if (diasSemana.contains(candidate.weekday % 7)) return candidate;
-    }
-    return from;
+  /// Programación de [tp] según `gustagua_core`; `null` si no tiene una
+  /// frecuencia que conozcamos.
+  TaskSchedule? _scheduleOf(Map<String, dynamic> tp, DateTime? ultimaEjec) {
+    final value = tp['tipo_frecuencia'];
+    if (value is! String) return null;
+    final tipo = TipoFrecuencia.values.where((t) => t.value == value);
+    if (tipo.isEmpty) return null;
+    return TaskSchedule(
+      tipoFrecuencia: tipo.first,
+      intervalo: (tp['intervalo'] as int?) ?? 1,
+      ultimaEjecucion: ultimaEjec,
+    );
   }
 
   /// Descripción de la frecuencia («Semanal (Lun-Jue)»); `null` si no hay.

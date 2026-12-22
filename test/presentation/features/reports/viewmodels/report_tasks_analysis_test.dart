@@ -133,30 +133,56 @@ void main() {
       );
     });
 
-    test('con días de la semana busca el próximo día válido', () {
-      // Viernes (5) y la tarea sólo va lunes (1): el próximo lunes es futuro.
+    test('los días de la semana y del mes no cambian cuándo vence', () {
+      // Decisión de Cristian (21/12/2026, backend-supabase#82): vence el día
+      // `última ejecución + período`, sin buscar el próximo día elegido.
+      // Viernes 18/12 y la tarea solo va lunes: 11/12 + 7 = hoy (programada).
+      expect(
+        _analisis(
+          tareasPiscina: [
+            _tp(1, tipo: 'semanal', dias: [1])
+          ],
+          prev: {1: DateTime(2026, 12, 11)},
+        ).categorize(1),
+        TaskCategory.programada,
+      );
+      // Semanal que debería ir el lunes y se hizo el 7/12: ya venció (14/12).
+      expect(
+        _analisis(
+          tareasPiscina: [
+            _tp(1, tipo: 'semanal', dias: [1])
+          ],
+          prev: {1: DateTime(2026, 12, 7)},
+        ).categorize(1),
+        TaskCategory.atrasada,
+      );
+      // Mensual «el día 25»: 18/11 + 1 mes = 18/12, no el 25.
+      expect(
+        _analisis(
+          tareasPiscina: [_tp(1, tipo: 'mensual', diaDelMes: 25)],
+          prev: {1: DateTime(2026, 11, 18)},
+        ).categorize(1),
+        TaskCategory.programada,
+      );
+      // Sin ejecución previa vence el día del reporte, con o sin días.
+      expect(
+        _analisis(
+          tareasPiscina: [
+            _tp(1, tipo: 'diaria', dias: [1])
+          ],
+        ).categorize(1),
+        TaskCategory.programada,
+      );
+    });
+
+    test('mensual: fin de mes recorta al último día (como Postgres)', () {
+      // 31/10 + 1 mes: noviembre tiene 30, vence el 30/11 y a 18/12 lleva 18.
       final a = _analisis(
-        tareasPiscina: [
-          _tp(1, tipo: 'semanal', dias: [1])
-        ],
-        prev: {1: DateTime(2026, 12, 14)},
+        tareasPiscina: [_tp(1, tipo: 'mensual')],
+        prev: {1: DateTime(2026, 10, 31)},
       );
-      // 14/12 + 7 = 21/12 (lunes): posterior al reporte.
-      expect(a.categorize(1), TaskCategory.upcoming);
-      // Sin ejecución previa y días que no incluyen hoy: el próximo válido.
-      final b = _analisis(
-        tareasPiscina: [
-          _tp(1, tipo: 'diaria', dias: [1])
-        ],
-      );
-      expect(b.categorize(1), TaskCategory.upcoming);
-      // Si ningún día coincide en la semana, cae en la fecha base.
-      final c = _analisis(
-        tareasPiscina: [
-          _tp(1, tipo: 'diaria', dias: [9])
-        ],
-      );
-      expect(c.categorize(1), TaskCategory.programada);
+      expect(a.categorize(1), TaskCategory.atrasada);
+      expect(a.daysOverdue(_tp(1, tipo: 'mensual')), 18);
     });
   });
 

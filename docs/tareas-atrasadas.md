@@ -11,7 +11,7 @@ Qué muestra la pestaña «Tareas» de la web de supervisores y cómo decide qu�
 
 ## Qué es «atrasada»
 
-La misma regla que `pileteria.get_tareas_atrasadas()` (Decisión de Cristian, 21/12/2026, «Días desde que venció», backend-supabase#82), calculada en `TareaProgramada.atrasoAl` (`lib/domain/entities/tarea_programada.dart`):
+La misma regla que `pileteria.get_tareas_atrasadas()` (Decisión de Cristian, 21/12/2026, «Días desde que venció», backend-supabase#82), calculada por `TaskSchedule` de `gustagua_core` (única implementación; `TareaProgramada.atrasoAl` en `lib/domain/entities/tarea_programada.dart` solo la invoca, y la web no tiene lógica de frecuencia propia):
 
 - Una tarea vence el día `última ejecución + período`: diaria, 1 día; semanal, 7; `cada_x_dias`, `intervalo` días; `cada_x_semanas`, `intervalo × 7`; `bisemanal` (en desuso), `intervalo × 14`; mensual, 1 mes; `cada_x_meses`, `intervalo` meses (si el día no existe en el mes de destino, queda el último: 31 de enero + 1 mes = 28 o 29 de febrero).
 - `dias_atraso = hoy − vencimiento`. Se lista desde 1 día; con 0 vence hoy y todavía no.
@@ -19,7 +19,7 @@ La misma regla que `pileteria.get_tareas_atrasadas()` (Decisión de Cristian, 21
 - Los días de la semana y del mes elegidos en la tarea no entran.
 - Los días son de calendario del navegador del supervisor.
 
-Cuando lib-core#3 mueva esta regla a `gustagua_core` (`TaskSchedule`) hay que borrar `TareaProgramada.venceEl`/`atrasoAl` y consumir la de la lib.
+El detalle de un reporte (`ReportTasksAnalysis`) usa la misma `TaskSchedule` para saber si una tarea estaba atrasada el día del reporte; sin ejecución previa se toma como programada ese día.
 
 ## De dónde salen los datos
 

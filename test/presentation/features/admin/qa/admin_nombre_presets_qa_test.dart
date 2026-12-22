@@ -491,9 +491,7 @@ void main() {
       expect(tester.takeException(), isNull,
           reason: 'la fila «Seleccionar todas» + «3 seleccionadas» desborda '
               '56 px a 375 px (preexistente)');
-    },
-        skip:
-            _skipQa); // QA #64: «Aplicar a piletas» desborda 56 px a la derecha a 375 px con piletas elegidas (fila «Seleccionar todas» + chip «N seleccionadas»; preexistente)
+    });
 
     testWidgets('375 px al 200 %: el aviso se lee y nada queda trabado',
         (tester) async {
@@ -570,13 +568,11 @@ void main() {
       expect(ds.aplicadas, [1, 2, 2]);
       // Entre los dos intentos quedó aplicado a las 2 piletas.
       expect(resultado, [2]);
-    },
-        skip:
-            _skipQa); // QA #64: tras un fallo parcial y un reintento que sale bien, el aviso de éxito cuenta solo las del reintento («Preset aplicado a 1 pileta» cuando quedaron 2 de 2)
+    });
 
     testWidgets(
-        'Esc a mitad de la aplicación: si falla, alguien avisa cuántas se '
-        'aplicaron', (tester) async {
+        'Esc a mitad de la aplicación: el diálogo no se cierra y, si falla, '
+        'el aviso dice cuántas se aplicaron', (tester) async {
       await abrir(tester, piletas: 2);
       ds
         ..gate = Completer<void>()
@@ -587,16 +583,51 @@ void main() {
       await tester.pump();
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pumpAndSettle();
-      expect(find.text('Aplicar preset a piletas'), findsNothing,
-          reason: 'Esc cierra el diálogo aunque «Cancelar» esté apagado');
+      await _pump2(tester);
+      expect(find.text('Aplicar preset a piletas'), findsOneWidget,
+          reason: 'Esc no cierra el diálogo mientras aplica');
 
       ds.gate!.complete();
       await tester.pumpAndSettle();
       expect(find.text(aviso(1, 2)), findsOneWidget);
-    },
-        skip:
-            _skipQa); // QA #64: con Esc o tocando fuera el diálogo se cierra a mitad de la aplicación y, si falla, nadie avisa cuántas se aplicaron
+      // Terminó de aplicar: ahora sí se puede cerrar con Esc.
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Aplicar preset a piletas'), findsNothing);
+    });
+
+    testWidgets('tocar fuera a mitad de la aplicación no cierra el diálogo',
+        (tester) async {
+      await abrir(tester, piletas: 2);
+      ds.gate = Completer<void>();
+      await tester.tap(find.text('Seleccionar todas'));
+      await tester.pump();
+      await tester.tap(find.text('Aplicar a 2 piletas'));
+      await tester.pump();
+
+      await tester.tapAt(const Offset(5, 5));
+      await _pump2(tester);
+      expect(find.text('Aplicar preset a piletas'), findsOneWidget);
+
+      ds.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Aplicar preset a piletas'), findsNothing,
+          reason: 'al terminar bien el diálogo se cierra solo');
+    });
+
+    testWidgets('sin aplicar, Esc y tocar fuera siguen cerrando el diálogo',
+        (tester) async {
+      await abrir(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Aplicar preset a piletas'), findsNothing);
+
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Aplicar preset a piletas'), findsNothing);
+    });
   });
 }
 

@@ -31,6 +31,7 @@ class ApplyPresetViewModel extends ChangeNotifier {
   Set<int> _selectedIds = {};
   bool _isLoading = true;
   bool _isApplying = false;
+  final Set<int> _appliedIds = {};
   String _search = '';
   bool _disposed = false;
 
@@ -43,6 +44,10 @@ class ApplyPresetViewModel extends ChangeNotifier {
   Set<int> get selectedIds => Set.unmodifiable(_selectedIds);
   bool get isLoading => _isLoading;
   bool get isApplying => _isApplying;
+
+  /// Piscinas distintas a las que ya se aplicó el preset en todos los intentos
+  /// de este diálogo (lo que quedó en la base).
+  int get appliedTotal => _appliedIds.length;
   String get search => _search;
 
   /// Piscinas que coinciden con la búsqueda (por piscina o por cliente).
@@ -114,10 +119,12 @@ class ApplyPresetViewModel extends ChangeNotifier {
   }
 
   /// Aplica el preset a cada piscina seleccionada, una por una, y devuelve
-  /// cuántas. Si una falla, corta y lanza [ApplyPresetException] con las que
-  /// ya se aplicaron, y las deja destildadas: reintentar solo toma las que
-  /// faltan y no vuelve a reemplazar las tareas de las ya aplicadas. Sin
-  /// selección o con otra aplicación en curso: devuelve 0.
+  /// cuántas se aplicaron en total en este diálogo ([appliedTotal]), sumando
+  /// los intentos anteriores. Si una falla, corta y lanza
+  /// [ApplyPresetException] con las que ya se aplicaron en ese intento, y las
+  /// deja destildadas: reintentar solo toma las que faltan y no vuelve a
+  /// reemplazar las tareas de las ya aplicadas. Sin selección o con otra
+  /// aplicación en curso: devuelve 0.
   Future<int> apply() async {
     if (_selectedIds.isEmpty || _isApplying) return 0;
     _isApplying = true;
@@ -128,8 +135,9 @@ class ApplyPresetViewModel extends ChangeNotifier {
       for (final piscinaId in _selectedIds.toList()) {
         await datasource.applyPresetToPiscina(presetId, piscinaId);
         done.add(piscinaId);
+        _appliedIds.add(piscinaId);
       }
-      return done.length;
+      return _appliedIds.length;
     } catch (e) {
       _selectedIds.removeAll(done);
       throw ApplyPresetException(applied: done.length, total: total, cause: e);

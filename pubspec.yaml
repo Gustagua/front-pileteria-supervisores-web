@@ -10,8 +10,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  # Libs por git en GitHub (lo que alcanzan Docker, CI, Actions y Codemagic). El tag nuevo debe estar
-  # en GitHub (llega con el espejo) antes de subir el ref (ver README, «Libs compartidas»).
+  # Libs por git con URL de GitHub. En Docker de desarrollo y en el CI de Forgejo se resuelven desde la copia
+  # local de la forja; los releases sí compilan contra GitHub (ver README, «Libs compartidas»).
   gustagua_core:
     git:
       url: https://github.com/Gustagua/lib-core.git
@@ -19,7 +19,7 @@ dependencies:
   gustagua_ui:
     git:
       url: https://github.com/Gustagua/lib-ui.git
-      ref: v0.1.0
+      ref: v0.2.0
   supabase_flutter: ^2.8.4
   provider: ^6.1.2
   intl: ^0.19.0

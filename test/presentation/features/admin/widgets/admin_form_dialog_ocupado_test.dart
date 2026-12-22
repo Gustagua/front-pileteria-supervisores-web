@@ -250,6 +250,47 @@ final _casos = <_Caso>[
 void main() {
   setUpAll(cargarFuentesDelSdk);
 
+  group('AdminFormDialog: pie de botones', () {
+    for (final (ancho, escala) in [(1280.0, 1.0), (375.0, 1.0), (375.0, 2.0)]) {
+      testWidgets(
+          'los botones quedan a la derecha del diálogo a ${ancho.toInt()} px '
+          'con texto al ${(escala * 100).toInt()} %', (tester) async {
+        await _montar(
+          tester,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => AdminFormDialog(
+                  title: 'Pie',
+                  content: const TextField(),
+                  onSave: () {},
+                ),
+              ),
+              child: const Text('Abrir'),
+            ),
+          ),
+          ancho: ancho,
+          escala: escala,
+        );
+        await tester.tap(find.text('Abrir'));
+        await tester.pumpAndSettle();
+
+        final dialogo = tester.getRect(find.byType(Dialog));
+        final guardar = tester.getRect(find.byType(FilledButton));
+        final campo = tester.getRect(find.byType(TextField));
+        // «Guardar» termina donde termina el contenido (padding de 24).
+        expect(guardar.right, closeTo(campo.right, 0.5));
+        expect(guardar.right, lessThanOrEqualTo(dialogo.right - 24 + 0.5));
+        // «Cancelar» queda a su izquierda o arriba, nunca a su derecha.
+        final cancelar =
+            tester.getRect(find.widgetWithText(TextButton, 'Cancelar'));
+        expect(cancelar.left, lessThanOrEqualTo(guardar.left));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
   group('AdminFormDialog solo: no se cierra mientras guarda', () {
     late Completer<void> gate;
     late int envios;

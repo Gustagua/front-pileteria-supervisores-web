@@ -87,36 +87,41 @@ class _AdminFormDialogState extends State<AdminFormDialog> {
                 const AdminSaveNoticeBanner(),
                 const SizedBox(height: 24),
                 // Wrap y no Row: con texto al 200 % en pantallas angostas los dos
-                // botones pasan a dos renglones en vez de desbordar.
-                Wrap(
-                  alignment: WrapAlignment.end,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    TextButton(
-                      onPressed: busy
-                          ? null
-                          : () {
-                              widget.onCancel?.call();
-                              Navigator.of(context).pop();
-                            },
-                      child: const Text('Cancelar'),
-                    ),
-                    FilledButton(
-                      onPressed: busy || !widget.canSave ? null : _save,
-                      child: busy
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Text(widget.saveLabel),
-                    ),
-                  ],
+                // botones pasan a dos renglones en vez de desbordar. El ancho
+                // completo es lo que mantiene los botones a la derecha (la
+                // columna es `start` y el Wrap mediría solo lo que ocupan).
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 8,
+                    children: [
+                      TextButton(
+                        onPressed: busy
+                            ? null
+                            : () {
+                                widget.onCancel?.call();
+                                Navigator.of(context).pop();
+                              },
+                        child: const Text('Cancelar'),
+                      ),
+                      FilledButton(
+                        onPressed: busy || !widget.canSave ? null : _save,
+                        child: busy
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Text(widget.saveLabel),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

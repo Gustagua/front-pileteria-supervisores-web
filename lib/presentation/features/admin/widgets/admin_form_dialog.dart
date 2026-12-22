@@ -1,9 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'admin_save_error.dart';
 
 /// Diálogo genérico para formularios de admin.
-class AdminFormDialog extends StatelessWidget {
+///
+/// Mientras guarda no se cierra: ni con Esc, ni con el botón Atrás del
+/// navegador, ni tocando fuera (igual que «Cancelar», que se apaga). Guardar
+/// cuenta como en curso desde que se toca el botón hasta que [onSave]
+/// termina, o mientras [isLoading] sea `true` (lo usan los formularios que
+/// llevan su propio estado de guardado). Si el guardado falla, el diálogo
+/// sigue abierto con lo tipeado y el botón vuelve a habilitarse.
+class AdminFormDialog extends StatefulWidget {
   const AdminFormDialog({
     super.key,
     required this.title,
@@ -17,7 +26,7 @@ class AdminFormDialog extends StatelessWidget {
 
   final String title;
   final Widget content;
-  final VoidCallback onSave;
+  final FutureOr<void> Function() onSave;
   final VoidCallback? onCancel;
   final bool isLoading;
 
@@ -26,66 +35,91 @@ class AdminFormDialog extends StatelessWidget {
   final String saveLabel;
 
   @override
+  State<AdminFormDialog> createState() => _AdminFormDialogState();
+}
+
+class _AdminFormDialogState extends State<AdminFormDialog> {
+  bool _isSaving = false;
+
+  bool get _busy => widget.isLoading || _isSaving;
+
+  Future<void> _save() async {
+    // Un segundo toque (o Enter) mientras guarda no envía otra vez.
+    if (_busy) return;
+    AdminSaveNotice.clear();
+    setState(() => _isSaving = true);
+    try {
+      await widget.onSave();
+    } finally {
+      // Si el diálogo sigue abierto (el guardado falló), vuelve a habilitarse.
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final busy = _busy;
 
-    return Dialog(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 500),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
+    return PopScope(
+      canPop: !busy,
+      child: Dialog(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 500),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.title,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
-              // Desplazable: con texto ampliado o un aviso largo el contenido
-              // no desborda el diálogo.
-              Flexible(child: SingleChildScrollView(child: content)),
-              // El aviso de un guardado fallido va aquí, no en un SnackBar
-              // que quedaría debajo del fondo modal.
-              const AdminSaveNoticeBanner(),
-              const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: isLoading
-                        ? null
-                        : () {
-                            onCancel?.call();
-                            Navigator.of(context).pop();
-                          },
-                    child: const Text('Cancelar'),
-                  ),
-                  const SizedBox(width: 12),
-                  FilledButton(
-                    onPressed: isLoading || !canSave
-                        ? null
-                        : () {
-                            AdminSaveNotice.clear();
-                            onSave();
-                          },
-                    child: isLoading
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Text(saveLabel),
-                  ),
-                ],
-              ),
-            ],
+                const SizedBox(height: 24),
+                // Desplazable: con texto ampliado o un aviso largo el contenido
+                // no desborda el diálogo.
+                Flexible(child: SingleChildScrollView(child: widget.content)),
+                // El aviso de un guardado fallido va aquí, no en un SnackBar
+                // que quedaría debajo del fondo modal.
+                const AdminSaveNoticeBanner(),
+                const SizedBox(height: 24),
+                // Wrap y no Row: con texto al 200 % en pantallas angostas los dos
+                // botones pasan a dos renglones en vez de desbordar.
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed: busy
+                          ? null
+                          : () {
+                              widget.onCancel?.call();
+                              Navigator.of(context).pop();
+                            },
+                      child: const Text('Cancelar'),
+                    ),
+                    FilledButton(
+                      onPressed: busy || !widget.canSave ? null : _save,
+                      child: busy
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(widget.saveLabel),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -507,13 +507,11 @@ void main() {
     }
   });
 
-  group('Editar trabajador: misma regla de diálogo ocupado (QA #71)', () {
-    testWidgets(
-        'Esc mientras guarda no cierra el diálogo; si falla conserva lo '
-        'tipeado', (tester) async {
-      final ds = _FakeWorkers()
-        ..pendiente = Completer<void>()
-        ..errorAlGuardar = Exception('boom');
+  group('Editar trabajador: misma regla de diálogo ocupado (QA #71, #74)', () {
+    late _FakeWorkers ds;
+
+    Future<void> abrirGuardando(WidgetTester tester) async {
+      ds = _FakeWorkers()..pendiente = Completer<void>();
       await _montar(
         tester,
         TrabajadoresSection(canCreate: true, datasource: ds),
@@ -528,6 +526,13 @@ void main() {
       await tester.pump();
       await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
       await tester.pump();
+    }
+
+    testWidgets(
+        'Esc mientras guarda no cierra el diálogo; si falla conserva lo '
+        'tipeado', (tester) async {
+      await abrirGuardando(tester);
+      ds.errorAlGuardar = Exception('boom');
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await _pump2(tester);
@@ -535,9 +540,48 @@ void main() {
 
       ds.pendiente!.complete();
       await tester.pumpAndSettle();
+      expect(find.text('Editar Trabajador'), findsOneWidget);
       expect(find.text('Pedro Editado'), findsOneWidget);
-    },
-        skip:
-            true); // QA #71: «Editar trabajador» sigue cerrándose con Esc mientras guarda y se pierde lo tipeado si falla (misma regla que el alta)
+    });
+
+    testWidgets(
+        'toque fuera y botón Atrás mientras guarda no cierran el diálogo; '
+        'al terminar bien se cierra', (tester) async {
+      await abrirGuardando(tester);
+
+      await tester.tapAt(const Offset(5, 5));
+      await _pump2(tester);
+      expect(find.text('Editar Trabajador'), findsOneWidget,
+          reason: 'toque fuera');
+
+      await tester.binding.handlePopRoute();
+      await _pump2(tester);
+      expect(find.text('Editar Trabajador'), findsOneWidget, reason: 'Atrás');
+
+      ds.pendiente!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Editar Trabajador'), findsNothing);
+    });
+
+    testWidgets(
+        'toque fuera mientras guarda y falla: sigue abierto, se puede '
+        'reintentar y ahora sí cerrar', (tester) async {
+      await abrirGuardando(tester);
+      ds.errorAlGuardar = Exception('boom');
+      await tester.tapAt(const Offset(5, 5));
+      await _pump2(tester);
+      ds.pendiente!.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Editar Trabajador'), findsOneWidget);
+      final guardar = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Guardar'),
+      );
+      expect(guardar.onPressed, isNotNull);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Editar Trabajador'), findsNothing);
+    });
   });
 }

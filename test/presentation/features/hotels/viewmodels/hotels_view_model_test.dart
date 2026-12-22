@@ -161,6 +161,94 @@ void main() {
     });
   });
 
+  group('fallo según la fecha', () {
+    test('si falla otra fecha se vacía la lista y queda el error', () async {
+      final vm = _vm(ds);
+      await vm.load();
+      expect(vm.hoteles, hasLength(2));
+      ds.failOn.add('getHotelesConEstado');
+
+      await vm.selectDate(DateTime(2026, 12, 19));
+
+      expect(vm.hoteles, isEmpty);
+      expect(vm.piscinasVerdes + vm.piscinasRojas, 0);
+      expect(vm.loadError, isNotNull);
+      expect(vm.loadErrorCount, 1);
+      expect(vm.isLoading, isFalse);
+    });
+
+    test('si falla la misma fecha (con otra hora) se conserva la lista',
+        () async {
+      final vm = _vm(ds);
+      await vm.load();
+      ds.failOn.add('getHotelesConEstado');
+
+      await vm.reload();
+      await vm.selectDate(DateTime(2026, 12, 20));
+
+      expect(vm.hoteles, hasLength(2));
+      expect(vm.loadErrorCount, 2);
+    });
+
+    test('tras vaciar por otra fecha, reintentar trae los hoteles de esa fecha',
+        () async {
+      final vm = _vm(ds);
+      await vm.load();
+      ds.failOn.add('getHotelesConEstado');
+      await vm.selectDate(DateTime(2026, 12, 19));
+      ds.failOn.clear();
+
+      await vm.reload();
+
+      expect(vm.hoteles, hasLength(2));
+      expect(vm.loadError, isNull);
+      expect(ds.hotelesFechas.last, DateTime(2026, 12, 19));
+    });
+
+    test('volver a la fecha cargada y fallar tampoco deja la lista vieja',
+        () async {
+      final vm = _vm(ds);
+      await vm.load();
+      ds.failOn.add('getHotelesConEstado');
+      await vm.selectDate(DateTime(2026, 12, 19));
+      expect(vm.hoteles, isEmpty);
+
+      await vm.selectDate(DateTime(2026, 12, 20));
+
+      expect(vm.hoteles, isEmpty);
+      expect(vm.loadErrorCount, 2);
+    });
+
+    test('con un hotel abierto, si falla otra fecha se vuelve a la grilla',
+        () async {
+      final vm = _vm(ds);
+      await vm.load();
+      vm.selectHotel('c-1');
+      ds.failOn.add('getHotelesConEstado');
+
+      await vm.selectDate(DateTime(2026, 12, 19));
+
+      expect(vm.selectedHotelId, isNull);
+      expect(vm.selectedHotel, isNull);
+    });
+
+    test('dos cambios de fecha seguidos: la última que falla vacía y no queda '
+        'nada trabado', () async {
+      final vm = _vm(ds);
+      await vm.load();
+      ds.failOn.add('getHotelesConEstado');
+
+      await Future.wait([
+        vm.selectDate(DateTime(2026, 12, 18)),
+        vm.selectDate(DateTime(2026, 12, 17)),
+      ]);
+
+      expect(vm.fecha, DateTime(2026, 12, 17));
+      expect(vm.hoteles, isEmpty);
+      expect(vm.isLoading, isFalse);
+    });
+  });
+
   group('selección', () {
     test('selectHotel abre el hotel y clearSelection vuelve a la grilla',
         () async {

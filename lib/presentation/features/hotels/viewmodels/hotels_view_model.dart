@@ -12,6 +12,10 @@ import 'hotel_display.dart';
 /// cambio de fecha recarga. Una respuesta tardía de una carga anterior no
 /// pisa a una más nueva, y un fallo deja [loadError] sin dejar la vista
 /// trabada en «cargando».
+///
+/// Un fallo al recargar la misma fecha conserva la lista; un fallo al cargar
+/// otra fecha la vacía, para que nunca queden los hoteles de un día bajo el
+/// rótulo de otro.
 class HotelsViewModel extends ChangeNotifier {
   HotelsViewModel({required this.datasource, DateTime Function()? now})
       : _now = now ?? DateTime.now {
@@ -22,6 +26,9 @@ class HotelsViewModel extends ChangeNotifier {
   final DateTime Function() _now;
 
   List<HotelConEstado> _hoteles = const [];
+
+  /// Fecha de la que son [_hoteles] (la última carga que salió bien).
+  DateTime? _loadedFecha;
   bool _isLoading = true;
   late DateTime _fecha;
   String? _selectedHotelId;
@@ -84,22 +91,34 @@ class HotelsViewModel extends ChangeNotifier {
   /// la nueva manda: la respuesta de la anterior se descarta.
   Future<void> load() async {
     final generation = ++_generation;
+    final fecha = _fecha;
     _isLoading = true;
     _notify();
     try {
-      final hoteles = await datasource.getHotelesConEstado(fecha: _fecha);
+      final hoteles = await datasource.getHotelesConEstado(fecha: fecha);
       if (generation != _generation) return;
       _hoteles = hoteles;
+      _loadedFecha = fecha;
       _loadError = null;
     } catch (e, stack) {
       if (generation != _generation) return;
       VpgLogger.error('Cargando hoteles', error: e, stack: stack);
+      final cargada = _loadedFecha;
+      if (cargada != null && !_mismoDia(cargada, fecha)) {
+        // Falló otra fecha: la lista es de un día distinto al elegido.
+        _hoteles = const [];
+        _loadedFecha = null;
+        _selectedHotelId = null;
+      }
       _loadError = e;
       _loadErrorCount++;
     }
     _isLoading = false;
     _notify();
   }
+
+  static bool _mismoDia(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
   /// Vuelve a pedir los hoteles con la misma fecha.
   Future<void> reload() => load();

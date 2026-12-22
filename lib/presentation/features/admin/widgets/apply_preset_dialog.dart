@@ -102,152 +102,159 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
     final filtered = _vm.filtered;
     final selectedIds = _vm.selectedIds;
 
-    return AlertDialog(
-      title: Row(
-        children: [
-          const Icon(Icons.tune, color: GustaguaColors.primaryCyan),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Aplicar preset a piletas'),
-                Text(
-                  widget.presetName,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+    // Mientras aplica no se cierra: ni con Esc ni tocando fuera (igual que
+    // «Cancelar», que se apaga).
+    return PopScope(
+      canPop: !_vm.isApplying,
+      child: AlertDialog(
+        title: Row(
+          children: [
+            const Icon(Icons.tune, color: GustaguaColors.primaryCyan),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Aplicar preset a piletas'),
+                  Text(
+                    widget.presetName,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
+            ),
+          ],
+        ),
+        content: AdminSaveNoticeContent(
+          child: SizedBox(
+            width: 500,
+            height: 450,
+            child: _vm.isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _vm.loadError != null
+                    ? AdminLoadError(
+                        message: adminLoadErrorMessage('las piscinas'),
+                        onRetry: () => unawaited(_loadPiscinas()),
+                      )
+                    : Column(
+                        children: [
+                          // Buscador
+                          TextField(
+                            decoration: InputDecoration(
+                              hintText: 'Buscar por pileta o cliente...',
+                              prefixIcon: const Icon(Icons.search, size: 20),
+                              isDense: true,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                            onChanged: _vm.setSearch,
+                          ),
+                          const SizedBox(height: 8),
+                          // Seleccionar todas
+                          Row(
+                            children: [
+                              TextButton.icon(
+                                onPressed: _vm.toggleAllFiltered,
+                                icon: Icon(
+                                  _vm.allFilteredSelected
+                                      ? Icons.deselect
+                                      : Icons.select_all,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  _vm.allFilteredSelected
+                                      ? 'Deseleccionar todas'
+                                      : 'Seleccionar todas',
+                                ),
+                              ),
+                              const Spacer(),
+                              if (selectedIds.isNotEmpty)
+                                Chip(
+                                  label: Text(
+                                      '${selectedIds.length} seleccionadas'),
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          // Lista de piscinas agrupadas por cliente
+                          Expanded(
+                            child: filtered.isEmpty
+                                ? Center(
+                                    child: Text(
+                                      'No se encontraron piletas',
+                                      style:
+                                          theme.textTheme.bodyMedium?.copyWith(
+                                        color: theme.colorScheme.onSurface
+                                            .withValues(alpha: 0.5),
+                                      ),
+                                    ),
+                                  )
+                                : _buildGroupedList(theme, filtered),
+                          ),
+                          // Advertencia
+                          if (selectedIds.isNotEmpty)
+                            Container(
+                              margin: const EdgeInsets.only(top: 8),
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.orange.withValues(alpha: 0.1),
+                                border: Border.all(
+                                    color:
+                                        Colors.orange.withValues(alpha: 0.4)),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.warning_amber,
+                                      color: Colors.orange, size: 18),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Esto reemplazará las tareas existentes en las piletas seleccionadas.',
+                                      style: theme.textTheme.bodySmall,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _vm.isApplying ? null : () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton.icon(
+            onPressed: selectedIds.isEmpty || _vm.isApplying ? null : _apply,
+            icon: _vm.isApplying
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.check, size: 18),
+            label: Text(
+              selectedIds.isEmpty
+                  ? 'Selecciona piletas'
+                  : 'Aplicar a ${selectedIds.length} pileta${selectedIds.length == 1 ? '' : 's'}',
             ),
           ),
         ],
       ),
-      content: AdminSaveNoticeContent(
-        child: SizedBox(
-        width: 500,
-        height: 450,
-        child: _vm.isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : _vm.loadError != null
-            ? AdminLoadError(
-                message: adminLoadErrorMessage('las piscinas'),
-                onRetry: () => unawaited(_loadPiscinas()),
-              )
-            : Column(
-                children: [
-                  // Buscador
-                  TextField(
-                    decoration: InputDecoration(
-                      hintText: 'Buscar por pileta o cliente...',
-                      prefixIcon: const Icon(Icons.search, size: 20),
-                      isDense: true,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    onChanged: _vm.setSearch,
-                  ),
-                  const SizedBox(height: 8),
-                  // Seleccionar todas
-                  Row(
-                    children: [
-                      TextButton.icon(
-                        onPressed: _vm.toggleAllFiltered,
-                        icon: Icon(
-                          _vm.allFilteredSelected
-                              ? Icons.deselect
-                              : Icons.select_all,
-                          size: 18,
-                        ),
-                        label: Text(
-                          _vm.allFilteredSelected
-                              ? 'Deseleccionar todas'
-                              : 'Seleccionar todas',
-                        ),
-                      ),
-                      const Spacer(),
-                      if (selectedIds.isNotEmpty)
-                        Chip(
-                          label: Text('${selectedIds.length} seleccionadas'),
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  // Lista de piscinas agrupadas por cliente
-                  Expanded(
-                    child: filtered.isEmpty
-                        ? Center(
-                            child: Text(
-                              'No se encontraron piletas',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurface
-                                    .withValues(alpha: 0.5),
-                              ),
-                            ),
-                          )
-                        : _buildGroupedList(theme, filtered),
-                  ),
-                  // Advertencia
-                  if (selectedIds.isNotEmpty)
-                    Container(
-                      margin: const EdgeInsets.only(top: 8),
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.orange.withValues(alpha: 0.1),
-                        border: Border.all(
-                            color: Colors.orange.withValues(alpha: 0.4)),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.warning_amber,
-                              color: Colors.orange, size: 18),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Esto reemplazará las tareas existentes en las piletas seleccionadas.',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _vm.isApplying ? null : () => Navigator.pop(context),
-          child: const Text('Cancelar'),
-        ),
-        FilledButton.icon(
-          onPressed: selectedIds.isEmpty || _vm.isApplying ? null : _apply,
-          icon: _vm.isApplying
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-              : const Icon(Icons.check, size: 18),
-          label: Text(
-            selectedIds.isEmpty
-                ? 'Selecciona piletas'
-                : 'Aplicar a ${selectedIds.length} pileta${selectedIds.length == 1 ? '' : 's'}',
-          ),
-        ),
-      ],
     );
   }
 
-  Widget _buildGroupedList(
-      ThemeData theme, List<(Piscina, String)> filtered) {
+  Widget _buildGroupedList(ThemeData theme, List<(Piscina, String)> filtered) {
     // Agrupar por cliente manteniendo el orden
     final groups = <String, List<Piscina>>{};
     for (final (piscina, clienteNombre) in filtered) {

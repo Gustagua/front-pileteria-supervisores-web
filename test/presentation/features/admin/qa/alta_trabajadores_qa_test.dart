@@ -218,13 +218,12 @@ void main() {
       expect(find.textContaining('supabase.co'), findsNothing);
     }, skip: _skipQa);
 
-    // QA #16: si se cierra el diálogo mientras crea y el alta termina bien,
-    // `Navigator.of(context)` falla con el contexto del diálogo ya cerrado: no
-    // aparece «Trabajador creado correctamente», no se recarga la lista y queda
-    // un setState() tras dispose sin atrapar (trabajadores_section.dart:410-421).
+    // QA #16: el diálogo no se cierra mientras crea (ni con un toque fuera ni
+    // con Esc, igual que «Cancelar», que se apaga): así el alta que termina
+    // bien siempre muestra «Trabajador creado correctamente».
     testWidgets(
-        'cerrar el diálogo (fuera del cuadro) mientras crea y que el '
-        'alta termine no rompe la pantalla', (tester) async {
+        'cerrar el diálogo (fuera del cuadro) mientras crea no lo cierra y '
+        'el alta termina bien', (tester) async {
       final ds = _Fake()..pendiente = Completer<void>();
       await _montar(tester, ds);
       await _abrir(tester);
@@ -233,13 +232,45 @@ void main() {
       await tester.pump();
       // Toque en la barrera (fuera del diálogo).
       await tester.tapAt(const Offset(5, 5));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Nuevo Trabajador'), findsOneWidget);
       ds.pendiente!.complete();
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      // La sección sigue en pantalla (no se cerró otra ruta de más).
+      expect(find.text('Nuevo Trabajador'), findsNothing);
       expect(find.text('Trabajador creado correctamente'), findsOneWidget);
-    }, skip: _skipQa);
+    });
+
+    testWidgets('Esc mientras crea no cierra el diálogo; si falla, se puede '
+        'reintentar y cerrar', (tester) async {
+      final ds = _Fake()
+        ..pendiente = Completer<void>()
+        ..errorAlCrear = Exception('boom');
+      await _montar(tester, ds);
+      await _abrir(tester);
+      await _llenar(tester);
+      await tester.tap(find.text('Crear'));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Nuevo Trabajador'), findsOneWidget);
+
+      ds.pendiente!.complete();
+      await tester.pumpAndSettle();
+      // Falló: el diálogo sigue, «Crear» vuelve a estar activo y Esc cierra.
+      expect(find.text('Nuevo Trabajador'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Crear'))
+            .onPressed,
+        isNotNull,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Nuevo Trabajador'), findsNothing);
+    });
 
     testWidgets('reabrir el alta tras cancelar muestra el formulario vacío',
         (tester) async {

@@ -23,13 +23,9 @@ import '../../../../support/fake_hotel_datasource.dart';
 import '../../../../support/report_test_helpers.dart';
 
 // QA #49 (PR #59): Hoteles, avisos de error con «Reintentar» en la grilla y en
-// el panel del detalle. Los tests con `skip` documentan hallazgos; quien los
-// arregle saca la marca. Para verlos fallar: `QA_VERIFICAR=1 flutter test`.
+// el panel del detalle.
 // Capturas (fuera del repo, no se commitean): `QA_CAPTURAS=1` las deja en
 // `.dart_tool/qa_shots/` (carpeta ignorada).
-
-/// `true` (omitir) salvo con `QA_VERIFICAR=1`; el motivo queda en el código.
-bool _hallazgo(String motivo) => Platform.environment['QA_VERIFICAR'] != '1';
 
 const _textoGrilla =
     'No pudimos cargar los hoteles. Revisá la conexión y volvé a intentar.';
@@ -334,11 +330,7 @@ void main() {
       await avanzar(tester);
       // La lista del día anterior queda bajo el rótulo de la fecha nueva.
       expect(vm.hoteles, isEmpty);
-    },
-        skip: _hallazgo(
-            'QA #49: menor: si falla la carga de otra fecha, la grilla '
-            'sigue mostrando los hoteles del día anterior bajo la fecha nueva '
-            '(solo un SnackBar avisa)'));
+    });
   });
 
   group('Panel del detalle: error contra vacío', () {

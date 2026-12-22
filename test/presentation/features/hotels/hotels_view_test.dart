@@ -187,6 +187,50 @@ void main() {
     expect(find.text('Ayer'), findsOneWidget);
   });
 
+  testWidgets(
+      'si falla la carga de otra fecha se ve el error de la pantalla con '
+      '«Reintentar» y no los hoteles del día anterior', (tester) async {
+    final (vm, ds) = await _montar(tester, datasource: _conHoteles());
+    expect(find.byType(HotelCard), findsNWidgets(2));
+    ds.failOn.add('getHotelesConEstado');
+
+    await vm.selectDate(DateTime.now().subtract(const Duration(days: 1)));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Ayer'), findsOneWidget);
+    expect(find.byType(HotelCard), findsNothing);
+    expect(find.text('Hotel Luna'), findsNothing);
+    expect(
+        find.textContaining('No pudimos cargar los hoteles'), findsOneWidget);
+    expect(find.text('Reintentar'), findsOneWidget);
+    // Sin SnackBar: el aviso es el estado de error de la pantalla.
+    expect(find.byType(SnackBar), findsNothing);
+
+    ds.failOn.clear();
+    await tester.tap(find.text('Reintentar'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(HotelCard), findsNWidgets(2));
+    expect(find.text('Reintentar'), findsNothing);
+    expect(ds.hotelesFechas.last.day, vm.fecha.day);
+  });
+
+  testWidgets(
+      'si falla la recarga de la misma fecha se conserva la lista con el '
+      'aviso y «Reintentar»', (tester) async {
+    final (vm, ds) = await _montar(tester, datasource: _conHoteles());
+    ds.failOn.add('getHotelesConEstado');
+
+    await vm.selectDate(DateTime.now());
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(HotelCard), findsNWidgets(2));
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.text('Reintentar'), findsOneWidget);
+  });
+
   testWidgets('cancelar el selector de fecha no recarga', (tester) async {
     final (_, ds) = await _montar(tester, datasource: _conHoteles());
 

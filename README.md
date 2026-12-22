@@ -66,7 +66,7 @@ Las tiras de miniaturas del detalle de reporte y las portadas de hotel y piscina
 
 ### Deuda conocida de tests
 
-Hoy solo existe `test/integration/*` (requiere Supabase) y está fuera de `bin/check.sh`; el check corre `pub get`, `flutter analyze` (warnings fatales; ver `docs/lint-baseline.md`) y los tests unitarios de `test/`.
+Hoy solo existe `test/integration/*` (requiere Supabase) y está fuera de `bin/check.sh`; el check corre `pub get`, `flutter analyze` (cualquier aviso, también los `info`, corta el check) y los tests unitarios de `test/`.
 
 ## Licencia
 

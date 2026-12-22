@@ -60,7 +60,7 @@ class _PiscinasView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               DropdownButtonFormField<String>(
-                value: vm.cuentasPileteria.any((c) => c.id == cuentaId)
+                initialValue: vm.cuentasPileteria.any((c) => c.id == cuentaId)
                     ? cuentaId
                     : null,
                 decoration: const InputDecoration(labelText: 'Cliente *'),

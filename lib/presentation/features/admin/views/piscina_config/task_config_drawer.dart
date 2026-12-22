@@ -302,7 +302,7 @@ class _AlertPresetSelector extends StatelessWidget {
             border: OutlineInputBorder(),
             isDense: true,
           ),
-          value: selectedPresetId,
+          initialValue: selectedPresetId,
           items: [
             const DropdownMenuItem(
               value: null,

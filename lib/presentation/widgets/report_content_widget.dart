@@ -1026,7 +1026,7 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
     if (_currentScale > 1.0) {
       _resetZoom();
     } else {
-      final matrix = Matrix4.identity()..scale(2.0);
+      final matrix = Matrix4.identity()..scaleByDouble(2.0, 2.0, 2.0, 1.0);
       _transformController.value = matrix;
       _currentScale = 2.0;
     }
@@ -1241,7 +1241,7 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
                           onTap: () {
                             final newScale = (_currentScale - 0.5).clamp(0.5, 5.0);
                             _transformController.value = Matrix4.identity()
-                              ..scale(newScale);
+                              ..scaleByDouble(newScale, newScale, newScale, 1.0);
                             setState(() => _currentScale = newScale);
                           },
                         ),
@@ -1269,7 +1269,7 @@ class _ImageZoomDialogState extends State<_ImageZoomDialog> {
                           onTap: () {
                             final newScale = (_currentScale + 0.5).clamp(0.5, 5.0);
                             _transformController.value = Matrix4.identity()
-                              ..scale(newScale);
+                              ..scaleByDouble(newScale, newScale, newScale, 1.0);
                             setState(() => _currentScale = newScale);
                           },
                         ),

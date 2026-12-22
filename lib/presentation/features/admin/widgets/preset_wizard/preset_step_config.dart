@@ -316,7 +316,7 @@ class _PresetStepConfigState extends State<PresetStepConfig> {
                               isDense: true,
                               border: OutlineInputBorder(),
                             ),
-                            value: currentAlertPresetId,
+                            initialValue: currentAlertPresetId,
                             items: [
                               const DropdownMenuItem(
                                 value: null,

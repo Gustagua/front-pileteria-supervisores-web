@@ -70,7 +70,7 @@ class _ProductosView extends StatelessWidget {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<int?>(
-                      value: selectedMarcaId,
+                      initialValue: selectedMarcaId,
                       decoration: const InputDecoration(labelText: 'Marca'),
                       items: [
                         const DropdownMenuItem<int?>(
@@ -89,7 +89,7 @@ class _ProductosView extends StatelessWidget {
                   const SizedBox(width: 16),
                   Expanded(
                     child: DropdownButtonFormField<int?>(
-                      value: selectedUnidadId,
+                      initialValue: selectedUnidadId,
                       decoration: const InputDecoration(labelText: 'Unidad'),
                       items: [
                         const DropdownMenuItem<int?>(
@@ -113,7 +113,7 @@ class _ProductosView extends StatelessWidget {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<int?>(
-                      value: selectedCategoriaId,
+                      initialValue: selectedCategoriaId,
                       decoration:
                           const InputDecoration(labelText: 'Categoría *'),
                       items: vm.categorias
@@ -129,7 +129,7 @@ class _ProductosView extends StatelessWidget {
                   const SizedBox(width: 16),
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: tipo,
+                      initialValue: tipo,
                       decoration: const InputDecoration(labelText: 'Tipo'),
                       items: const [
                         DropdownMenuItem(

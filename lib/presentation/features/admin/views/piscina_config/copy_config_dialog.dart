@@ -118,7 +118,7 @@ class _CopyConfigDialogState extends State<CopyConfigDialog> {
                 border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.pool),
               ),
-              value: _vm.selectedPiscinaId,
+              initialValue: _vm.selectedPiscinaId,
               items: _vm.availablePiscinas.map((p) {
                 return DropdownMenuItem(
                   value: p.id,

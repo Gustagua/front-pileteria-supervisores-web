@@ -60,7 +60,7 @@ class TaskFrequencyEditor extends StatelessWidget {
       children: [
         // Tipo de frecuencia
         DropdownButtonFormField<TipoFrecuencia?>(
-          value: tipoFrecuencia,
+          initialValue: tipoFrecuencia,
           decoration: const InputDecoration(
             labelText: 'Frecuencia',
             isDense: true,
@@ -284,7 +284,7 @@ class _MonthDayInput extends StatelessWidget {
         SizedBox(
           width: 70,
           child: DropdownButtonFormField<int>(
-            value: diaDelMes.clamp(1, 31),
+            initialValue: diaDelMes.clamp(1, 31),
             isDense: true,
             decoration: const InputDecoration(
               isDense: true,
@@ -319,7 +319,7 @@ class _PriorityInput extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DropdownButtonFormField<int?>(
-      value: prioridad,
+      initialValue: prioridad,
       decoration: const InputDecoration(
         labelText: 'Prioridad',
         isDense: true,

@@ -66,7 +66,7 @@ class _ClientesView extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<TipoCuenta>(
-                value: tipo,
+                initialValue: tipo,
                 decoration: const InputDecoration(labelText: 'Tipo'),
                 items: TipoCuenta.values
                     .map((t) => DropdownMenuItem(

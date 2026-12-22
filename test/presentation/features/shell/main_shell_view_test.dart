@@ -84,7 +84,7 @@ Future<void> _montar(
           currentUserId: () => 'u-1',
           onSignOut: () async => _cierres++,
           bodyBuilder: (access) => [
-            for (final t in ['Hoteles', 'Reportes', 'Ingresos'])
+            for (final t in ['Hoteles', 'Reportes', 'Ingresos', 'Tareas'])
               Center(child: Text('Contenido de $t')),
             Center(
               child: Text(
@@ -155,6 +155,20 @@ void main() {
     }
   });
 
+  group('barra ancha', () {
+    for (final admin in [true, false]) {
+      testWidgets(
+          'la pestaña Tareas la ven ${admin ? 'el admin' : 'el supervisor'}',
+          (tester) async {
+        await _montar(tester, ancho: 1280, admin: admin);
+        await tester.tap(find.widgetWithText(Tab, 'Tareas'));
+        await tester.pumpAndSettle();
+        expect(find.text('Contenido de Tareas'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
   group('barra angosta (320 px)', () {
     testWidgets('reemplaza las pestañas por un menú de secciones',
         (tester) async {
@@ -172,7 +186,7 @@ void main() {
 
       await tester.tap(_menuSecciones);
       await tester.pumpAndSettle();
-      for (final t in ['Hoteles', 'Reportes', 'Ingresos', 'Admin']) {
+      for (final t in ['Hoteles', 'Reportes', 'Ingresos', 'Tareas', 'Admin']) {
         expect(
             find.widgetWithText(CheckedPopupMenuItem<int>, t), findsOneWidget);
       }
@@ -194,7 +208,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(CheckedPopupMenuItem<int>, 'Admin'),
           findsOneWidget);
-      expect(find.byType(CheckedPopupMenuItem<int>), findsNWidgets(4));
+      expect(find.byType(CheckedPopupMenuItem<int>), findsNWidgets(5));
     });
 
     testWidgets('el menú también cabe con el texto al 200 %', (tester) async {
@@ -206,6 +220,17 @@ void main() {
           .tap(find.widgetWithText(CheckedPopupMenuItem<int>, 'Ingresos'));
       await tester.pumpAndSettle();
       expect(find.text('Contenido de Ingresos'), findsOneWidget);
+    });
+
+    testWidgets('la sección Tareas se abre desde el menú', (tester) async {
+      await _montar(tester, ancho: 320);
+      await tester.tap(_menuSecciones);
+      await tester.pumpAndSettle();
+      await tester
+          .tap(find.widgetWithText(CheckedPopupMenuItem<int>, 'Tareas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Contenido de Tareas'), findsOneWidget);
+      expect(find.byTooltip('Secciones (actual: Tareas)'), findsOneWidget);
     });
 
     testWidgets('tema y cierre de sesión siguen a un toque', (tester) async {

@@ -96,6 +96,7 @@ Future<void> _montar(
             const Center(child: Text('Contenido de Hoteles')),
             const Center(child: Text('Contenido de Reportes')),
             const Center(child: Text('Contenido de Ingresos')),
+            const Center(child: Text('Contenido de Tareas')),
             Center(
               child: Text(
                 access.isAdmin ? 'Admin completo' : 'Admin del supervisor',

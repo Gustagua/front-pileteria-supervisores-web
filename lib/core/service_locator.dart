@@ -4,6 +4,7 @@ import '../data/datasources/admin_datasource.dart';
 import '../data/datasources/hotel_datasource.dart';
 import '../data/datasources/ingreso_datasource.dart';
 import '../data/datasources/report_datasource.dart';
+import '../data/datasources/tarea_datasource.dart';
 
 /// Contenedor de servicios y dependencias para GPG Web.
 ///
@@ -79,4 +80,12 @@ class ServiceLocator {
 
   /// Reemplaza el datasource de Hoteles (solo para tests).
   set hotelDatasource(HotelDatasource? value) => _hotelDatasource = value;
+
+  TareaDatasource? _tareaDatasource;
+
+  /// Datasource de las tareas programadas: lo usa el ViewModel de Tareas.
+  TareaDatasource get tareaDatasource => _tareaDatasource ??= TareaDatasource();
+
+  /// Reemplaza el datasource de Tareas (solo para tests).
+  set tareaDatasource(TareaDatasource? value) => _tareaDatasource = value;
 }

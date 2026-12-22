@@ -163,7 +163,6 @@ class _HotelFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DropdownButtonFormField<String?>(
-      key: ValueKey(viewModel.hotelId),
       initialValue: viewModel.hotelId,
       isExpanded: true,
       decoration: _dropdownDecoration,
@@ -192,7 +191,6 @@ class _PileteroFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DropdownButtonFormField<String?>(
-      key: ValueKey(viewModel.pileteroId),
       initialValue: viewModel.pileteroId,
       isExpanded: true,
       decoration: _dropdownDecoration,

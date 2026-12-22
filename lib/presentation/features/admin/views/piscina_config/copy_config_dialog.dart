@@ -113,7 +113,6 @@ class _CopyConfigDialogState extends State<CopyConfigDialog> {
 
             // Dropdown para seleccionar piscina origen
             DropdownButtonFormField<int>(
-              key: ValueKey(_vm.selectedPiscinaId),
               decoration: const InputDecoration(
                 labelText: 'Copiar de',
                 border: OutlineInputBorder(),

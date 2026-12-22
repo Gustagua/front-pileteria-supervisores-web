@@ -62,7 +62,6 @@ class TaskAlertConfigEditor extends StatelessWidget {
           if (alertPresets.isNotEmpty) ...[
             const SizedBox(height: 8),
             DropdownButtonFormField<int?>(
-              key: ValueKey(selectedAlertPresetId),
               initialValue: selectedAlertPresetId,
               decoration: const InputDecoration(
                 labelText: 'Preset de alertas',

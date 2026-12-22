@@ -8,6 +8,9 @@ import 'widgets/overdue_hotel_section.dart';
 import 'widgets/overdue_tasks_filters.dart';
 import 'widgets/overdue_tasks_header.dart';
 
+/// Texto mientras se cargan las tareas.
+const String overdueTasksLoadingMessage = 'Cargando tareas atrasadas…';
+
 /// Texto del aviso cuando falla la carga (en pantalla y en el SnackBar).
 const String overdueTasksLoadErrorMessage =
     'No pudimos cargar las tareas atrasadas. '
@@ -88,10 +91,7 @@ class _OverdueTasksViewState extends State<OverdueTasksView>
     final Widget cuerpo;
     if (!vm.hasLoaded) {
       cuerpo = vm.isLoading || vm.loadError == null
-          ? const SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(child: CircularProgressIndicator()),
-            )
+          ? _buildLoading(theme)
           : _buildErrorState(theme);
     } else if (vm.atrasadas.isEmpty) {
       cuerpo = _buildMessage(
@@ -120,6 +120,7 @@ class _OverdueTasksViewState extends State<OverdueTasksView>
       slivers: [
         SliverToBoxAdapter(
           child: OverdueTasksHeader(
+            hasLoaded: vm.hasLoaded,
             total: vm.atrasadas.length,
             mostradas: vm.filtradas.length,
             piscinas: vm.piscinasCount,
@@ -138,6 +139,37 @@ class _OverdueTasksViewState extends State<OverdueTasksView>
         ),
         cuerpo,
       ],
+    );
+  }
+
+  /// Cargando: el indicador con su texto, que también lee el lector de
+  /// pantalla (región viva).
+  Widget _buildLoading(ThemeData theme) {
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Semantics(
+            liveRegion: true,
+            container: true,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(
+                  semanticsLabel: overdueTasksLoadingMessage,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  overdueTasksLoadingMessage,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 

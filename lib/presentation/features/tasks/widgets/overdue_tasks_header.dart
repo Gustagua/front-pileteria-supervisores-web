@@ -7,6 +7,7 @@ import '../viewmodels/overdue_tasks_display.dart';
 class OverdueTasksHeader extends StatelessWidget {
   const OverdueTasksHeader({
     super.key,
+    required this.hasLoaded,
     required this.total,
     required this.mostradas,
     required this.piscinas,
@@ -14,6 +15,10 @@ class OverdueTasksHeader extends StatelessWidget {
     required this.isLoading,
     required this.onRefresh,
   });
+
+  /// Ya salió una carga bien. Antes de eso no hay nada que resumir: no se
+  /// puede decir «Sin tareas atrasadas» si no se sabe.
+  final bool hasLoaded;
 
   /// Tareas atrasadas en total (sin filtros).
   final int total;
@@ -67,7 +72,7 @@ class OverdueTasksHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(resumen, style: theme.textTheme.bodyLarge),
+                if (hasLoaded) Text(resumen, style: theme.textTheme.bodyLarge),
                 if (actualizado != null)
                   Text(
                     actualizado!,

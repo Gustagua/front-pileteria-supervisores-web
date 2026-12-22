@@ -75,6 +75,9 @@ void main() {
       await montar(tester, vm);
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text(overdueTasksLoadingMessage), findsOneWidget);
+      // Sin carga lograda no se afirma nada sobre las tareas.
+      expect(find.text('Sin tareas atrasadas'), findsNothing);
       expect(find.text('Hotel Sol'), findsNothing);
       final boton = tester.widget<IconButton>(
         find.widgetWithIcon(IconButton, Icons.refresh),
@@ -151,6 +154,7 @@ void main() {
       await tester.pump();
 
       expect(find.text(overdueTasksLoadErrorMessage), findsOneWidget);
+      expect(find.text('Sin tareas atrasadas'), findsNothing);
       expect(find.textContaining('boom'), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.text('Reintentar'), findsOneWidget);

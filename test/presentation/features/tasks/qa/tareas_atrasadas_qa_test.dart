@@ -131,9 +131,6 @@ List<TareaProgramada> _varias() => [
 
 const _msgError = overdueTasksLoadErrorMessage;
 
-/// Los hallazgos de QA #23 van omitidos; `--dart-define=QA_SIN_SKIP=true` los corre.
-const bool _skipQa = !bool.fromEnvironment('QA_SIN_SKIP');
-
 void main() {
   setUpAll(cargarFuentesDelSdk);
 
@@ -206,9 +203,7 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.text('Sin tareas atrasadas'), findsNothing);
       await _captura(tester, 'cargando_1280');
-    },
-        skip:
-            _skipQa); // QA #23: mientras carga el encabezado dice «Sin tareas atrasadas» (total=0 sin haber cargado)
+    });
 
     testWidgets(
         'error de la primera carga: el resumen no dice «Sin tareas '
@@ -219,9 +214,7 @@ void main() {
       expect(_relleno('Reintentar'), findsOneWidget);
       expect(find.text('Sin tareas atrasadas'), findsNothing);
       await _captura(tester, 'error_1280');
-    },
-        skip:
-            _skipQa); // QA #23: con la carga caída el encabezado dice «Sin tareas atrasadas» junto al aviso de error (afirma algo falso)
+    });
 
     testWidgets('el error no muestra la excepción ni datos del usuario',
         (tester) async {
@@ -440,9 +433,7 @@ void main() {
         findsWidgets,
       );
       handle.dispose();
-    },
-        skip:
-            _skipQa); // QA #23: el indicador de carga no tiene texto ni etiqueta (Reportes usa «Cargando reportes…»)
+    });
 
     testWidgets(
         'Tab recorre «Actualizar», la prioridad, las fichas y '

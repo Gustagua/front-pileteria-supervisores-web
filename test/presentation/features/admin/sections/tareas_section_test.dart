@@ -55,6 +55,7 @@ Future<void> _escribirNombre(WidgetTester tester, String texto) async {
     matching: find.byType(TextField),
   );
   await tester.enterText(campos.first, texto);
+  await tester.pump(); // «Guardar» se activa con el nombre
 }
 
 void main() {

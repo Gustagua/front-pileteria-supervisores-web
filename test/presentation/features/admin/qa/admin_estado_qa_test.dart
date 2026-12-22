@@ -285,6 +285,7 @@ void main() {
         matching: find.byType(TextField),
       );
       await tester.enterText(campos.first, 'Club Norte');
+      await tester.pump(); // «Guardar» se activa con el nombre
     }
 
     testWidgets(

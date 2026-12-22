@@ -12,6 +12,12 @@ const String adminSaveErrorMessage =
 const String adminExportErrorMessage =
     'No pudimos generar el reporte. Revisá la conexión y volvé a intentar.';
 
+/// Aviso cuando «Aplicar a piletas» falla a mitad de camino: dice cuántas se
+/// aplicaron, sin la causa técnica (que va al reporte de errores).
+String applyPresetPartialErrorMessage(int applied, int total) =>
+    'Se aplicó a $applied de $total pileta${total == 1 ? '' : 's'}. '
+    'Revisá la conexión y volvé a intentar con las que faltan.';
+
 /// Manda el detalle técnico de un guardado fallido al reporte de errores.
 void logAdminSaveError(Object error, [StackTrace? stack]) {
   VpgLogger.error('Error guardando en Administración',

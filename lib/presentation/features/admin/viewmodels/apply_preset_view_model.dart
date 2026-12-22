@@ -115,21 +115,24 @@ class ApplyPresetViewModel extends ChangeNotifier {
 
   /// Aplica el preset a cada piscina seleccionada, una por una, y devuelve
   /// cuántas. Si una falla, corta y lanza [ApplyPresetException] con las que
-  /// ya se aplicaron. Sin selección o con otra aplicación en curso: devuelve 0.
+  /// ya se aplicaron, y las deja destildadas: reintentar solo toma las que
+  /// faltan y no vuelve a reemplazar las tareas de las ya aplicadas. Sin
+  /// selección o con otra aplicación en curso: devuelve 0.
   Future<int> apply() async {
     if (_selectedIds.isEmpty || _isApplying) return 0;
     _isApplying = true;
     notifyListeners();
-    var applied = 0;
+    final done = <int>[];
     final total = _selectedIds.length;
     try {
       for (final piscinaId in _selectedIds.toList()) {
         await datasource.applyPresetToPiscina(presetId, piscinaId);
-        applied++;
+        done.add(piscinaId);
       }
-      return applied;
+      return done.length;
     } catch (e) {
-      throw ApplyPresetException(applied: applied, total: total, cause: e);
+      _selectedIds.removeAll(done);
+      throw ApplyPresetException(applied: done.length, total: total, cause: e);
     } finally {
       _isApplying = false;
       notifyListeners();

@@ -77,7 +77,12 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
       final applied = await _vm.apply();
       if (mounted) Navigator.pop(context, applied);
     } catch (e, s) {
-      final message = reportAdminSaveError(e, s);
+      // A mitad de camino: el aviso dice cuántas se aplicaron y el detalle
+      // técnico va solo al reporte de errores.
+      final message = e is ApplyPresetException
+          ? applyPresetPartialErrorMessage(e.applied, e.total)
+          : adminSaveErrorMessage;
+      logAdminSaveError(e is ApplyPresetException ? e.cause : e, s);
       if (mounted) {
         AdminSaveNotice.show(ScaffoldMessenger.of(context), message);
       }

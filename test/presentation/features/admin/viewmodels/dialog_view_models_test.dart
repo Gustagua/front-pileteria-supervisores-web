@@ -304,5 +304,38 @@ void main() {
       );
       expect(vm.isApplying, isFalse); // se puede reintentar
     });
+
+    test('si una falla, las ya aplicadas se destildan y reintentar toma solo '
+        'las que faltan', () async {
+      await vm.load();
+      vm.toggle(2, selected: true);
+      vm.toggle(5, selected: true);
+      ds.failOnPiscina = 5;
+
+      await expectLater(vm.apply(), throwsA(isA<ApplyPresetException>()));
+
+      expect(vm.selectedIds, {5});
+
+      ds.failOnPiscina = null;
+      ds.calls.clear();
+      expect(await vm.apply(), 1);
+      expect(ds.calls, ['applyPresetToPiscina:9/5']);
+      expect(vm.selectedIds, {5});
+    });
+
+    test('si falla la primera no se destilda ninguna', () async {
+      await vm.load();
+      vm.toggle(2, selected: true);
+      vm.toggle(5, selected: true);
+      ds.failOnPiscina = 2;
+
+      await expectLater(
+        vm.apply(),
+        throwsA(isA<ApplyPresetException>()
+            .having((e) => e.applied, 'applied', 0)),
+      );
+
+      expect(vm.selectedIds, {2, 5});
+    });
   });
 }

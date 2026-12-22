@@ -445,6 +445,7 @@ void main() {
       await _abrirNuevoCliente(tester);
       await tester.enterText(
           find.widgetWithText(TextField, 'Nombre *'), 'Hotel Nuevo');
+      await tester.pump(); // «Guardar» se activa con el nombre
       await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
       await _pump2(tester);
 
@@ -485,6 +486,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.enterText(
             find.widgetWithText(TextField, 'Nombre *'), 'Hotel Nuevo');
+        await tester.pump(); // «Guardar» se activa con el nombre
         await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
         await _pump2(tester);
         expect(find.text(adminSaveErrorMessage), findsOneWidget);
@@ -507,6 +509,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(
           find.widgetWithText(TextField, 'Nombre *'), 'Hotel Nuevo');
+      await tester.pump(); // «Guardar» se activa con el nombre
       await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
       await _pump2(tester);
       expect(
@@ -532,6 +535,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(
           find.widgetWithText(TextField, 'Nombre *'), 'Barrefondo');
+      await tester.pump(); // «Guardar» se activa con el nombre
       await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
       await _pump2(tester);
       expect(
@@ -585,7 +589,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(Dialog),
-          matching: find.text(adminSaveErrorMessage),
+          matching: find.text(applyPresetPartialErrorMessage(1, 2)),
         ),
         findsOneWidget,
         reason: 'el aviso tiene que estar dentro del diálogo',
@@ -602,6 +606,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(
           find.widgetWithText(TextField, 'Nombre *'), 'Barrefondo');
+      await tester.pump(); // «Guardar» se activa con el nombre
       await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
       await _pump2(tester);
       expect(find.text(adminSaveErrorMessage), findsOneWidget);
@@ -620,6 +625,7 @@ void main() {
       await _abrirNuevoCliente(tester);
       await tester.enterText(
           find.widgetWithText(TextField, 'Nombre *'), 'Hotel Nuevo');
+      await tester.pump(); // «Guardar» se activa con el nombre
       final guardar = find.widgetWithText(FilledButton, 'Guardar');
       await tester.tap(guardar);
       await tester.pump();
@@ -686,18 +692,19 @@ void main() {
     });
 
     testWidgets(
-        'fallo a mitad: el aviso es el de guardado y se puede reintentar sin '
-        'trabarse', (tester) async {
+        'fallo a mitad: el aviso dice cuántas se aplicaron y se puede '
+        'reintentar sin trabarse', (tester) async {
       final (ds, _) = await abrir(tester);
       (ds as _FakeApply).falloEnSegunda = true;
       await tester.tap(find.text('Seleccionar todas'));
       await tester.pump();
       await tester.tap(find.text('Aplicar a 2 piletas'));
       await _pump2(tester);
-      expect(find.text(adminSaveErrorMessage), findsOneWidget);
+      expect(find.text(applyPresetPartialErrorMessage(1, 2)), findsOneWidget);
       expect(find.textContaining('(1/2)'), findsNothing);
+      // La aplicada se destilda: queda una sola para reintentar.
       final aplicar = find.ancestor(
-        of: find.text('Aplicar a 2 piletas'),
+        of: find.text('Aplicar a 1 pileta'),
         matching: find.bySubtype<FilledButton>(),
       );
       expect(tester.widget<FilledButton>(aplicar).onPressed, isNotNull);

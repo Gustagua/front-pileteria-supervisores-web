@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../../core/logger.dart';
 import '../../../../data/datasources/tarea_datasource.dart';
 import '../../../../domain/entities/tarea_programada.dart';
 import '../../hotels/viewmodels/hotel_display.dart';
 import 'overdue_tasks_display.dart';
+import '../../../../core/service_locator.dart';
 
 /// Filtro por días de atraso (los tramos de las reglas de escalamiento de las
 /// alertas: 1 a 2, 3 a 6 y 7 o más).
@@ -155,7 +155,7 @@ class OverdueTasksViewModel extends ChangeNotifier {
       _recalcular();
     } catch (e, stack) {
       if (generation != _generation) return;
-      VpgLogger.error('Cargando tareas atrasadas', error: e, stack: stack);
+      ServiceLocator.instance.logger.error('Cargando tareas atrasadas', exception: e, stackTrace: stack);
       _loadError = e;
       _loadErrorCount++;
     }

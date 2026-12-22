@@ -50,21 +50,23 @@ class ReporteConDatos {
 /// - pileteria.reportes.piletero_id → worker.profiles
 /// - pileteria.reporte_items.item_id → stock.items
 class CrossSchemaResolver {
-  CrossSchemaResolver(this._client);
+  /// El [logger] se inyecta: el resolutor no conoce la implementación (Sentry, consola).
+  CrossSchemaResolver(this._client, this._logger);
 
   final SupabaseClient _client;
+  final LoggerPort _logger;
 
   /// Resuelve nombres de pileteros por IDs.
   Future<Map<String, String>> resolveProfiles(Set<String> pileteroIds) async {
     if (pileteroIds.isEmpty) return {};
 
-    VpgLogger.query('profiles', schema: 'worker', filters: {'ids': pileteroIds.length});
+    _logger.query('profiles', schema: 'worker', filters: {'ids': pileteroIds.length});
     final profilesResponse = await _client
         .schema('worker')
         .from('profiles')
         .select('id, nombre, apellido')
         .inFilter('id', pileteroIds.toList());
-    VpgLogger.queryResult('profiles', (profilesResponse as List).length);
+    _logger.queryResult('profiles', (profilesResponse as List).length);
 
     final profilesMap = <String, String>{};
     for (final p in profilesResponse as List) {
@@ -79,13 +81,13 @@ class CrossSchemaResolver {
   Future<Map<String, String>> resolveCuentas(Set<String> cuentaIds) async {
     if (cuentaIds.isEmpty) return {};
 
-    VpgLogger.query('cuentas', schema: 'clients', filters: {'ids': cuentaIds.length});
+    _logger.query('cuentas', schema: 'clients', filters: {'ids': cuentaIds.length});
     final cuentasResponse = await _client
         .schema('clients')
         .from('cuentas')
         .select('id, nombre')
         .inFilter('id', cuentaIds.toList());
-    VpgLogger.queryResult('cuentas', (cuentasResponse as List).length);
+    _logger.queryResult('cuentas', (cuentasResponse as List).length);
 
     final cuentasMap = <String, String>{};
     for (final c in cuentasResponse as List) {

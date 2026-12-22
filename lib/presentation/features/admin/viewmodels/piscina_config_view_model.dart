@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
-import '../../../../core/logger.dart';
 import '../../../../data/datasources/admin_datasource.dart';
+import '../../../../core/service_locator.dart';
 
 /// Estado de la pantalla «Configurar piscina»: datos básicos, propiedades,
 /// tareas con su frecuencia y alertas, selección múltiple y guardado.
@@ -123,8 +123,8 @@ class PiscinaConfigViewModel extends ChangeNotifier {
       return true;
     } catch (e, stack) {
       // El detalle técnico va solo al reporte de errores.
-      VpgLogger.error('Error cargando la configuración de la piscina',
-          error: e, stack: stack);
+      ServiceLocator.instance.logger.error('Error cargando la configuración de la piscina',
+          exception: e, stackTrace: stack);
       lastError = e;
       _loadFailed = true;
       _isLoading = false;

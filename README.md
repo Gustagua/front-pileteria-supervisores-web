@@ -44,7 +44,7 @@ Si algún día la URL pasa a la forja, es una decisión de Cristian (deploys y e
 
 ### Reporte de errores (Sentry)
 
-La web reporta sus errores a **Sentry**, el mismo centro de información que el mobile (Decisión de Cristian, 18/12/2026, #5). `lib/core/error_reporting.dart` inicializa `sentry_flutter` en `main()` y engancha `VpgLogger`: cada `error`, `queryError` y `mutationError` se reenvía (también en release); los errores no capturados de Flutter y de la zona los toma el SDK.
+La web reporta sus errores a **Sentry**, el mismo centro de información que el mobile (Decisión de Cristian, 18/12/2026, #5). `lib/core/error_reporting.dart` inicializa `sentry_flutter` en `main()` y engancha `VpgLogger` (implementa el `LoggerPort` de `gustagua_core`; se obtiene con `ServiceLocator.instance.logger` y los datasources lo reciben por parámetro): cada `error`, `queryError` y `mutationError` se reenvía (también en release); los errores no capturados de Flutter y de la zona los toma el SDK.
 
 - **Configuración por `--dart-define`** (nada de esto va en el repo):
   - `SENTRY_DSN`: DSN del proyecto; en el deploy sale del secreto `SENTRY_DSN` de GitHub Actions. **Sin DSN la app corre normal y no reporta.**

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/logger.dart';
 import '../../../core/service_locator.dart';
 import '../../../data/datasources/report_datasource.dart';
 import '../review/review_flow_view.dart';
@@ -60,7 +59,7 @@ class _ReportsViewState extends State<ReportsView>
   @override
   void initState() {
     super.initState();
-    VpgLogger.info('ReportsView initState');
+    ServiceLocator.instance.logger.info('ReportsView initState');
     _viewModel.addListener(_onChanged);
     _scrollController.addListener(_onScroll);
     unawaited(_viewModel.loadInitial());
@@ -126,7 +125,7 @@ class _ReportsViewState extends State<ReportsView>
       return;
     }
 
-    VpgLogger.info('Iniciando flujo de revisión con ${ids.length} reportes');
+    ServiceLocator.instance.logger.info('Iniciando flujo de revisión con ${ids.length} reportes');
 
     // Un doble toque no abre dos veces el flujo.
     _isReviewOpen = true;
@@ -151,7 +150,7 @@ class _ReportsViewState extends State<ReportsView>
   void _retryStats() => unawaited(_viewModel.reloadStats());
 
   void _openReportDetail(ReporteConDatos reporteData) {
-    VpgLogger.info('Abriendo reporte ${reporteData.reporte.id}');
+    ServiceLocator.instance.logger.info('Abriendo reporte ${reporteData.reporte.id}');
     Navigator.push(
       context,
       MaterialPageRoute(

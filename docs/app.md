@@ -30,6 +30,8 @@ La barra tiene las pestañas **Hoteles**, **Reportes**, **Ingresos**, **Tareas**
   productos y tareas (realizadas, realizadas con tardanza y atrasadas).
 - Revisión: un reporte se marca como «revisado», desde el detalle o en serie (uno tras otro, también con el
   teclado).
+- La fecha y la hora en que se hizo un reporte se muestran en hora de Argentina (también la hora del reporte en la
+  tarjeta de cada piscina, en Hoteles), sin importar la zona del navegador (`lib/core/argentina_time.dart`).
 
 ### Ingresos
 - Entradas, salidas y horas trabajadas de los pileteros, con filtros por período, tipo, trabajador y hotel.

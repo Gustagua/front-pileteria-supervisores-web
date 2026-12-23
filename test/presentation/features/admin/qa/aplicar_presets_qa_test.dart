@@ -168,20 +168,59 @@ List<String> _contraste(WidgetTester tester) => fallosDeContrasteEnPantalla(
       incluirIconos: false,
     ).where((f) => !f.contains('Selecciona piletas')).toList();
 
-const _hallazgoContrasteVacio =
-    'QA #88: el aviso «No tenés piletas activas…» (texto nuevo, onSurface al '
-    '50 %) no llega a 4,5:1';
-
 const _hallazgoPresetBorrado =
     'QA #88: si el preset o la piscina ya no existen (PT404), el aviso manda a '
     '«revisar la conexión» y reintentar no puede salir bien';
 
-const _hallazgoDesborde =
-    'QA #88: con poco alto o texto ampliado el diálogo desborda al rechazar '
-    'una piscina y la lista queda en alto 0';
+/// El aviso queda sobre los botones, con el ✕ a mano, y su texto se ve entero
+/// o se llega a la última línea desplazándolo.
+void _avisoEnteroOAlcanzable(WidgetTester tester) {
+  final texto = find.textContaining('No tenés permiso');
+  final zona =
+      find.ancestor(of: texto, matching: find.byType(SingleChildScrollView));
+  final vista = tester.getRect(zona.first);
+  expect(vista.bottom,
+      lessThanOrEqualTo(tester.getRect(find.byType(OverflowBar).last).top));
+  expect(find.byTooltip('Cerrar aviso').hitTestable(), findsOneWidget);
+
+  final posicion = tester
+      .state<ScrollableState>(
+          find.descendant(of: zona.first, matching: find.byType(Scrollable)))
+      .position;
+  posicion.jumpTo(posicion.maxScrollExtent);
+  expect(
+    tester.getRect(texto).bottom - posicion.maxScrollExtent,
+    lessThanOrEqualTo(vista.bottom + 0.5),
+  );
+  // Entra al menos una línea entera.
+  expect(vista.height, greaterThanOrEqualTo(36));
+  posicion.jumpTo(0);
+}
 
 void main() {
   setUpAll(cargarFuentesDelSdk);
+
+  testWidgets(
+      'el buscador conserva el foco y lo escrito cuando el alto se achica '
+      '(teclado en pantalla)', (tester) async {
+    await _montar(tester, ancho: 375, alto: 800);
+    await _abrirDialogo(tester);
+    await tester.enterText(find.byType(TextField).last, 'su');
+    await tester.pumpAndSettle();
+    bool conFoco() => tester
+        .widget<EditableText>(find.byType(EditableText).last)
+        .focusNode
+        .hasFocus;
+    expect(conFoco(), isTrue);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 360);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(conFoco(), isTrue);
+    expect(find.text('su'), findsOneWidget);
+    expect(find.text('Sur'), findsOneWidget);
+    expect(find.text('Norte'), findsNothing);
+  });
 
   group('criterios del issue (supervisor)', () {
     testWidgets('ve «Aplicar a piletas», aplica y se le confirma',
@@ -310,7 +349,7 @@ void main() {
     }
   });
 
-  group('contraste del estado sin piletas', skip: _hallazgoContrasteVacio, () {
+  group('contraste del estado sin piletas', () {
     for (final oscuro in [false, true]) {
       final tema = oscuro ? 'oscuro' : 'claro';
       testWidgets('aviso de supervisor sin piletas, tema $tema',
@@ -326,10 +365,14 @@ void main() {
     }
   });
 
-  group('alto corto y texto ampliado', skip: _hallazgoDesborde, () {
+  group('alto corto y texto ampliado', () {
     for (final (ancho, alto, escala, nombre) in [
       (375.0, 667.0, 1.0, '375x667'),
       (640.0, 400.0, 1.0, '1280x800 con zoom del navegador al 200 %'),
+      (375.0, 812.0, 1.5, '375x812 con texto al 150 %'),
+      (375.0, 800.0, 2.0, '375x800 con texto al 200 %'),
+      (1366.0, 768.0, 1.0, '1366x768'),
+      (1366.0, 768.0, 2.0, '1366x768 con texto al 200 %'),
       (375.0, 812.0, 2.0, '375x812 con texto al 200 %'),
     ]) {
       testWidgets('el rechazo no desborda ni tapa la lista: $nombre',
@@ -346,6 +389,7 @@ void main() {
         expect(tester.takeException(), isNull);
         await _tocar(tester, 'Aplicar a 3 piletas');
         expect(tester.takeException(), isNull);
+        _avisoEnteroOAlcanzable(tester);
         // La que falta se tiene que poder ver (desplazando si hace falta).
         await tester.ensureVisible(find.text('Sur'));
         await tester.pumpAndSettle();
@@ -422,8 +466,7 @@ void main() {
           // La salida del diálogo sigue al alcance.
           expect(find.text('Cancelar').hitTestable(), findsOneWidget);
           expect(find.byTooltip('Cerrar aviso').hitTestable(), findsOneWidget);
-          // A 375 px con texto al 200 % desborda: ver _hallazgoDesborde.
-        }, skip: ancho == 375 && escala == 2);
+        });
 
         testWidgets('sin piletas: $nombre', (tester) async {
           await montar(tester, _Fake()..piscinas = []);

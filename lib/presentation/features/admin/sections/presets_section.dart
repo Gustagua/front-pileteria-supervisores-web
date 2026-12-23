@@ -13,16 +13,7 @@ import '../widgets/admin_save_error.dart';
 /// Los presets permiten crear configuraciones predefinidas de tareas
 /// que luego se pueden aplicar rápidamente a nuevas piscinas.
 class PresetsSection extends StatelessWidget {
-  const PresetsSection({
-    super.key,
-    this.canApplyToPools = true,
-    this.viewModel,
-  });
-
-  /// «Aplicar a piletas» cambia las tareas de las piscinas, que solo edita el
-  /// admin (política de `tareas_piscina`): al supervisor, que sí edita los
-  /// presets, no se le ofrece.
-  final bool canApplyToPools;
+  const PresetsSection({super.key, this.viewModel});
 
   /// Para inyectar un ViewModel en los tests.
   final PresetsViewModel? viewModel;
@@ -35,17 +26,15 @@ class PresetsSection extends StatelessWidget {
         datasource: ServiceLocator.instance.adminDatasource,
       ),
       sectionLabel: 'los presets de tareas',
-      builder: (context, vm) =>
-          _PresetsView(vm, canApplyToPools: canApplyToPools),
+      builder: (context, vm) => _PresetsView(vm),
     );
   }
 }
 
 class _PresetsView extends StatelessWidget {
-  const _PresetsView(this.vm, {required this.canApplyToPools});
+  const _PresetsView(this.vm);
 
   final PresetsViewModel vm;
-  final bool canApplyToPools;
 
   Future<void> _applyToPoolsDialog(
     BuildContext context,
@@ -124,8 +113,7 @@ class _PresetsView extends StatelessWidget {
         const AdminColumn(id: 'descripcion', label: 'Descripción', flex: 3),
         const AdminColumn(
             id: 'tareas', label: 'Tareas', flex: 2, sortable: true),
-        if (canApplyToPools)
-          const AdminColumn(id: 'acciones', label: 'Acciones', flex: 2),
+        const AdminColumn(id: 'acciones', label: 'Acciones', flex: 2),
       ],
       sortColumnId: vm.sortColumnId,
       sortAscending: vm.sortAscending,

@@ -18,6 +18,19 @@ String applyPresetPartialErrorMessage(int applied, int total) =>
     'Se aplicó a $applied de $total pileta${total == 1 ? '' : 's'}. '
     'Revisá la conexión y volvé a intentar con las que faltan.';
 
+/// Aviso cuando el servidor rechaza una piscina por permisos: dice cuál (ya
+/// quedó destildada), cuántas se aplicaron y qué hacer.
+String applyPresetDeniedMessage(
+  String pool,
+  int applied,
+  int total, {
+  required bool hasPending,
+}) =>
+    'No tenés permiso para cambiar las tareas de $pool, así que la sacamos '
+    'de la selección. Se aplicó a $applied de $total '
+    'pileta${total == 1 ? '' : 's'}. '
+    '${hasPending ? 'Volvé a intentar con las que faltan.' : 'Pedile a un administrador que revise tus cuentas.'}';
+
 /// Manda el detalle técnico de un guardado fallido al reporte de errores.
 void logAdminSaveError(Object error, [StackTrace? stack]) {
   ServiceLocator.instance.logger.error('Error guardando en Administración',

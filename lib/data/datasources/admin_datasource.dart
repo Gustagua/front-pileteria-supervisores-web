@@ -4,6 +4,16 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/logger.dart';
 import '../../core/service_locator.dart';
 
+/// El servidor rechazó por permisos la aplicación de un preset a una piscina.
+class PresetPermissionDeniedException implements Exception {
+  PresetPermissionDeniedException(this.cause);
+
+  final Object cause;
+
+  @override
+  String toString() => 'Sin permiso para aplicar el preset: $cause';
+}
+
 /// Datasource centralizado para operaciones CRUD de administración.
 class AdminDatasource {
   /// [client] permite inyectar un cliente (tests); sin él se usa el de la app.
@@ -656,73 +666,24 @@ class AdminDatasource {
     }
   }
 
-  /// Aplica un preset a una piscina (copia tareas con frecuencia y alertas).
+  /// Aplica un preset a una piscina con la RPC `pileteria.aplicar_preset`, que
+  /// reemplaza sus tareas y reglas de alerta en una sola operación. Lanza
+  /// [PresetPermissionDeniedException] si el servidor la rechaza por permisos.
   Future<void> applyPresetToPiscina(int presetId, int piscinaId) async {
-    // Obtener items del preset con campos de frecuencia
-    final presetItems = await _client
-        .schema('pileteria')
-        .from('task_preset_items')
-        .select('tarea_id, obligatorio, tipo_frecuencia, dias_semana, intervalo, dia_del_mes, prioridad, alert_preset_id')
-        .eq('preset_id', presetId);
-    
-    // Eliminar tareas actuales de la piscina
-    await _client
-        .schema('pileteria')
-        .from('tareas_piscina')
-        .delete()
-        .eq('piscina_id', piscinaId);
-    
-    // Insertar las tareas del preset con frecuencia
-    if ((presetItems as List).isNotEmpty) {
-      final tareasToInsert = presetItems.map((item) => {
-        'piscina_id': piscinaId,
-        'tarea_id': item['tarea_id'],
-        'obligatorio': item['obligatorio'] ?? false,
-        if (item['tipo_frecuencia'] != null) 'tipo_frecuencia': item['tipo_frecuencia'],
-        if (item['dias_semana'] != null) 'dias_semana': item['dias_semana'],
-        if (item['intervalo'] != null) 'intervalo': item['intervalo'],
-        if (item['dia_del_mes'] != null) 'dia_del_mes': item['dia_del_mes'],
-        if (item['prioridad'] != null) 'prioridad': item['prioridad'],
-      }).toList();
-      // El trigger de INSERT en tareas_piscina creará task_notification_config automáticamente.
-      final insertedTareas = await _client
-          .schema('pileteria')
-          .from('tareas_piscina')
-          .insert(tareasToInsert)
-          .select('id, tarea_id');
-      
-      // Aplicar alert presets a las tareas que lo tengan configurado
-      for (final presetItem in presetItems) {
-        final alertPresetId = presetItem['alert_preset_id'] as int?;
-        if (alertPresetId == null) continue;
-        
-        // Buscar el tarea_piscina_id recién creado
-        final tareaPiscina = (insertedTareas as List).firstWhere(
-          (tp) => tp['tarea_id'] == presetItem['tarea_id'],
-          orElse: () => null,
-        );
-        if (tareaPiscina == null) continue;
-        
-        // Obtener reglas del alert preset
-        final alertPreset = await _client
-            .schema('notifications')
-            .from('alert_presets')
-            .select('reglas')
-            .eq('id', alertPresetId)
-            .maybeSingle();
-        
-        if (alertPreset != null) {
-          await _client
-              .schema('notifications')
-              .from('task_notification_config')
-              .update({
-                'reglas': alertPreset['reglas'],
-                'alert_preset_id': alertPresetId,
-              })
-              .eq('tarea_piscina_id', tareaPiscina['id']);
-        }
-      }
+    _logger.mutation('RPC', 'aplicar_preset',
+        schema: 'pileteria',
+        data: {'preset_id': presetId, 'piscina_id': piscinaId});
+    try {
+      await _client.schema('pileteria').rpc(
+        'aplicar_preset',
+        params: {'p_preset_id': presetId, 'p_piscina_id': piscinaId},
+      );
+    } on PostgrestException catch (e) {
+      // 42501: `insufficient_privilege`.
+      if (e.code == '42501') throw PresetPermissionDeniedException(e);
+      rethrow;
     }
+    _logger.mutationSuccess('RPC', 'aplicar_preset');
   }
 
   // ============================================================

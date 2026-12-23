@@ -104,8 +104,10 @@ Es una comodidad de la pantalla: el permiso real lo dan la RLS y las funciones d
 - **Admin** de Administración: las 9 secciones. **Supervisor**: solo Trabajadores y Presets.
   - Trabajadores del supervisor: edita nombre, teléfono y estado de los pileteros de sus clientes (el apellido
     se ve pero no se edita; no se edita a sí mismo). Sin alta, roles ni clientes: eso es solo del admin.
-  - Presets: son comunes y los edita cualquier supervisor, sin filtrar por cuenta. «Aplicar a piletas» queda
-    solo para el admin (cambia las tareas de las piscinas, que solo el admin escribe).
+  - Presets: son comunes y los edita cualquier supervisor, sin filtrar por cuenta. «Aplicar a piletas» lo usan los
+    dos: el supervisor solo con piscinas de sus cuentas y el admin con todas (decisión del 22/12/2026). La web llama
+    a la RPC `pileteria.aplicar_preset`, una piscina por vez; si el servidor rechaza una por permisos, el aviso dice
+    cuál.
 - **Revisar con fotos pendientes**: un reporte con fotos que no llegaron no se puede marcar revisado. En el
   detalle queda «Esperando fotos» con «Volver a consultar». En la revisión en serie
   (`review/viewmodels/review_flow_view_model.dart`) queda «Esperando fotos» y se sigue con los demás; al

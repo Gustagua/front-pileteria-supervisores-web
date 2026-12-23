@@ -9,6 +9,12 @@ import '../viewmodels/apply_preset_view_model.dart';
 import 'admin_load_error.dart';
 import 'admin_save_error.dart';
 
+/// Aviso cuando no hay ninguna piscina activa para elegir (el servidor le
+/// muestra al supervisor solo las de sus cuentas).
+const String applyPresetNoPoolsMessage =
+    'No tenés piletas activas para aplicar el preset. '
+    'Las cuentas y sus piletas las asigna un administrador.';
+
 /// Diálogo para aplicar un preset a múltiples piscinas.
 class ApplyPresetDialog extends StatefulWidget {
   const ApplyPresetDialog({
@@ -78,9 +84,17 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
     } catch (e, s) {
       // A mitad de camino: el aviso dice cuántas se aplicaron y el detalle
       // técnico va solo al reporte de errores.
-      final message = e is ApplyPresetException
-          ? applyPresetPartialErrorMessage(e.applied, e.total)
-          : adminSaveErrorMessage;
+      final message = switch (e) {
+        ApplyPresetException(:final deniedPool?) => applyPresetDeniedMessage(
+            deniedPool,
+            e.applied,
+            e.total,
+            hasPending: e.hasPending,
+          ),
+        ApplyPresetException() =>
+          applyPresetPartialErrorMessage(e.applied, e.total),
+        _ => adminSaveErrorMessage,
+      };
       logAdminSaveError(e is ApplyPresetException ? e.cause : e, s);
       if (mounted) {
         AdminSaveNotice.show(ScaffoldMessenger.of(context), message);
@@ -188,7 +202,10 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
                             child: filtered.isEmpty
                                 ? Center(
                                     child: Text(
-                                      'No se encontraron piletas',
+                                      _vm.piscinasConCuenta.isEmpty
+                                          ? applyPresetNoPoolsMessage
+                                          : 'No se encontraron piletas',
+                                      textAlign: TextAlign.center,
                                       style:
                                           theme.textTheme.bodyMedium?.copyWith(
                                         color: theme.colorScheme.onSurface

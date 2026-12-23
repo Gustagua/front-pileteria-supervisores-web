@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
@@ -14,6 +15,13 @@ import 'admin_save_error.dart';
 const String applyPresetNoPoolsMessage =
     'No tenés piletas activas para aplicar el preset. '
     'Las cuentas y sus piletas las asigna un administrador.';
+
+/// Con menos alto que esto (por la escala del texto), el cuerpo del diálogo se
+/// desplaza entero.
+const double _minFixedLayoutHeight = 320;
+
+/// Alto del aviso de guardado con una línea (margen y botón de cerrar).
+const double _minNoticeHeight = 60;
 
 /// Diálogo para aplicar un preset a múltiples piscinas.
 class ApplyPresetDialog extends StatefulWidget {
@@ -112,7 +120,6 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
 
   Widget _buildDialog(BuildContext context) {
     final theme = Theme.of(context);
-    final filtered = _vm.filtered;
     final selectedIds = _vm.selectedIds;
 
     // Mientras aplica no se cierra: ni con Esc ni tocando fuera (igual que
@@ -140,113 +147,29 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
             ),
           ],
         ),
-        content: AdminSaveNoticeContent(
-          child: SizedBox(
-            width: 500,
-            height: 450,
-            child: _vm.isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _vm.loadError != null
-                    ? AdminLoadError(
-                        message: adminLoadErrorMessage('las piscinas'),
-                        onRetry: () => unawaited(_loadPiscinas()),
-                      )
-                    : Column(
-                        children: [
-                          // Buscador
-                          TextField(
-                            decoration: InputDecoration(
-                              hintText: 'Buscar por pileta o cliente...',
-                              prefixIcon: const Icon(Icons.search, size: 20),
-                              isDense: true,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            ),
-                            onChanged: _vm.setSearch,
-                          ),
-                          const SizedBox(height: 8),
-                          // Seleccionar todas
-                          // Wrap: en pantallas angostas o con texto grande el chip
-                          // baja a otra línea en vez de desbordar.
-                          Wrap(
-                            alignment: WrapAlignment.spaceBetween,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              TextButton.icon(
-                                onPressed: _vm.toggleAllFiltered,
-                                icon: Icon(
-                                  _vm.allFilteredSelected
-                                      ? Icons.deselect
-                                      : Icons.select_all,
-                                  size: 18,
-                                ),
-                                label: Text(
-                                  _vm.allFilteredSelected
-                                      ? 'Deseleccionar todas'
-                                      : 'Seleccionar todas',
-                                ),
-                              ),
-                              if (selectedIds.isNotEmpty)
-                                Chip(
-                                  label: Text(
-                                      '${selectedIds.length} seleccionadas'),
-                                  visualDensity: VisualDensity.compact,
-                                  padding: EdgeInsets.zero,
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          // Lista de piscinas agrupadas por cliente
-                          Expanded(
-                            child: filtered.isEmpty
-                                // Con texto ampliado el aviso se desplaza en
-                                // vez de cortarse.
-                                ? Center(
-                                    child: SingleChildScrollView(
-                                      child: Text(
-                                        _vm.piscinasConCuenta.isEmpty
-                                            ? applyPresetNoPoolsMessage
-                                            : 'No se encontraron piletas',
-                                        textAlign: TextAlign.center,
-                                        style:
-                                            theme.textTheme.bodyMedium?.copyWith(
-                                          color: theme.colorScheme.onSurface
-                                              .withValues(alpha: 0.5),
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                : _buildGroupedList(theme, filtered),
-                          ),
-                          // Advertencia
-                          if (selectedIds.isNotEmpty)
-                            Container(
-                              margin: const EdgeInsets.only(top: 8),
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: Colors.orange.withValues(alpha: 0.1),
-                                border: Border.all(
-                                    color:
-                                        Colors.orange.withValues(alpha: 0.4)),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.warning_amber,
-                                      color: Colors.orange, size: 18),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      'Esto reemplazará las tareas existentes en las piletas seleccionadas.',
-                                      style: theme.textTheme.bodySmall,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
+        // El aviso de guardado va dentro del alto del diálogo: si no, con la
+        // ventana baja o el texto ampliado desborda y deja la lista en cero.
+        content: SizedBox(
+          width: 500,
+          height: 450,
+          child: LayoutBuilder(
+            builder: (context, constraints) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _buildContent(context)),
+                ConstrainedBox(
+                  // Como mucho la mitad (o lo que ocupa su botón de cerrar);
+                  // lo que no entra se desplaza.
+                  constraints: BoxConstraints(
+                    maxHeight: math.max(
+                      constraints.maxHeight / 2,
+                      math.min(constraints.maxHeight, _minNoticeHeight),
+                    ),
+                  ),
+                  child: const AdminSaveNoticeBanner(),
+                ),
+              ],
+            ),
           ),
         ),
         actions: [
@@ -277,7 +200,134 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
     );
   }
 
-  Widget _buildGroupedList(ThemeData theme, List<(Piscina, String)> filtered) {
+  Widget _buildContent(BuildContext context) {
+    if (_vm.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_vm.loadError != null) {
+      return AdminLoadError(
+        message: adminLoadErrorMessage('las piscinas'),
+        onRetry: () => unawaited(_loadPiscinas()),
+      );
+    }
+
+    final theme = Theme.of(context);
+    final filtered = _vm.filtered;
+    final selectedIds = _vm.selectedIds;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Sin alto para dejar fijos el buscador y la advertencia, todo se
+        // desplaza junto. El árbol es el mismo en los dos casos: el buscador
+        // no pierde el foco si el alto cambia (teclado en pantalla).
+        final isShort = constraints.maxHeight <
+            MediaQuery.textScalerOf(context).scale(_minFixedLayoutHeight);
+        final list = filtered.isEmpty
+            // Con texto ampliado el aviso se desplaza en vez de cortarse.
+            ? Center(
+                child: SingleChildScrollView(
+                  child: Text(
+                    _vm.piscinasConCuenta.isEmpty
+                        ? applyPresetNoPoolsMessage
+                        : 'No se encontraron piletas',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              )
+            : _buildGroupedList(theme, filtered, shrinkWrap: isShort);
+
+        return SingleChildScrollView(
+          child: SizedBox(
+            height: isShort ? null : constraints.maxHeight,
+            child: Column(
+              mainAxisSize: isShort ? MainAxisSize.min : MainAxisSize.max,
+              children: [
+                // Buscador
+                TextField(
+                  decoration: InputDecoration(
+                    hintText: 'Buscar por pileta o cliente...',
+                    prefixIcon: const Icon(Icons.search, size: 20),
+                    isDense: true,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  onChanged: _vm.setSearch,
+                ),
+                const SizedBox(height: 8),
+                // Seleccionar todas
+                // Wrap: en pantallas angostas o con texto grande el chip
+                // baja a otra línea en vez de desbordar.
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    TextButton.icon(
+                      onPressed: _vm.toggleAllFiltered,
+                      icon: Icon(
+                        _vm.allFilteredSelected
+                            ? Icons.deselect
+                            : Icons.select_all,
+                        size: 18,
+                      ),
+                      label: Text(
+                        _vm.allFilteredSelected
+                            ? 'Deseleccionar todas'
+                            : 'Seleccionar todas',
+                      ),
+                    ),
+                    if (selectedIds.isNotEmpty)
+                      Chip(
+                        label: Text('${selectedIds.length} seleccionadas'),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                // Lista de piscinas agrupadas por cliente
+                if (isShort) list else Expanded(child: list),
+                // Advertencia
+                if (selectedIds.isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.only(top: 8),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.withValues(alpha: 0.1),
+                      border: Border.all(
+                          color: Colors.orange.withValues(alpha: 0.4)),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.warning_amber,
+                            color: Colors.orange, size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Esto reemplazará las tareas existentes en las piletas seleccionadas.',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildGroupedList(
+    ThemeData theme,
+    List<(Piscina, String)> filtered, {
+    required bool shrinkWrap,
+  }) {
     // Agrupar por cliente manteniendo el orden
     final groups = <String, List<Piscina>>{};
     for (final (piscina, clienteNombre) in filtered) {
@@ -287,6 +337,9 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
     final entries = groups.entries.toList();
 
     return ListView.builder(
+      // En alto corto no se desplaza sola: se desplaza el cuerpo entero.
+      shrinkWrap: shrinkWrap,
+      physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       itemCount: entries.length,
       itemBuilder: (context, groupIndex) {
         final clienteNombre = entries[groupIndex].key;

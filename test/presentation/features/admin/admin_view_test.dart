@@ -223,13 +223,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // El desborde previo del diálogo (ancho fijo) no es de este aviso.
-    tester.takeException();
+    expect(tester.takeException(), isNull);
     final aviso = find.text(applyPresetNoPoolsMessage);
     expect(aviso, findsOneWidget);
+    // Lo que no entra se desplaza.
     expect(
       find.ancestor(of: aviso, matching: find.byType(SingleChildScrollView)),
-      findsOneWidget,
+      findsWidgets,
     );
   });
 }

@@ -11,6 +11,7 @@ import 'package:gustagua_core/gustagua_core.dart';
 
 import '../../../../support/fake_admin_datasource.dart';
 import '../../../../support/fixtures.dart';
+import '../../../../support/report_test_helpers.dart';
 
 class _Sink implements ErrorSink {
   final exceptions = <Object>[];
@@ -95,6 +96,9 @@ Future<_Fake> _abrir(
 }
 
 void main() {
+  // Con la fuente real: con la de prueba los anchos (y los desbordes) mienten.
+  setUpAll(cargarFuentesDelSdk);
+
   testWidgets('lista las piletas, selecciona todas y aplica', (tester) async {
     final ds = await _abrir(tester);
 
@@ -252,10 +256,7 @@ void main() {
           tamano: const Size(375, 800), escala: 2);
       await aplicarConFalloEnLaSegunda(tester, ds);
 
-      // El diálogo tiene un ancho fijo de 500 px y desborda a 375 px con el
-      // texto al 200 % por su diseño previo: se descarta para mirar solo que
-      // el aviso se lee y no queda nada trabado.
-      tester.takeException();
+      expect(tester.takeException(), isNull);
       expect(find.text(aviso), findsOneWidget);
       expect(tester.widget<FilledButton>(botonAplicar('Aplicar a 1 pileta'))
           .onPressed, isNotNull);
@@ -327,8 +328,7 @@ void main() {
 
       await aplicarTodas(tester);
 
-      // El desborde previo del diálogo a 375 px con texto x2 (ver arriba).
-      tester.takeException();
+      expect(tester.takeException(), isNull);
       expect(
         find.text(applyPresetDeniedMessage('Norte (Hotel Sol)', 0, 2,
             hasPending: true)),

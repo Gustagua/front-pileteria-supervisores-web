@@ -9,11 +9,20 @@ class ApplyPresetException implements Exception {
     required this.applied,
     required this.total,
     required this.cause,
+    this.deniedPool,
+    this.hasPending = true,
   });
 
   final int applied;
   final int total;
   final Object cause;
+
+  /// Piscina (con su cliente) que el servidor rechazó por permisos, o `null`
+  /// si el intento falló por otra causa.
+  final String? deniedPool;
+
+  /// Quedan piscinas seleccionadas sin aplicar.
+  final bool hasPending;
 
   @override
   String toString() => 'Error al aplicar ($applied/$total): $cause';
@@ -123,16 +132,19 @@ class ApplyPresetViewModel extends ChangeNotifier {
   /// los intentos anteriores. Si una falla, corta y lanza
   /// [ApplyPresetException] con las que ya se aplicaron en ese intento, y las
   /// deja destildadas: reintentar solo toma las que faltan y no vuelve a
-  /// reemplazar las tareas de las ya aplicadas. Sin selección o con otra
-  /// aplicación en curso: devuelve 0.
+  /// reemplazar las tareas de las ya aplicadas. Si la rechazada es por
+  /// permisos, también se destilda (reintentarla no puede salir bien). Sin
+  /// selección o con otra aplicación en curso: devuelve 0.
   Future<int> apply() async {
     if (_selectedIds.isEmpty || _isApplying) return 0;
     _isApplying = true;
     notifyListeners();
     final done = <int>[];
     final total = _selectedIds.length;
+    int? current;
     try {
       for (final piscinaId in _selectedIds.toList()) {
+        current = piscinaId;
         await datasource.applyPresetToPiscina(presetId, piscinaId);
         done.add(piscinaId);
         _appliedIds.add(piscinaId);
@@ -140,11 +152,29 @@ class ApplyPresetViewModel extends ChangeNotifier {
       return _appliedIds.length;
     } catch (e) {
       _selectedIds.removeAll(done);
-      throw ApplyPresetException(applied: done.length, total: total, cause: e);
+      String? deniedPool;
+      if (e is PresetPermissionDeniedException) {
+        _selectedIds.remove(current);
+        deniedPool = _poolLabel(current!);
+      }
+      throw ApplyPresetException(
+        applied: done.length,
+        total: total,
+        cause: e,
+        deniedPool: deniedPool,
+        hasPending: _selectedIds.isNotEmpty,
+      );
     } finally {
       _isApplying = false;
       notifyListeners();
     }
+  }
+
+  /// «Piscina (Cliente)», para nombrarla en un aviso.
+  String _poolLabel(int piscinaId) {
+    final (piscina, cuenta) =
+        _piscinasConCuenta.firstWhere((r) => r.$1.id == piscinaId);
+    return '${piscina.nombre} ($cuenta)';
   }
 
   @override

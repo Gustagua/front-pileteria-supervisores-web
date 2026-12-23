@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gpg_web/domain/entities/tarea_programada.dart';
 import 'package:gustagua_core/gustagua_core.dart' show TaskOverdue;
 
-/// Tarea de prueba con la frecuencia y la última ejecución dadas.
+import '../../support/argentina.dart';
+
+/// Tarea de prueba con la frecuencia y el día de la última ejecución dados.
 TareaProgramada _tarea(
   String tipo,
   DateTime? ultima, {
@@ -19,11 +21,23 @@ TareaProgramada _tarea(
       tipoFrecuencia: tipo,
       intervalo: intervalo,
       prioridad: prioridad,
-      ultimaEjecucion: ultima,
+      ultimaEjecucion: ultima == null ? null : mediodiaArgentina(ultima),
+    );
+
+/// Tarea diaria cuya última ejecución es exactamente el instante dado.
+TareaProgramada _diariaEn(DateTime instante) => TareaProgramada(
+      id: 1,
+      tareaNombre: 'Barrefondo',
+      piscinaId: 10,
+      piscinaNombre: 'Piscina 10',
+      hotelId: 'c-1',
+      hotelNombre: 'Hotel Sol',
+      tipoFrecuencia: 'diaria',
+      ultimaEjecucion: instante,
     );
 
 void main() {
-  final hoy = DateTime(2026, 12, 21, 9, 30);
+  final hoy = mediodiaArgentina(DateTime(2026, 12, 21));
 
   /// Mismos casos que la tabla de `get_tareas_atrasadas()` (backend-supabase
   /// #82, «Días desde que venció»): `null` = todavía no está atrasada.
@@ -229,7 +243,8 @@ void main() {
 
   for (final (descripcion, tipo, ultima, intervalo, dia, esperado) in casos) {
     test(descripcion, () {
-      final atraso = _tarea(tipo, ultima, intervalo: intervalo).atrasoAl(dia);
+      final atraso = _tarea(tipo, ultima, intervalo: intervalo)
+          .atrasoAl(mediodiaArgentina(dia));
       expect(atraso?.days, esperado);
       expect(atraso == null, esperado == null);
       expect(atraso?.isNeverDone ?? false, isFalse);
@@ -240,7 +255,7 @@ void main() {
     // Un caso por fila de `9g_tareas_atrasadas_frecuencias.sql`: la última
     // ejecución se expresa en días antes de «hoy» (21/12/2026) y los meses
     // parten del día 1 del mes en curso, como en el test SQL.
-    DateTime haceDias(int n) => DateTime(2026, 12, 21 - n, 14);
+    DateTime haceDias(int n) => DateTime(2026, 12, 21 - n);
 
     final porDias = <(String, String, int, int, int?)>[
       // (descripción, tipo, intervalo, hecha hace N días, atraso esperado)
@@ -348,33 +363,31 @@ void main() {
     });
   });
 
-  group('día de calendario', () {
+  group('día de calendario en Argentina (UTC-3)', () {
+    // Los instantes van en UTC, como llegan del servidor.
     test('la hora de la última ejecución no cambia el vencimiento', () {
-      final tarde = _tarea('diaria', DateTime(2026, 12, 19, 23, 59));
-      final temprano = _tarea('diaria', DateTime(2026, 12, 19, 0, 1));
+      final tarde = _diariaEn(DateTime.utc(2026, 12, 20, 2, 59)); // 19, 23:59
+      final temprano = _diariaEn(DateTime.utc(2026, 12, 19, 3, 1)); // 19, 00:01
       expect(tarde.venceEl, DateTime(2026, 12, 20));
       expect(temprano.venceEl, DateTime(2026, 12, 20));
     });
 
     test('la hora de «hoy» tampoco', () {
       final t = _tarea('diaria', DateTime(2026, 12, 19));
-      expect(t.atrasoAl(DateTime(2026, 12, 21, 0, 0))?.days, 1);
-      expect(t.atrasoAl(DateTime(2026, 12, 21, 23, 59))?.days, 1);
+      // El 21 a las 00:00 y a las 23:59 de Argentina.
+      expect(t.atrasoAl(DateTime.utc(2026, 12, 21, 3))?.days, 1);
+      expect(t.atrasoAl(DateTime.utc(2026, 12, 22, 2, 59))?.days, 1);
     });
 
-    test('una fecha en UTC se cuenta en el día local', () {
-      final utc = DateTime.utc(2026, 12, 19, 12);
-      final local = utc.toLocal();
-      final t = _tarea('diaria', utc);
-      expect(
-        t.venceEl,
-        DateTime(local.year, local.month, local.day + 1),
-      );
+    test('da lo mismo que el instante llegue en UTC o en hora local', () {
+      final instante = DateTime.utc(2026, 12, 20, 2, 30); // 19, 23:30
+      expect(_diariaEn(instante).venceEl, DateTime(2026, 12, 20));
+      expect(_diariaEn(instante.toLocal()).venceEl, DateTime(2026, 12, 20));
     });
 
     test('un atraso que cruza fin de mes y de año', () {
       final t = _tarea('diaria', DateTime(2026, 12, 25));
-      expect(t.atrasoAl(DateTime(2027, 1, 3))?.days, 8);
+      expect(t.atrasoAl(mediodiaArgentina(DateTime(2027, 1, 3)))?.days, 8);
     });
   });
 

@@ -48,12 +48,15 @@ class TareaProgramada {
 
   /// Programación de la tarea según `gustagua_core`. Una frecuencia que no
   /// conocemos queda sin programar (nunca atrasada). El día de la última
-  /// ejecución se cuenta en hora local, como hasta ahora.
-  TaskSchedule get schedule => TaskSchedule(
-        tipoFrecuencia: _tipo(tipoFrecuencia),
-        intervalo: intervalo,
-        ultimaEjecucion: ultimaEjecucion?.toLocal(),
-      );
+  /// ejecución es el de Argentina ([argentinaDay]), no el del navegador.
+  TaskSchedule get schedule {
+    final ultima = ultimaEjecucion;
+    return TaskSchedule(
+      tipoFrecuencia: _tipo(tipoFrecuencia),
+      intervalo: intervalo,
+      ultimaEjecucion: ultima == null ? null : argentinaDay(ultima),
+    );
+  }
 
   /// Día (sin hora) en que vence la tarea, o `null` si nunca se hizo o su
   /// frecuencia no se programa.
@@ -62,8 +65,11 @@ class TareaProgramada {
   /// Si la frecuencia es una de las que programan una tarea.
   bool get tieneProgramacion => schedule.isScheduled;
 
-  /// Atraso de la tarea el día [hoy], o `null` si no está atrasada.
-  TaskOverdue? atrasoAl(DateTime hoy) => schedule.overdueOn(hoy);
+  /// Atraso de la tarea en el momento [ahora], o `null` si no está atrasada.
+  /// [ahora] es un instante, no una fecha suelta: «hoy» es su día en
+  /// Argentina.
+  TaskOverdue? atrasoAl(DateTime ahora) =>
+      schedule.overdueOn(argentinaDay(ahora));
 
   static TipoFrecuencia? _tipo(String valor) {
     for (final tipo in TipoFrecuencia.values) {

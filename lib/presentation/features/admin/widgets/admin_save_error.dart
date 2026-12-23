@@ -18,6 +18,19 @@ String applyPresetPartialErrorMessage(int applied, int total) =>
     'Se aplicó a $applied de $total pileta${total == 1 ? '' : 's'}. '
     'Revisá la conexión y volvé a intentar con las que faltan.';
 
+/// Aviso cuando el servidor rechaza una piscina por permisos: dice cuál (ya
+/// quedó destildada), cuántas se aplicaron y qué hacer.
+String applyPresetDeniedMessage(
+  String pool,
+  int applied,
+  int total, {
+  required bool hasPending,
+}) =>
+    'No tenés permiso para cambiar las tareas de $pool, así que la sacamos '
+    'de la selección. Se aplicó a $applied de $total '
+    'pileta${total == 1 ? '' : 's'}. '
+    '${hasPending ? 'Volvé a intentar con las que faltan.' : 'Pedile a un administrador que revise tus cuentas.'}';
+
 /// Manda el detalle técnico de un guardado fallido al reporte de errores.
 void logAdminSaveError(Object error, [StackTrace? stack]) {
   ServiceLocator.instance.logger.error('Error guardando en Administración',
@@ -67,6 +80,8 @@ class AdminSaveNoticeBanner extends StatefulWidget {
 }
 
 class _AdminSaveNoticeBannerState extends State<AdminSaveNoticeBanner> {
+  final ScrollController _scroll = ScrollController();
+
   @override
   void initState() {
     super.initState();
@@ -78,6 +93,7 @@ class _AdminSaveNoticeBannerState extends State<AdminSaveNoticeBanner> {
     AdminSaveNotice._hosts--;
     // Sin diálogos abiertos no queda un aviso viejo para el próximo.
     if (AdminSaveNotice._hosts == 0) AdminSaveNotice._message.value = null;
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -104,12 +120,23 @@ class _AdminSaveNoticeBannerState extends State<AdminSaveNoticeBanner> {
                   Icon(Icons.error_outline,
                       size: 20, color: scheme.onErrorContainer),
                   const SizedBox(width: 8),
+                  // Si el diálogo le limita el alto, el texto se desplaza (con
+                  // la barra a la vista) en vez de cortarse.
                   Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Text(
-                        message,
-                        style: TextStyle(color: scheme.onErrorContainer),
+                    child: Scrollbar(
+                      controller: _scroll,
+                      thumbVisibility: true,
+                      child: ScrollConfiguration(
+                        behavior: ScrollConfiguration.of(context)
+                            .copyWith(scrollbars: false),
+                        child: SingleChildScrollView(
+                          controller: _scroll,
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            message,
+                            style: TextStyle(color: scheme.onErrorContainer),
+                          ),
+                        ),
                       ),
                     ),
                   ),

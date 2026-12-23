@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gpg_web/data/datasources/admin_datasource.dart';
 import 'package:gpg_web/core/error_reporting.dart';
 import 'package:gpg_web/presentation/features/admin/viewmodels/apply_preset_view_model.dart';
 import 'package:gpg_web/presentation/features/admin/widgets/admin_save_error.dart';
@@ -10,6 +11,7 @@ import 'package:gustagua_core/gustagua_core.dart';
 
 import '../../../../support/fake_admin_datasource.dart';
 import '../../../../support/fixtures.dart';
+import '../../../../support/report_test_helpers.dart';
 
 class _Sink implements ErrorSink {
   final exceptions = <Object>[];
@@ -31,6 +33,9 @@ class _Fake extends FakeAdminDatasource {
   /// Piscina que falla al aplicar (una sola vez por intento mientras esté).
   int? falla;
 
+  /// Piscina que el servidor rechaza por permisos.
+  int? rechaza;
+
   /// Si no es `null`, cada aplicación espera a que se complete.
   Completer<void>? gate;
 
@@ -49,6 +54,9 @@ class _Fake extends FakeAdminDatasource {
     final g = gate;
     if (g != null) await g.future;
     if (piscinaId == falla) throw Exception('boom $piscinaId');
+    if (piscinaId == rechaza) {
+      throw PresetPermissionDeniedException(Exception('42501 $piscinaId'));
+    }
   }
 }
 
@@ -88,6 +96,9 @@ Future<_Fake> _abrir(
 }
 
 void main() {
+  // Con la fuente real: con la de prueba los anchos (y los desbordes) mienten.
+  setUpAll(cargarFuentesDelSdk);
+
   testWidgets('lista las piletas, selecciona todas y aplica', (tester) async {
     final ds = await _abrir(tester);
 
@@ -245,13 +256,86 @@ void main() {
           tamano: const Size(375, 800), escala: 2);
       await aplicarConFalloEnLaSegunda(tester, ds);
 
-      // El diálogo tiene un ancho fijo de 500 px y desborda a 375 px con el
-      // texto al 200 % por su diseño previo: se descarta para mirar solo que
-      // el aviso se lee y no queda nada trabado.
-      tester.takeException();
+      expect(tester.takeException(), isNull);
       expect(find.text(aviso), findsOneWidget);
       expect(tester.widget<FilledButton>(botonAplicar('Aplicar a 1 pileta'))
           .onPressed, isNotNull);
     });
   });
+
+  group('rechazo por permisos', () {
+    bool marcada(WidgetTester tester, String pileta) => tester
+        .widget<CheckboxListTile>(
+            find.widgetWithText(CheckboxListTile, pileta))
+        .value!;
+
+    Future<void> aplicarTodas(WidgetTester tester) async {
+      await tester.tap(find.text('Seleccionar todas'));
+      await tester.pump();
+      await tester.tap(find.text('Aplicar a 2 piletas'));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    testWidgets('el aviso dice cuál, sin el error técnico, y la destilda',
+        (tester) async {
+      final ds = await _abrir(tester);
+      ds.rechaza = 2;
+
+      await aplicarTodas(tester);
+
+      expect(
+        find.text(applyPresetDeniedMessage('Sur (Hotel Sol)', 1, 2,
+            hasPending: false)),
+        findsOneWidget,
+      );
+      expect(find.textContaining('42501'), findsNothing);
+      expect(find.textContaining('Exception'), findsNothing);
+      expect(marcada(tester, 'Norte'), isFalse);
+      expect(marcada(tester, 'Sur'), isFalse);
+      expect(find.text('Selecciona piletas'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('con otras pendientes, reintentar no vuelve a la rechazada',
+        (tester) async {
+      final ds = await _abrir(tester);
+      ds.rechaza = 1;
+
+      await aplicarTodas(tester);
+
+      expect(
+        find.text(applyPresetDeniedMessage('Norte (Hotel Sol)', 0, 2,
+            hasPending: true)),
+        findsOneWidget,
+      );
+      expect(marcada(tester, 'Norte'), isFalse);
+      expect(marcada(tester, 'Sur'), isTrue);
+
+      ds.calls.clear();
+      await tester.tap(find.text('Aplicar a 1 pileta'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(ds.calls, ['applyPresetToPiscina:2']);
+    });
+
+    testWidgets('con el texto al 200 % y 375 px el aviso se lee y nada queda '
+        'trabado', (tester) async {
+      final ds =
+          await _abrir(tester, tamano: const Size(375, 800), escala: 2);
+      ds.rechaza = 1;
+
+      await aplicarTodas(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text(applyPresetDeniedMessage('Norte (Hotel Sol)', 0, 2,
+            hasPending: true)),
+        findsOneWidget,
+      );
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+  });
 }
+

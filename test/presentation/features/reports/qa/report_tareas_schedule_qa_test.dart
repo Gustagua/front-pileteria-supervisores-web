@@ -7,6 +7,7 @@ import 'package:gpg_web/presentation/features/reports/report_detail_view.dart';
 import 'package:gpg_web/presentation/features/reports/viewmodels/report_tasks_analysis.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 
+import '../../../../support/argentina.dart';
 import '../../../../support/fake_report_datasource.dart';
 import '../../../../support/qa_captura.dart';
 import '../../../../support/report_test_helpers.dart';
@@ -16,7 +17,7 @@ import '../../../../support/report_test_helpers.dart';
 /// tareas del detalle tiene que mostrar los textos que corresponden.
 
 /// Viernes 18/12/2026.
-final _dia = DateTime(2026, 12, 18, 10);
+final _dia = mediodiaArgentina(DateTime(2026, 12, 18));
 
 Map<String, dynamic> _tp(
   int id,
@@ -67,12 +68,12 @@ ReporteConDatos _reporte() => reporteFixture(
         _tp(8, 'Frecuencia desconocida', tipo: 'rara'),
       ],
       prevEjecuciones: {
-        1: DateTime(2026, 12, 15),
-        2: DateTime(2026, 12, 11),
-        3: DateTime(2026, 12, 17),
-        5: DateTime(2026, 11, 17),
-        7: DateTime(2026, 12, 1),
-        8: DateTime(2026, 12, 1),
+        1: mediodiaArgentina(DateTime(2026, 12, 15)),
+        2: mediodiaArgentina(DateTime(2026, 12, 11)),
+        3: mediodiaArgentina(DateTime(2026, 12, 17)),
+        5: mediodiaArgentina(DateTime(2026, 11, 17)),
+        7: mediodiaArgentina(DateTime(2026, 12, 1)),
+        8: mediodiaArgentina(DateTime(2026, 12, 1)),
       },
     );
 
@@ -177,17 +178,17 @@ void main() {
           hotelNombre: 'Hotel',
           tipoFrecuencia: tipo,
           intervalo: intervalo,
-          ultimaEjecucion: ultima,
+          ultimaEjecucion: mediodiaArgentina(ultima),
         );
         final programacion = _tp(1, 'Tarea', tipo: tipo, intervalo: intervalo);
         final detalle = ReportTasksAnalysis(
-          reporte: reporteFixture(realizadoEn: hoy).reporte,
+          reporte: reporteFixture(realizadoEn: mediodiaArgentina(hoy)).reporte,
           tareas: const [],
           tareasPiscina: [programacion],
-          prevEjecuciones: {1: ultima},
+          prevEjecuciones: {1: mediodiaArgentina(ultima)},
         );
 
-        expect(tablero.atrasoAl(hoy)?.days ?? 0, dias);
+        expect(tablero.atrasoAl(mediodiaArgentina(hoy))?.days ?? 0, dias);
         expect(detalle.daysOverdue(programacion), dias);
         expect(
           detalle.categorize(1),

@@ -44,7 +44,10 @@ bool isSameDay(DateTime a, DateTime b) =>
 /// Texto del selector de fecha: «Hoy», «Ayer» o «20 dic 2026».
 String formatFechaSelector(DateTime fecha, {required DateTime hoy}) {
   if (isSameDay(fecha, hoy)) return 'Hoy';
-  if (isSameDay(fecha, hoy.subtract(const Duration(days: 1)))) return 'Ayer';
+  // Por calendario y no restando 24 h: con horario de verano un día puede
+  // durar 23 y «ayer» se salteaba uno.
+  final ayer = DateTime(hoy.year, hoy.month, hoy.day - 1);
+  if (isSameDay(fecha, ayer)) return 'Ayer';
   return '${fecha.day} ${_mesesCortos[fecha.month - 1]} ${fecha.year}';
 }
 

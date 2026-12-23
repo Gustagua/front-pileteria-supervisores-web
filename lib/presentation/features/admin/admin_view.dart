@@ -16,7 +16,8 @@ import 'sections/presets_section.dart';
 /// El admin ve todas las secciones. El supervisor de piletería («Sup. edita»,
 /// decisión de Cristian del 21/12/2026) ve solo Trabajadores (edita el perfil
 /// de los pileteros de sus clientes) y Presets (comunes, los edita cualquier
-/// supervisor). Es una comodidad de la pantalla: el permiso lo da el servidor.
+/// supervisor, y los aplica a piscinas de sus cuentas). Es una comodidad de la
+/// pantalla: el permiso lo da el servidor.
 class AdminView extends StatefulWidget {
   const AdminView({super.key, required this.isAdmin});
 
@@ -45,7 +46,7 @@ class _AdminViewState extends State<AdminView> {
           const _AdminSection(
             icon: Icons.tune_outlined,
             label: 'Presets',
-            widget: PresetsSection(canApplyToPools: false),
+            widget: PresetsSection(),
           ),
         ];
 

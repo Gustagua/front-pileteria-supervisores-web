@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gpg_web/presentation/features/reports/viewmodels/report_tasks_analysis.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
+import '../../../../support/argentina.dart';
+
 Reporte _reporte(DateTime realizadoEn) => Reporte(
       id: 1,
       piscinaId: 1,
@@ -34,7 +36,7 @@ Map<String, dynamic> _tp(
     };
 
 // Reporte un viernes 18/12/2026 (weekday 5).
-final _hoy = DateTime(2026, 12, 18, 10);
+final _hoy = mediodiaArgentina(DateTime(2026, 12, 18));
 
 ReportTasksAnalysis _analisis({
   List<Map<String, dynamic>> tareas = const [],
@@ -46,7 +48,11 @@ ReportTasksAnalysis _analisis({
       reporte: _reporte(fecha ?? _hoy),
       tareas: tareas,
       tareasPiscina: tareasPiscina,
-      prevEjecuciones: prev,
+      // [prev] dice el día de cada ejecución.
+      prevEjecuciones: {
+        for (final MapEntry(:key, :value) in prev.entries)
+          key: mediodiaArgentina(value),
+      },
     );
 
 void main() {

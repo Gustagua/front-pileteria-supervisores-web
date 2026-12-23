@@ -1,4 +1,5 @@
-import 'package:gustagua_core/gustagua_core.dart' show TaskOverdue;
+import 'package:gustagua_core/gustagua_core.dart'
+    show TaskOverdue, argentinaDay;
 
 import '../../../../domain/entities/tarea_programada.dart';
 import '../../hotels/viewmodels/hotel_display.dart';
@@ -47,9 +48,11 @@ String frecuenciaLabel(TareaProgramada tarea) {
 }
 
 /// Cuándo se hizo por última vez: «Última vez: 14 dic 2026», «Última vez:
-/// Ayer».
+/// Ayer». [ultima] y [hoy] son instantes; los días son los de Argentina, los
+/// mismos con los que se cuenta el atraso.
 String ultimaEjecucionLabel(DateTime ultima, {required DateTime hoy}) =>
-    'Última vez: ${formatFechaSelector(ultima.toLocal(), hoy: hoy)}';
+    'Última vez: '
+    '${formatFechaSelector(argentinaDay(ultima), hoy: argentinaDay(hoy))}';
 
 /// «1 tarea» / «5 tareas».
 String tareasCount(int n) => n == 1 ? '1 tarea' : '$n tareas';

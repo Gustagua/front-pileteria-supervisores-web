@@ -17,9 +17,9 @@ La misma regla que `pileteria.get_tareas_atrasadas()` (Decisión de Cristian, 21
 - `dias_atraso = hoy − vencimiento`. Se lista desde 1 día; con 0 vence hoy y todavía no.
 - Nunca realizada (sin `ultima_ejecucion`): se lista.
 - Los días de la semana y del mes elegidos en la tarea no entran.
-- Los días son de calendario del navegador del supervisor.
+- Los días son de calendario en **hora de Argentina** (Decisión de Cristian, 22/12/2026), tanto «hoy» como la última ejecución, con `argentinaDay` de `gustagua_core`: la zona horaria del navegador no cambia el atraso. El servidor cuenta igual (backend-supabase#100).
 
-El detalle de un reporte (`ReportTasksAnalysis`) usa la misma `TaskSchedule` para saber si una tarea estaba atrasada el día del reporte; sin ejecución previa se toma como programada ese día.
+El detalle de un reporte (`ReportTasksAnalysis`) usa la misma `TaskSchedule` para saber si una tarea estaba atrasada el día del reporte (también en hora de Argentina); sin ejecución previa se toma como programada ese día.
 
 ## De dónde salen los datos
 

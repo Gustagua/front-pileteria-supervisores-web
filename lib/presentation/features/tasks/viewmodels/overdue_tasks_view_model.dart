@@ -89,7 +89,8 @@ class OverdueTasksViewModel extends ChangeNotifier {
   int? _prioridad;
   DiasAtrasoFiltro _dias = DiasAtrasoFiltro.todos;
 
-  /// Hoy, según el reloj del ViewModel.
+  /// El momento actual según el reloj del ViewModel. Los días (atraso y
+  /// «última vez») se cuentan en hora de Argentina.
   DateTime get hoy => _now();
 
   /// Hay una carga en curso.

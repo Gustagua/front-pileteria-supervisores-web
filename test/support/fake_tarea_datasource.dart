@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:gpg_web/data/datasources/tarea_datasource.dart';
 import 'package:gpg_web/domain/entities/tarea_programada.dart';
 
+import 'argentina.dart';
+
 /// Tarea programada de prueba (por defecto, una diaria que nunca se hizo).
+/// [ultima] es el día en que se hizo: se guarda como su mediodía argentino.
 TareaProgramada tareaFixture(
   int id, {
   String? nombre,
@@ -26,7 +29,7 @@ TareaProgramada tareaFixture(
       tipoFrecuencia: tipo,
       intervalo: intervalo,
       prioridad: prioridad,
-      ultimaEjecucion: ultima,
+      ultimaEjecucion: ultima == null ? null : mediodiaArgentina(ultima),
     );
 
 /// Datasource de tareas sin red para los tests de ViewModel y vista.

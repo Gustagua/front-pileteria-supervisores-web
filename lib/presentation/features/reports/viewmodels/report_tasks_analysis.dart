@@ -44,10 +44,10 @@ class ReportTasksAnalysis {
       if (tp['tarea_id'] is int) tp['tarea_id'] as int: tp,
   };
 
-  /// Día (sin hora) del reporte; `null` si no hay reporte.
+  /// Día de Argentina (sin hora) del reporte; `null` si no hay reporte.
   DateTime? get _refDate {
     final r = reporte;
-    return r == null ? null : _truncDay(r.realizadoEn);
+    return r == null ? null : argentinaDay(r.realizadoEn);
   }
 
   /// Categoría de la tarea [tareaId] al momento del reporte.
@@ -180,7 +180,8 @@ class ReportTasksAnalysis {
   }
 
   /// Programación de [tp] según `gustagua_core`; `null` si no tiene una
-  /// frecuencia que conozcamos.
+  /// frecuencia que conozcamos. [ultimaEjec] es un instante: se cuenta en su
+  /// día de Argentina.
   TaskSchedule? _scheduleOf(Map<String, dynamic> tp, DateTime? ultimaEjec) {
     final value = tp['tipo_frecuencia'];
     if (value is! String) return null;
@@ -189,7 +190,7 @@ class ReportTasksAnalysis {
     return TaskSchedule(
       tipoFrecuencia: tipo.first,
       intervalo: (tp['intervalo'] as int?) ?? 1,
-      ultimaEjecucion: ultimaEjec,
+      ultimaEjecucion: ultimaEjec == null ? null : argentinaDay(ultimaEjec),
     );
   }
 

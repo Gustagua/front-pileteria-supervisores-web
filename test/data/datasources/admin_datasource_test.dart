@@ -510,4 +510,47 @@ void main() {
       expect(server.requests, hasLength(1));
     });
   });
+
+  group('applyPresetToPiscina (RPC aplicar_preset)', () {
+    late _Server server;
+    setUp(() {
+      server = _Server();
+      addTearDown(() => server.client.dispose());
+    });
+
+    test('llama solo a la RPC, sin borrar ni insertar tareas', () async {
+      server.routes['POST rpc/aplicar_preset'] = (_) => 3;
+
+      await server.datasource.applyPresetToPiscina(7, 11);
+
+      final pedido = server.requests.single;
+      expect(pedido.method, 'POST');
+      expect(pedido.path, 'rpc/aplicar_preset');
+      expect(pedido.schema, 'pileteria');
+      expect(pedido.body, {'p_preset_id': 7, 'p_piscina_id': 11});
+    });
+
+    test('un rechazo por permisos (42501) sale como '
+        'PresetPermissionDeniedException', () async {
+      server
+        ..status = 403
+        ..errorBody = {'message': 'No tenés permiso', 'code': '42501'};
+
+      await expectLater(
+        server.datasource.applyPresetToPiscina(7, 11),
+        throwsA(isA<PresetPermissionDeniedException>()),
+      );
+    });
+
+    test('otro error del servidor se propaga tal cual', () async {
+      server
+        ..status = 404
+        ..errorBody = {'message': 'preset_inexistente', 'code': 'PT404'};
+
+      await expectLater(
+        server.datasource.applyPresetToPiscina(7, 11),
+        throwsA(isA<PostgrestException>()),
+      );
+    });
+  });
 }

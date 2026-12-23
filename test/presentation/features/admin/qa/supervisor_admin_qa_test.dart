@@ -81,7 +81,7 @@ Future<void> _montar(
         themeMode: oscuro ? ThemeMode.dark : ThemeMode.light,
         home: Scaffold(
           body: presets
-              ? const PresetsSection(canApplyToPools: false)
+              ? const PresetsSection()
               : TrabajadoresSection(
                   canCreate: false,
                   supervisorMode: true,
@@ -150,7 +150,7 @@ void main() {
           await _montar(tester,
               ancho: ancho, alto: alto, oscuro: oscuro, presets: true);
           expect(tester.takeException(), isNull);
-          expect(find.text('Aplicar a piletas'), findsNothing);
+          expect(find.text('Aplicar a piletas'), findsOneWidget);
           await guardarCaptura(tester, 'admin-sup-presets-$etiqueta-$tema');
         });
       }

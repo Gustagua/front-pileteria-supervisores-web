@@ -114,7 +114,8 @@ void _describirPiscina() {
         verificada: true,
         observaciones: true,
         estadoReporte: EstadoReporteSimple.malo,
-        hora: DateTime(2026, 12, 20, 9, 5),
+        // 09:05 en Argentina.
+        hora: DateTime.utc(2026, 12, 20, 12, 5),
       );
       expect(
         describirPiscina(p),

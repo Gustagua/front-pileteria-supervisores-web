@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/argentina_time.dart';
 import '../../../../data/datasources/report_datasource.dart';
 import '../../../widgets/discarded_photos_notice.dart';
 import '../viewmodels/report_display.dart';
@@ -66,7 +67,9 @@ class ReportCard extends StatelessWidget {
                 children: [
                   _IconText(
                     icon: Icons.calendar_today,
-                    text: dateFormat.format(reporte.realizadoEn),
+                    text: dateFormat.format(
+                      argentinaWallClock(reporte.realizadoEn),
+                    ),
                   ),
                   _IconText(
                     icon: Icons.person,

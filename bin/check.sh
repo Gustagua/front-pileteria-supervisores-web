@@ -18,13 +18,16 @@ else
   echo "check: sin tests unitarios todavía (solo test/integration, que requiere Supabase)"
 fi
 
-# El día de atraso es el de Argentina, no el del navegador: estos tests corren también con la máquina en otra zona (la
-# corrida de arriba es en la del contenedor, UTC). Son zonas POSIX, no piden tzdata; la tercera cambia la hora.
+# El día de atraso y la hora de los reportes son los de Argentina, no los del navegador: estos tests corren también
+# con la máquina en otra zona (la corrida de arriba es en la del contenedor, UTC). Son zonas POSIX, no piden tzdata;
+# la tercera cambia la hora.
 for zone in '<+14>-14' '<-11>11' 'CET-1CEST,M3.5.0,M10.5.0/3'; do
-  echo "check: tests de atraso con TZ=$zone"
+  echo "check: tests de hora de Argentina con TZ=$zone"
   TZ="$zone" flutter test \
     test/domain/entities/tarea_programada_test.dart \
     test/presentation/features/reports/viewmodels/report_tasks_analysis_test.dart \
     test/presentation/features/reports/qa/report_tareas_schedule_qa_test.dart \
-    test/presentation/features/tasks/atraso_hora_argentina_test.dart
+    test/presentation/features/tasks/atraso_hora_argentina_test.dart \
+    test/core/argentina_time_test.dart \
+    test/presentation/features/reports/hora_reportes_argentina_test.dart
 done

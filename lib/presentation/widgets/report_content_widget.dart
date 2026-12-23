@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 
+import '../../core/argentina_time.dart';
 import '../../data/datasources/report_datasource.dart';
 import '../../domain/entities/photo_ref.dart';
 import '../../domain/entities/report_photos.dart';
@@ -451,7 +452,7 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
             theme,
             Icons.calendar_today,
             'Fecha',
-            _formatFullDate(reporte.realizadoEn),
+            _formatFullDate(argentinaWallClock(reporte.realizadoEn)),
           ),
           const SizedBox(height: 12),
           _buildInfoRow(

@@ -3,6 +3,7 @@ import 'package:gustagua_core/gustagua_core.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/argentina_time.dart';
 import '../viewmodels/report_detail_view_model.dart';
 import '../viewmodels/report_display.dart';
 import 'estado_reporte_badge.dart';
@@ -87,7 +88,7 @@ class ReportInfoCard extends StatelessWidget {
           _InfoRow(
             icon: Icons.calendar_today,
             label: 'Fecha',
-            value: dateFormat.format(reporte.realizadoEn),
+            value: dateFormat.format(argentinaWallClock(reporte.realizadoEn)),
           ),
           const SizedBox(height: 12),
           _InfoRow(

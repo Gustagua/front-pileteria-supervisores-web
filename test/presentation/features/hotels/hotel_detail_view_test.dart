@@ -26,7 +26,8 @@ HotelConEstado _hotel({List<int>? pendientes, bool verificado = false}) =>
         verificada: verificado,
         ph: 7.4,
         cloro: 0.4,
-        hora: DateTime(2026, 12, 20, 9, 5),
+        // 09:05 en Argentina.
+        hora: DateTime.utc(2026, 12, 20, 12, 5),
       ),
       for (final id in pendientes ?? const <int>[])
         piscinaFixture(100 + id, estado: PiscinaEstado.amarillo, reporteId: id),

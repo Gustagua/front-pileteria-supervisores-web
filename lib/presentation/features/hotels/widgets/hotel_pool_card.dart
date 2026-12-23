@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/argentina_time.dart';
 import '../../../../domain/entities/piscina_con_estado.dart';
 import '../../../../domain/entities/piscina_estado.dart';
 import '../../../widgets/archived_photo_box.dart';
@@ -153,7 +154,9 @@ class HotelPoolCard extends StatelessWidget {
                                 size: 12, color: Colors.white70),
                             const SizedBox(width: 4),
                             Text(
-                              formatHora(piscina.horaUltimoReporte!),
+                              formatHora(
+                                argentinaWallClock(piscina.horaUltimoReporte!),
+                              ),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,

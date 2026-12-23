@@ -1,3 +1,4 @@
+import '../../../../core/argentina_time.dart';
 import '../../../../domain/entities/hotel_dia.dart';
 import '../../../../domain/entities/piscina_con_estado.dart';
 import '../../../../domain/entities/piscina_estado.dart';
@@ -97,7 +98,8 @@ String describirPiscina(PiscinaConEstado piscina) {
     if (piscina.ph != null) 'pH ${piscina.ph!.toStringAsFixed(1)}',
     if (piscina.cloro != null) 'cloro ${piscina.cloro!.toStringAsFixed(1)}',
     if (piscina.horaUltimoReporte != null)
-      'reporte a las ${formatHora(piscina.horaUltimoReporte!)}',
+      'reporte a las '
+          '${formatHora(argentinaWallClock(piscina.horaUltimoReporte!))}',
     if (piscina.estaVerificado) 'Verificado',
     if (piscina.tieneObservaciones) 'Con observaciones',
     if (piscina.necesitaAlerta) 'Alerta crítica',

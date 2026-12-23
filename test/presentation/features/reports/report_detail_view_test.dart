@@ -38,6 +38,8 @@ Map<String, dynamic> _medicion(String codigo, String nombre, double valor,
     };
 
 ReporteConDatos _completo() => reporteFixture(
+      // 10:00 en Argentina.
+      realizadoEn: DateTime.utc(2026, 12, 20, 13),
       observaciones: 'Agua turbia al mediodía',
       mediciones: [
         _medicion('ph', 'pH', 7.4),

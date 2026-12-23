@@ -200,16 +200,20 @@ class _ApplyPresetDialogState extends State<ApplyPresetDialog> {
                           // Lista de piscinas agrupadas por cliente
                           Expanded(
                             child: filtered.isEmpty
+                                // Con texto ampliado el aviso se desplaza en
+                                // vez de cortarse.
                                 ? Center(
-                                    child: Text(
-                                      _vm.piscinasConCuenta.isEmpty
-                                          ? applyPresetNoPoolsMessage
-                                          : 'No se encontraron piletas',
-                                      textAlign: TextAlign.center,
-                                      style:
-                                          theme.textTheme.bodyMedium?.copyWith(
-                                        color: theme.colorScheme.onSurface
-                                            .withValues(alpha: 0.5),
+                                    child: SingleChildScrollView(
+                                      child: Text(
+                                        _vm.piscinasConCuenta.isEmpty
+                                            ? applyPresetNoPoolsMessage
+                                            : 'No se encontraron piletas',
+                                        textAlign: TextAlign.center,
+                                        style:
+                                            theme.textTheme.bodyMedium?.copyWith(
+                                          color: theme.colorScheme.onSurface
+                                              .withValues(alpha: 0.5),
+                                        ),
                                       ),
                                     ),
                                   )

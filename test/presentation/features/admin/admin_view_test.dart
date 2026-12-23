@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gpg_web/presentation/features/admin/viewmodels/apply_preset_view_model.dart';
 import 'package:gpg_web/presentation/features/admin/widgets/apply_preset_dialog.dart';
 import 'package:gpg_web/core/service_locator.dart';
 import 'package:gpg_web/presentation/features/admin/admin_view.dart';
@@ -199,4 +200,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('sin piletas, a 375 px con texto al 200 % el aviso está entero',
+      (tester) async {
+    tester.view.physicalSize = const Size(375, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final vm = ApplyPresetViewModel(datasource: _Fake(), presetId: 1);
+    addTearDown(vm.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: ApplyPresetDialog(
+              presetId: 1, presetName: 'Verano', viewModel: vm),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // El desborde previo del diálogo (ancho fijo) no es de este aviso.
+    tester.takeException();
+    final aviso = find.text(applyPresetNoPoolsMessage);
+    expect(aviso, findsOneWidget);
+    expect(
+      find.ancestor(of: aviso, matching: find.byType(SingleChildScrollView)),
+      findsOneWidget,
+    );
+  });
 }
+

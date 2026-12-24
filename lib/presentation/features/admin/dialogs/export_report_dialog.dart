@@ -3,6 +3,8 @@ import 'package:gustagua_core/gustagua_core.dart';
 import 'package:gustagua_ui/gustagua_ui.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/argentina_time.dart';
+
 /// Opciones de exportación del reporte.
 class ExportReportOptions {
   const ExportReportOptions({
@@ -55,10 +57,13 @@ class _ExportReportDialogState extends State<ExportReportDialog> {
   void initState() {
     super.initState();
     // Por defecto: último mes
-    final now = DateTime.now();
+    final now = _hoy;
     _fechaFin = DateTime(now.year, now.month, now.day, 23, 59, 59);
     _fechaInicio = DateTime(now.year, now.month - 1, now.day);
   }
+
+  /// Ahora en Argentina: el «hoy» del período y de los selectores.
+  DateTime get _hoy => argentinaCalendarTime(DateTime.now());
 
   Future<void> _selectFechaInicio() async {
     final picked = await showDatePicker(
@@ -66,6 +71,7 @@ class _ExportReportDialogState extends State<ExportReportDialog> {
       initialDate: _fechaInicio,
       firstDate: DateTime(2020),
       lastDate: _fechaFin,
+      currentDate: _hoy,
     );
     if (picked != null) {
       setState(() => _fechaInicio = picked);
@@ -77,7 +83,8 @@ class _ExportReportDialogState extends State<ExportReportDialog> {
       context: context,
       initialDate: _fechaFin,
       firstDate: _fechaInicio,
-      lastDate: DateTime.now(),
+      lastDate: _hoy,
+      currentDate: _hoy,
     );
     if (picked != null) {
       setState(

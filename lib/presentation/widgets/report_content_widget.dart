@@ -477,7 +477,7 @@ class _ReportContentWidgetState extends State<ReportContentWidget> {
                 theme,
                 Icons.access_time,
                 'Fecha revisión',
-                _formatFullDate(reporte.revisadoEn!),
+                _formatFullDate(argentinaWallClock(reporte.revisadoEn!)),
               ),
             ],
           ] else

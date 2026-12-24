@@ -37,6 +37,7 @@ class IngresosChartCard extends StatelessWidget {
                     visitas: vm.dumbbellChartData,
                     chartPeriod: vm.chartPeriod,
                     chartDate: vm.chartDate,
+                    now: vm.now,
                   )
                 : vm.ingresos.isEmpty
                     ? Center(
@@ -53,6 +54,7 @@ class IngresosChartCard extends StatelessWidget {
                         chartPeriod: vm.chartPeriod,
                         chartDate: vm.chartDate,
                         chartMode: vm.chartMode,
+                        now: vm.now,
                       ),
           ),
           if (vm.chartType == 'dumbbell' && !vm.loadFailed) ...[

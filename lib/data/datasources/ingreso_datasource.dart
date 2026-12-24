@@ -1,6 +1,7 @@
 import 'package:gustagua_core/gustagua_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/argentina_time.dart';
 import '../../core/logger.dart';
 import '../models/ingreso_stats.dart';
 import '../../core/service_locator.dart';
@@ -20,6 +21,10 @@ class IngresoConDatos {
 
 /// Datasource para obtener ingresos.
 /// 
+/// Las fechas que reciben los métodos son **días de calendario**: el rango va
+/// desde que empieza `fechaDesde` hasta que termina `fechaHasta`, en hora de
+/// Argentina, y a la base se mandan como instantes en UTC.
+///
 /// NOTA: La tabla pileteria.ingresos tiene FKs cross-schema:
 /// - piletero_id → worker.profiles
 /// - cuenta_id → clients.cuentas
@@ -36,6 +41,11 @@ class IngresoDatasource {
   LoggerPort get _logger => _injectedLogger ?? ServiceLocator.instance.logger;
 
   SupabaseClient get _client => _injectedClient ?? SupabaseClientConfig.client;
+
+  static String _desde(DateTime dia) =>
+      argentinaDayStart(dia).toIso8601String();
+
+  static String _hasta(DateTime dia) => argentinaDayEnd(dia).toIso8601String();
 
   /// Obtiene ingresos con filtros y paginación.
   Future<List<IngresoConDatos>> getIngresos({
@@ -59,10 +69,10 @@ class IngresoDatasource {
     var query = _client.schema('pileteria').from('ingresos').select();
 
     if (fechaDesde != null) {
-      query = query.gte('timestamp', fechaDesde.toIso8601String());
+      query = query.gte('timestamp', _desde(fechaDesde));
     }
     if (fechaHasta != null) {
-      query = query.lte('timestamp', fechaHasta.toIso8601String());
+      query = query.lte('timestamp', _hasta(fechaHasta));
     }
     if (tipo != null) {
       query = query.eq('tipo', tipo.name);
@@ -156,12 +166,12 @@ class IngresoDatasource {
         .eq('tipo', 'salida');
 
     if (fechaDesde != null) {
-      queryEntradas = queryEntradas.gte('timestamp', fechaDesde.toIso8601String());
-      querySalidas = querySalidas.gte('timestamp', fechaDesde.toIso8601String());
+      queryEntradas = queryEntradas.gte('timestamp', _desde(fechaDesde));
+      querySalidas = querySalidas.gte('timestamp', _desde(fechaDesde));
     }
     if (fechaHasta != null) {
-      queryEntradas = queryEntradas.lte('timestamp', fechaHasta.toIso8601String());
-      querySalidas = querySalidas.lte('timestamp', fechaHasta.toIso8601String());
+      queryEntradas = queryEntradas.lte('timestamp', _hasta(fechaHasta));
+      querySalidas = querySalidas.lte('timestamp', _hasta(fechaHasta));
     }
 
     final results = await Future.wait([queryEntradas, querySalidas]);
@@ -189,8 +199,8 @@ class IngresoDatasource {
     final response = await _client.schema('pileteria').rpc(
       'get_visitas_timeline',
       params: {
-        'p_fecha_inicio': fechaDesde.toIso8601String(),
-        'p_fecha_fin': fechaHasta.toIso8601String(),
+        'p_fecha_inicio': _desde(fechaDesde),
+        'p_fecha_fin': _hasta(fechaHasta),
         if (pileteroId != null) 'p_piletero_id': pileteroId,
         if (cuentaId != null) 'p_cuenta_id': cuentaId,
       },
@@ -225,8 +235,8 @@ class IngresoDatasource {
     final response = await _client.schema('pileteria').rpc(
       'get_ingresos_stats_by_group',
       params: {
-        'p_fecha_inicio': fechaDesde.toIso8601String(),
-        'p_fecha_fin': fechaHasta.toIso8601String(),
+        'p_fecha_inicio': _desde(fechaDesde),
+        'p_fecha_fin': _hasta(fechaHasta),
         'p_group_by': groupBy,
         if (pileteroId != null) 'p_piletero_id': pileteroId,
         if (cuentaId != null) 'p_cuenta_id': cuentaId,
@@ -254,8 +264,8 @@ class IngresoDatasource {
     final response = await _client.schema('pileteria').rpc(
       'get_ingresos_summary',
       params: {
-        'p_fecha_inicio': fechaDesde.toIso8601String(),
-        'p_fecha_fin': fechaHasta.toIso8601String(),
+        'p_fecha_inicio': _desde(fechaDesde),
+        'p_fecha_fin': _hasta(fechaHasta),
         if (pileteroId != null) 'p_piletero_id': pileteroId,
         if (cuentaId != null) 'p_cuenta_id': cuentaId,
       },

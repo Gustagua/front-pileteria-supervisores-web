@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:syncfusion_flutter_xlsio/xlsio.dart';
 
+import '../core/argentina_time.dart';
 import '../data/models/cuenta_report_data.dart';
 import 'file_download.dart';
 
@@ -59,7 +60,8 @@ class ExcelExportService {
 
     sheet.getRangeByName('A5').setText('Generado:');
     sheet.getRangeByName('B5').setText(
-      DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now()),
+      DateFormat('dd/MM/yyyy HH:mm')
+          .format(argentinaWallClock(DateTime.now())),
     );
 
     // Resumen de contenido

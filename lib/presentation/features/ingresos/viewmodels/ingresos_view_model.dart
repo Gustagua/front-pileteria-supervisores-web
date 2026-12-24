@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
+import '../../../../core/argentina_time.dart';
 import '../../../../data/datasources/filter_options_datasource.dart';
 import '../../../../data/datasources/ingreso_datasource.dart';
 import '../../../../data/models/ingreso_stats.dart';
@@ -20,7 +21,7 @@ class IngresosViewModel extends ChangeNotifier {
     required this.filterOptions,
     this.pageSize = 50,
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now {
+  }) : _now = now ?? (() => argentinaCalendarTime(DateTime.now())) {
     _chartDate = _now();
     _applyPeriodo();
   }
@@ -31,7 +32,12 @@ class IngresosViewModel extends ChangeNotifier {
   /// Cuántos registros se piden por página.
   final int pageSize;
 
+  /// El reloj de Argentina ([argentinaCalendarTime]), para la cuenta de días
+  /// (no es un instante). El parámetro `now` lo reemplaza en los tests.
   final DateTime Function() _now;
+
+  /// Ahora en Argentina: el «hoy» de los períodos y de los gráficos.
+  DateTime get now => _now();
 
   // Registros.
   List<IngresoConDatos> _ingresos = const [];
@@ -411,21 +417,24 @@ class IngresosViewModel extends ChangeNotifier {
 
   /// Registros que caen en la ventana del gráfico de barras.
   List<IngresoConDatos> get barChartData {
-    final (start, end) = chartDateRange(_chartPeriod, _chartDate, _now());
-    return _ingresos.where((i) {
-      final date = i.ingreso.timestamp;
-      return date.isAfter(start.subtract(const Duration(seconds: 1))) &&
-          date.isBefore(end);
-    }).toList();
+    final isInWindow = _chartWindow();
+    return _ingresos.where((i) => isInWindow(i.ingreso.timestamp)).toList();
   }
 
   /// Visitas que caen en la ventana del gráfico de horarios.
   List<VisitaTimeline> get dumbbellChartData {
-    final (start, end) = chartDateRange(_chartPeriod, _chartDate, _now());
-    return _visitas.where((v) {
-      return v.entradaTs.isAfter(start.subtract(const Duration(seconds: 1))) &&
-          v.entradaTs.isBefore(end);
-    }).toList();
+    final isInWindow = _chartWindow();
+    return _visitas.where((v) => isInWindow(v.entradaTs)).toList();
+  }
+
+  /// Si un instante cae en los días que muestra el gráfico, cortados en hora
+  /// de Argentina.
+  bool Function(DateTime) _chartWindow() {
+    final (firstDay, endDay) =
+        chartDateRange(_chartPeriod, _chartDate, _now());
+    final start = argentinaDayStart(firstDay);
+    final end = argentinaDayStart(endDay);
+    return (instant) => !instant.isBefore(start) && instant.isBefore(end);
   }
 
   // ============================================================

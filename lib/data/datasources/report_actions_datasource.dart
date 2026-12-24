@@ -14,7 +14,8 @@ class ReportActionsDatasource {
   Future<void> marcarRevisado(int reporteId, String revisorId) async {
     await _client.schema('pileteria').from('reportes').update({
       'revisor_id': revisorId,
-      'revisado_en': DateTime.now().toIso8601String(),
+      // El instante en UTC: sin zona, la base lo tomaría corrido 3 h.
+      'revisado_en': DateTime.now().toUtc().toIso8601String(),
     }).eq('id', reporteId);
   }
 }

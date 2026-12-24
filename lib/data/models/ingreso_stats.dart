@@ -1,6 +1,8 @@
 /// Modelos para estadísticas mejoradas de ingresos.
 library;
 
+import '../../core/argentina_time.dart';
+
 /// Representa una visita pareada (entrada + salida) para el gráfico timeline.
 class VisitaTimeline {
   const VisitaTimeline({
@@ -41,14 +43,17 @@ class VisitaTimeline {
   final int? duracionMinutos;
   final DateTime fecha;
 
-  /// Hora de entrada como decimal (ej: 8.5 = 08:30).
-  double get entradaHora =>
-      entradaTs.hour + entradaTs.minute / 60.0;
+  /// Hora de entrada en Argentina como decimal (ej: 8.5 = 08:30).
+  double get entradaHora => _horaArgentina(entradaTs);
 
-  /// Hora de salida como decimal, null si no hay salida.
-  double? get salidaHora => salidaTs != null
-      ? salidaTs!.hour + salidaTs!.minute / 60.0
-      : null;
+  /// Hora de salida en Argentina como decimal, null si no hay salida.
+  double? get salidaHora =>
+      salidaTs != null ? _horaArgentina(salidaTs!) : null;
+
+  static double _horaArgentina(DateTime instant) {
+    final reloj = argentinaWallClock(instant);
+    return reloj.hour + reloj.minute / 60.0;
+  }
 
   /// Si la visita está completa (tiene salida).
   bool get isCompleta => salidaTs != null;

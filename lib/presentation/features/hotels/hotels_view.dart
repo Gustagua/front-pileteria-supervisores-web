@@ -75,6 +75,7 @@ class _HotelsViewState extends State<HotelsView>
       initialDate: _viewModel.fecha,
       firstDate: _viewModel.firstDate,
       lastDate: _viewModel.lastDate,
+      currentDate: _viewModel.lastDate,
     );
     if (fecha != null) unawaited(_viewModel.selectDate(fecha));
   }

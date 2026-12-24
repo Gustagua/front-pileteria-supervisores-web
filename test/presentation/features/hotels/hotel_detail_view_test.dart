@@ -115,7 +115,8 @@ void main() {
 
   testWidgets('solo entrada: la salida queda en «--:--»', (tester) async {
     final ds = FakeHotelDatasource()
-      ..ingresos = IngresosDelDia(entrada: DateTime(2026, 12, 20, 8, 5));
+      // 08:05 en Argentina.
+      ..ingresos = IngresosDelDia(entrada: DateTime.utc(2026, 12, 20, 11, 5));
     await _montar(tester, datasource: ds);
 
     expect(find.text('08:05'), findsOneWidget);

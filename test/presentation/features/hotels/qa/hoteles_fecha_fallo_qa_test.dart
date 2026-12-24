@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gpg_web/core/argentina_time.dart';
 import 'package:gpg_web/core/service_locator.dart';
 import 'package:gpg_web/domain/entities/hotel_con_estado.dart';
 import 'package:gpg_web/domain/entities/piscina_estado.dart';
@@ -105,10 +106,13 @@ Future<(HotelsViewModel, FakeHotelDatasource)> _hoyOkAyerFalla(
   await avanzar(tester);
   expect(find.byType(HotelCard), findsWidgets);
   r.$2.failOn.add('getHotelesConEstado');
-  await r.$1.selectDate(DateTime.now().subtract(const Duration(days: 1)));
+  await r.$1.selectDate(_ahora().subtract(const Duration(days: 1)));
   await avanzar(tester);
   return r;
 }
+
+/// El reloj de Argentina, que es el «hoy» de la pantalla.
+DateTime _ahora() => argentinaCalendarTime(DateTime.now());
 
 void main() {
   setUpAll(cargarFuentesDelSdk);
@@ -129,7 +133,7 @@ void main() {
         await avanzar(tester);
         await _captura(tester, 'hoy-ok-${ancho.toInt()}');
         ds.failOn.add('getHotelesConEstado');
-        await vm.selectDate(DateTime.now().subtract(const Duration(days: 1)));
+        await vm.selectDate(_ahora().subtract(const Duration(days: 1)));
         await avanzar(tester);
 
         expect(find.text('Ayer'), findsOneWidget);
@@ -239,7 +243,7 @@ void main() {
       expect(find.byType(HotelCard), findsNWidgets(2));
       expect(find.text('Ayer'), findsOneWidget);
       expect(ds.hotelesFechas.last.day,
-          DateTime.now().subtract(const Duration(days: 1)).day);
+          _ahora().subtract(const Duration(days: 1)).day);
     });
 
     testWidgets(
@@ -257,7 +261,7 @@ void main() {
         (tester) async {
       final (vm, ds) = await _hoyOkAyerFalla(tester);
       ds.failOn.clear();
-      await vm.selectDate(DateTime.now().subtract(const Duration(days: 2)));
+      await vm.selectDate(_ahora().subtract(const Duration(days: 2)));
       await avanzar(tester);
       expect(find.byType(HotelCard), findsNWidgets(2));
       expect(find.text(_textoGrilla), findsNothing);
@@ -290,15 +294,15 @@ void main() {
         'respuesta tardía: la fecha A que tarda y falla no pisa a la B que '
         'ya cargó (ni al revés)', (tester) async {
       final ds = FakeHotelDatasource()
-        ..hotelesBuilder = (f) => f.day == DateTime.now().day
+        ..hotelesBuilder = (f) => f.day == _ahora().day
             ? _hoteles()
             : [hotelFixture('x', nombre: 'Hotel de otro día')];
       final (vm, _) = await _grilla(tester, ds: ds);
       await avanzar(tester);
       final colgadas = <DateTime, Completer<void>>{};
       ds.gate = (f) => (colgadas[f] = Completer<void>()).future;
-      final ayer = DateTime.now().subtract(const Duration(days: 1));
-      final anteayer = DateTime.now().subtract(const Duration(days: 2));
+      final ayer = _ahora().subtract(const Duration(days: 1));
+      final anteayer = _ahora().subtract(const Duration(days: 2));
       unawaited(vm.selectDate(ayer));
       unawaited(vm.selectDate(anteayer));
       await tester.pump();
@@ -331,7 +335,7 @@ void main() {
         'tras una carga fallida de otra fecha, volver a la fecha original '
         'con la red caída no resucita la lista vieja', (tester) async {
       final (vm, _) = await _hoyOkAyerFalla(tester);
-      await vm.selectDate(DateTime.now());
+      await vm.selectDate(_ahora());
       await avanzar(tester);
       expect(find.byType(HotelCard), findsNothing);
       expect(find.text(_textoGrilla), findsOneWidget);
@@ -366,7 +370,7 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
       }
       expect(find.byType(SnackBar), findsNothing);
-      await vm.selectDate(DateTime.now().subtract(const Duration(days: 1)));
+      await vm.selectDate(_ahora().subtract(const Duration(days: 1)));
       await avanzar(tester);
       expect(find.text('Reintentar'), findsOneWidget);
     });

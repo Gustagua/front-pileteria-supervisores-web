@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gpg_web/core/argentina_time.dart';
 import 'package:gpg_web/data/models/ingreso_stats.dart';
 import 'package:gpg_web/data/datasources/ingreso_datasource.dart';
 import 'package:gpg_web/presentation/features/ingresos/viewmodels/ingresos_view_model.dart';
@@ -409,9 +410,9 @@ void main() {
 
     test('las barras muestran solo los registros de la ventana', () async {
       ds.paginas.add([
-        ingresoFixture(1, timestamp: DateTime(2026, 12, 21, 8)),
-        ingresoFixture(2, timestamp: DateTime(2026, 12, 22, 8)),
-        ingresoFixture(3, timestamp: DateTime(2026, 12, 14, 8)),
+        ingresoFixture(1, timestamp: DateTime.utc(2026, 12, 21, 11)),
+        ingresoFixture(2, timestamp: DateTime.utc(2026, 12, 22, 11)),
+        ingresoFixture(3, timestamp: DateTime.utc(2026, 12, 14, 11)),
       ]);
       await vm.loadInitial();
 
@@ -423,8 +424,9 @@ void main() {
 
     test('el medianoche exacto del inicio entra y el del fin no', () async {
       ds.paginas.add([
-        ingresoFixture(1, timestamp: DateTime(2026, 12, 21)),
-        ingresoFixture(2, timestamp: DateTime(2026, 12, 28)),
+        // 00:00 en Argentina.
+        ingresoFixture(1, timestamp: DateTime.utc(2026, 12, 21, 3)),
+        ingresoFixture(2, timestamp: DateTime.utc(2026, 12, 28, 3)),
       ]);
       await vm.loadInitial();
 
@@ -471,10 +473,11 @@ void main() {
       expect(avisos, antes);
     });
 
-    test('sin reloj propio usa la hora real', () {
+    test('sin reloj propio usa la hora de Argentina', () {
       final real = IngresosViewModel(datasource: ds, filterOptions: opciones);
       addTearDown(real.dispose);
-      expect(real.chartDate.difference(DateTime.now()).inSeconds.abs(),
+      final ahoraArgentina = argentinaCalendarTime(DateTime.now());
+      expect(real.chartDate.difference(ahoraArgentina).inSeconds.abs(),
           lessThan(5));
     });
   });

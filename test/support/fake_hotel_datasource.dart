@@ -67,8 +67,9 @@ class FakeHotelDatasource extends HotelDatasource {
   Future<void> Function(DateTime fecha)? gate;
 
   IngresosDelDia ingresos = IngresosDelDia(
-    entrada: DateTime(2026, 12, 20, 8, 5),
-    salida: DateTime(2026, 12, 20, 11, 30),
+    // Instantes, como llegan del servidor: 08:05 y 11:30 en Argentina.
+    entrada: DateTime.utc(2026, 12, 20, 11, 5),
+    salida: DateTime.utc(2026, 12, 20, 14, 30),
     pileteroNombre: 'Ana Pérez',
   );
   List<ProductoDelDia> productos = const [

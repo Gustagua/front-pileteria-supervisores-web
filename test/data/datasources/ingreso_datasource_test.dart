@@ -99,8 +99,11 @@ void main() {
   late _Server server;
   late IngresoDatasource ds;
 
-  final desde = DateTime.utc(2026, 12, 1);
-  final hasta = DateTime.utc(2026, 12, 20);
+  // Días de calendario: se cortan en hora de Argentina (UTC-3).
+  final desde = DateTime(2026, 12, 1);
+  final hasta = DateTime(2026, 12, 20);
+  const desdeUtc = '2026-12-01T03:00:00.000Z';
+  const hastaUtc = '2026-12-21T02:59:59.999999Z';
 
   setUp(() {
     server = _Server();
@@ -140,8 +143,11 @@ void main() {
       );
 
       final r = server.last('ingresos');
-      expect(r.uri.query, contains('timestamp=gte.2026-12-01'));
-      expect(r.uri.query, contains('timestamp=lte.2026-12-20'));
+      expect(r.param('timestamp'), isNotNull);
+      expect(
+        r.uri.queryParametersAll['timestamp'],
+        ['gte.$desdeUtc', 'lte.$hastaUtc'],
+      );
       expect(r.param('tipo'), 'eq.salida');
       expect(r.param('piletero_id'), 'eq.u-1');
       expect(r.param('cuenta_id'), 'eq.c-1');
@@ -273,8 +279,8 @@ void main() {
       expect(r[1].cuentaNombre, 'Sin hotel');
       expect(server.last('rpc/get_visitas_timeline').schema, 'pileteria');
       expect(params('get_visitas_timeline'), {
-        'p_fecha_inicio': desde.toIso8601String(),
-        'p_fecha_fin': hasta.toIso8601String(),
+        'p_fecha_inicio': desdeUtc,
+        'p_fecha_fin': hastaUtc,
         'p_piletero_id': 'u-1',
         'p_cuenta_id': 'c-1',
       });
@@ -310,8 +316,8 @@ void main() {
       expect(r.single.totalHoras, 12.5);
       expect(r.single.promedioDuracionFormateada, '2h 5m');
       expect(params('get_ingresos_stats_by_group'), {
-        'p_fecha_inicio': desde.toIso8601String(),
-        'p_fecha_fin': hasta.toIso8601String(),
+        'p_fecha_inicio': desdeUtc,
+        'p_fecha_fin': hastaUtc,
         'p_group_by': 'piletero',
         'p_cuenta_id': 'c-1',
       });

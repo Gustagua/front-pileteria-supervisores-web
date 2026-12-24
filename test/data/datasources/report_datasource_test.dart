@@ -144,12 +144,12 @@ void main() {
 
     test('las fechas se mandan como rango sobre realizado_en', () async {
       await ds.getReportesCount(
-        fechaDesde: DateTime.utc(2026, 12, 1),
-        fechaHasta: DateTime.utc(2026, 12, 20),
+        fechaDesde: DateTime(2026, 12, 1),
+        fechaHasta: DateTime(2026, 12, 20),
       );
       final q = server.last('reportes').uri.query;
-      expect(q, contains('realizado_en=gte.2026-12-01'));
-      expect(q, contains('realizado_en=lte.2026-12-20'));
+      expect(q, contains('realizado_en=gte.2026-12-01T03%3A00%3A00.000Z'));
+      expect(q, contains('realizado_en=lte.2026-12-21T02%3A59%3A59.999999Z'));
     });
 
     test('getReportesPendientesIds pide los sin revisar, más nuevos primero',
@@ -268,12 +268,12 @@ void main() {
 
     test('las fechas filtran por realizado_en', () async {
       await ds.getReportesConFiltros(
-        fechaDesde: DateTime.utc(2026, 12, 1),
-        fechaHasta: DateTime.utc(2026, 12, 20),
+        fechaDesde: DateTime(2026, 12, 1),
+        fechaHasta: DateTime(2026, 12, 20),
       );
       final q = server.last('reportes').uri.query;
-      expect(q, contains('realizado_en=gte.2026-12-01'));
-      expect(q, contains('realizado_en=lte.2026-12-20'));
+      expect(q, contains('realizado_en=gte.2026-12-01T03%3A00%3A00.000Z'));
+      expect(q, contains('realizado_en=lte.2026-12-21T02%3A59%3A59.999999Z'));
     });
 
     test('un error del servidor se propaga', () async {
@@ -412,7 +412,13 @@ void main() {
       expect(r.param('id'), 'eq.7');
       final body = r.body as Map<String, dynamic>;
       expect(body['revisor_id'], 'sup-1');
-      expect(DateTime.tryParse(body['revisado_en'] as String), isNotNull);
+      // Instante en UTC: sin zona la base lo tomaría corrido 3 h.
+      final revisadoEn = DateTime.parse(body['revisado_en'] as String);
+      expect(body['revisado_en'], endsWith('Z'));
+      expect(
+        revisadoEn.difference(DateTime.now()).inSeconds.abs(),
+        lessThan(60),
+      );
     });
 
     test('un error del servidor se propaga', () async {

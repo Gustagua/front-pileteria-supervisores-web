@@ -1,4 +1,4 @@
-// La hora de un reporte (`realizado_en`) se muestra en hora de Argentina, esté el
+// La hora de un reporte (`realizado_en`) y la de su revisión (`revisado_en`) se muestran en hora de Argentina, esté el
 // navegador donde esté. `bin/check.sh` corre este archivo con la máquina en UTC y
 // además en otras zonas: todo lo de acá tiene que dar lo mismo en todas.
 import 'package:flutter/material.dart';
@@ -93,5 +93,39 @@ void main() {
       findsOneWidget,
     );
     semantics.dispose();
+  });
+
+  testWidgets('detalle y revisión: «Revisado» en hora de Argentina', (
+    tester,
+  ) async {
+    // 01:15 UTC del jueves 24: las 22:15 del miércoles 23.
+    final reporte = reporteFixture(
+      realizadoEn: DateTime.utc(2026, 12, 23, 13),
+      revisorId: 'sup-1',
+      revisadoEn: DateTime.parse('2026-12-24T01:15:00+00:00'),
+    );
+    final previous = ServiceLocator.instance.reportDatasource;
+    ServiceLocator.instance.reportDatasource = FakeReportDatasource()
+      ..reporte = reporte;
+    addTearDown(() => ServiceLocator.instance.reportDatasource = previous);
+
+    await montarPantalla(
+      tester,
+      ReportDetailView(reporteId: 1, currentUserId: () => 'sup-1'),
+    );
+    await avanzar(tester);
+    expect(find.text('23/12/2026 22:15'), findsOneWidget);
+    expect(find.textContaining('24/12/2026'), findsNothing);
+
+    await montarPantalla(
+      tester,
+      Scaffold(
+        body: SingleChildScrollView(
+          child: ReportContentWidget(reporteData: reporte),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Mié 23 Dic 2026, 22:15'), findsOneWidget);
   });
 }

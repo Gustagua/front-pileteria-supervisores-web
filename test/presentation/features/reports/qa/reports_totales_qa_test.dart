@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gpg_web/core/argentina_time.dart';
 import 'package:gpg_web/core/error_reporting.dart';
 import 'package:gpg_web/core/service_locator.dart';
 import 'package:gpg_web/data/datasources/report_datasource.dart';
@@ -785,7 +786,7 @@ void main() {
   });
 
   group('Rango de fechas', () {
-    final hoy = DateUtils.dateOnly(DateTime.now());
+    final hoy = DateUtils.dateOnly(argentinaCalendarTime(DateTime.now()));
     DateTime hace(int d) => hoy.subtract(Duration(days: d));
 
     Future<ReportsListViewModel> vm(_DsParcial ds) async {

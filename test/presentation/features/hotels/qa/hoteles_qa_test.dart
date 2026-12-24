@@ -480,7 +480,7 @@ void main() {
         (tester) async {
       final ds = _variados()
         ..ingresosBuilder = (id, f) => IngresosDelDia(
-              entrada: DateTime(2026, 12, 20, 7),
+              entrada: DateTime.utc(2026, 12, 20, 10),
               pileteroNombre: 'Piletero de $id',
             );
       final (vm, _) = await _montarGrilla(tester, ds: ds);

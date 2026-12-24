@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gpg_web/core/argentina_time.dart';
 import 'package:gpg_web/core/service_locator.dart';
 import 'package:gpg_web/domain/entities/piscina_estado.dart';
 import 'package:gpg_web/presentation/features/hotels/hotel_detail_view.dart';
@@ -45,6 +46,9 @@ FakeHotelDatasource _conHoteles() => FakeHotelDatasource()
       piscinaFixture(3, cuentaId: 'c-2', estado: PiscinaEstado.amarillo),
     ]),
   ];
+
+/// El reloj de Argentina, que es el «hoy» de la pantalla.
+DateTime _ahora() => argentinaCalendarTime(DateTime.now());
 
 void main() {
   setUpAll(cargarFuentesDelSdk);
@@ -181,7 +185,7 @@ void main() {
     expect(ds.hotelesFechas, hasLength(2));
     expect(find.text('Hoy'), findsOneWidget);
 
-    await vm.selectDate(DateTime.now().subtract(const Duration(days: 1)));
+    await vm.selectDate(_ahora().subtract(const Duration(days: 1)));
     await tester.pump();
     await tester.pump();
     expect(find.text('Ayer'), findsOneWidget);
@@ -194,7 +198,7 @@ void main() {
     expect(find.byType(HotelCard), findsNWidgets(2));
     ds.failOn.add('getHotelesConEstado');
 
-    await vm.selectDate(DateTime.now().subtract(const Duration(days: 1)));
+    await vm.selectDate(_ahora().subtract(const Duration(days: 1)));
     await tester.pump();
     await tester.pump();
 
@@ -222,7 +226,7 @@ void main() {
     final (vm, ds) = await _montar(tester, datasource: _conHoteles());
     ds.failOn.add('getHotelesConEstado');
 
-    await vm.selectDate(DateTime.now());
+    await vm.selectDate(_ahora());
     await tester.pump();
     await tester.pump();
 

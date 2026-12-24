@@ -1,6 +1,7 @@
 import 'package:gustagua_core/gustagua_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/argentina_time.dart';
 import '../../core/logger.dart';
 import '../../core/service_locator.dart';
 
@@ -976,6 +977,8 @@ class AdminDatasource {
 
   // ============================================================
   // REPORTES EXCEL (Estadísticas por Cuenta)
+  // `fechaInicio` y `fechaFin` son días de calendario, cortados en hora de
+  // Argentina como en las pantallas.
   // ============================================================
 
   /// Obtiene estadísticas de piscinas con promedios de mediciones.
@@ -989,8 +992,8 @@ class AdminDatasource {
       'get_cuenta_piscinas_stats',
       params: {
         'p_cuenta_id': cuentaId,
-        'p_fecha_inicio': fechaInicio.toUtc().toIso8601String(),
-        'p_fecha_fin': fechaFin.toUtc().toIso8601String(),
+        'p_fecha_inicio': argentinaDayStart(fechaInicio).toIso8601String(),
+        'p_fecha_fin': argentinaDayEnd(fechaFin).toIso8601String(),
       },
     );
     _logger.queryResult('piscinas_stats', response.length);
@@ -1008,8 +1011,8 @@ class AdminDatasource {
       'get_cuenta_productos_resumen',
       params: {
         'p_cuenta_id': cuentaId,
-        'p_fecha_inicio': fechaInicio.toUtc().toIso8601String(),
-        'p_fecha_fin': fechaFin.toUtc().toIso8601String(),
+        'p_fecha_inicio': argentinaDayStart(fechaInicio).toIso8601String(),
+        'p_fecha_fin': argentinaDayEnd(fechaFin).toIso8601String(),
       },
     );
     _logger.queryResult('productos_resumen', response.length);
@@ -1027,8 +1030,8 @@ class AdminDatasource {
       'get_cuenta_ingresos_stats',
       params: {
         'p_cuenta_id': cuentaId,
-        'p_fecha_inicio': fechaInicio.toUtc().toIso8601String(),
-        'p_fecha_fin': fechaFin.toUtc().toIso8601String(),
+        'p_fecha_inicio': argentinaDayStart(fechaInicio).toIso8601String(),
+        'p_fecha_fin': argentinaDayEnd(fechaFin).toIso8601String(),
       },
     );
     _logger.queryResult('ingresos_stats', response == null ? 0 : 1);

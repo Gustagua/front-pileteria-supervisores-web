@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/argentina_time.dart';
 import '../viewmodels/hotel_detail_view_model.dart';
 import '../viewmodels/hotel_display.dart';
 
@@ -161,7 +162,9 @@ class HotelSchedulesSection extends StatelessWidget {
                 ),
               ),
               Text(
-                hora != null ? formatHora(hora) : '--:--',
+                hora != null
+                    ? formatHora(argentinaWallClock(hora))
+                    : '--:--',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: hora != null ? textoColor : Colors.grey,

@@ -179,7 +179,8 @@ void main() {
     final ds = FakeReportDatasource()
       ..reporte = reporteFixture(
         revisorId: 'sup-9',
-        revisadoEn: DateTime(2026, 12, 21, 9, 30),
+        // 09:30 en Argentina.
+        revisadoEn: DateTime.utc(2026, 12, 21, 12, 30),
       );
     await _montar(tester, ds);
 

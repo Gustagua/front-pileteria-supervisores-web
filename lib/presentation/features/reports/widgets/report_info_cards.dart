@@ -102,7 +102,8 @@ class ReportInfoCard extends StatelessWidget {
               icon: Icons.verified,
               label: 'Revisado',
               value: reporte.revisadoEn != null
-                  ? dateFormat.format(reporte.revisadoEn!)
+                  ? dateFormat
+                      .format(argentinaWallClock(reporte.revisadoEn!))
                   : 'Sí',
               color: Colors.green,
             )

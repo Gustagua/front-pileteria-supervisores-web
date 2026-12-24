@@ -14,8 +14,7 @@ library;
     case 'hoy':
       desde = DateTime(now.year, now.month, now.day);
     case 'semana':
-      final hace6 = now.subtract(const Duration(days: 6));
-      desde = DateTime(hace6.year, hace6.month, hace6.day);
+      desde = DateTime(now.year, now.month, now.day - 6);
     case 'mes':
       desde = DateTime(now.year, now.month, 1);
     case 'trimestre':
@@ -32,13 +31,19 @@ const _meses = [
 ];
 const _dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
+/// [date] corrida [days] días de calendario, a la misma hora. No suma bloques
+/// de 24 h: con horario de verano en la zona del navegador un día puede durar
+/// 23 o 25 y la cuenta se corría.
+DateTime _addDays(DateTime date, int days) => DateTime(date.year, date.month,
+    date.day + days, date.hour, date.minute, date.second);
+
 /// Mueve la fecha del gráfico [direction] períodos (−1 atrás, +1 adelante).
 DateTime shiftChartDate(String chartPeriod, DateTime date, int direction) {
   switch (chartPeriod) {
     case '1d':
-      return date.add(Duration(days: direction));
+      return _addDays(date, direction);
     case '1s':
-      return date.add(Duration(days: 7 * direction));
+      return _addDays(date, 7 * direction);
     case '1m':
       return DateTime(date.year, date.month + direction, date.day);
     default:
@@ -71,8 +76,8 @@ String chartDateLabel(String chartPeriod, DateTime date) {
       return '${_dias[(date.weekday - 1) % 7]} ${date.day} '
           '${_meses[date.month - 1]}';
     case '1s':
-      final inicio = date.subtract(Duration(days: date.weekday - 1));
-      final fin = inicio.add(const Duration(days: 6));
+      final inicio = _addDays(date, 1 - date.weekday);
+      final fin = _addDays(inicio, 6);
       return '${inicio.day}-${fin.day} ${_meses[fin.month - 1]}';
     case '1m':
       return '${_meses[date.month - 1]} ${date.year}';
@@ -90,17 +95,19 @@ String chartDateLabel(String chartPeriod, DateTime date) {
   switch (chartPeriod) {
     case '1d':
       final inicio = DateTime(date.year, date.month, date.day);
-      return (inicio, inicio.add(const Duration(days: 1)));
+      return (inicio, DateTime(date.year, date.month, date.day + 1));
     case '1s':
-      final lunes = date.subtract(Duration(days: date.weekday - 1));
-      final inicio = DateTime(lunes.year, lunes.month, lunes.day);
-      return (inicio, inicio.add(const Duration(days: 7)));
+      final lunes = date.day - (date.weekday - 1);
+      return (
+        DateTime(date.year, date.month, lunes),
+        DateTime(date.year, date.month, lunes + 7),
+      );
     case '1m':
       final inicio = DateTime(date.year, date.month, 1);
       final fin = DateTime(date.year, date.month + 1, 1);
       return (
         inicio,
-        fin.isAfter(now) ? now.add(const Duration(days: 1)) : fin
+        fin.isAfter(now) ? _addDays(now, 1) : fin
       );
     default:
       return (now.subtract(const Duration(days: 7)), now);

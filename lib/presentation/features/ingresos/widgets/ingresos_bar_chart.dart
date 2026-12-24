@@ -2,7 +2,9 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 
+import '../../../../core/argentina_time.dart';
 import '../../../../data/datasources/ingreso_datasource.dart';
+import '../viewmodels/ingresos_period.dart';
 
 /// Gráfico de barras de conteo de entradas/salidas por día.
 class IngresosBarChart extends StatelessWidget {
@@ -12,12 +14,18 @@ class IngresosBarChart extends StatelessWidget {
     required this.chartPeriod,
     required this.chartDate,
     required this.chartMode,
+    this.now,
   });
 
   final List<IngresoConDatos> chartData;
   final String chartPeriod;
   final DateTime chartDate;
   final String chartMode; // 'entradas', 'salidas', 'ambos'
+
+  /// Ahora en Argentina (para probar sin reloj).
+  final DateTime? now;
+
+  DateTime get _now => now ?? argentinaCalendarTime(DateTime.now());
 
   static const Color entradaColor = Color(0xFF4CAF50);
   static const Color salidaColor = Color(0xFFFF9800);
@@ -37,7 +45,10 @@ class IngresosBarChart extends StatelessWidget {
     final salidas = List.filled(daysInPeriod, 0);
 
     for (final ing in chartData) {
-      final dayIndex = ing.ingreso.timestamp.difference(startDate).inDays;
+      final dayIndex = calendarDaysBetween(
+        startDate,
+        argentinaWallClock(ing.ingreso.timestamp),
+      );
       if (dayIndex >= 0 && dayIndex < daysInPeriod) {
         if (ing.ingreso.tipo == IngresoTipo.entrada) {
           entradas[dayIndex]++;
@@ -172,35 +183,17 @@ class IngresosBarChart extends StatelessWidget {
     );
   }
 
-  (DateTime, DateTime) _getChartDateRange() {
-    final now = DateTime.now();
-    switch (chartPeriod) {
-      case '1d':
-        final start = DateTime(chartDate.year, chartDate.month, chartDate.day);
-        return (start, start.add(const Duration(days: 1)));
-      case '1s':
-        final startOfWeek =
-            chartDate.subtract(Duration(days: chartDate.weekday - 1));
-        final start =
-            DateTime(startOfWeek.year, startOfWeek.month, startOfWeek.day);
-        return (start, start.add(const Duration(days: 7)));
-      case '1m':
-        final start = DateTime(chartDate.year, chartDate.month, 1);
-        final end = DateTime(chartDate.year, chartDate.month + 1, 1);
-        return (start, end.isAfter(now) ? now.add(const Duration(days: 1)) : end);
-      default:
-        return (now.subtract(const Duration(days: 7)), now);
-    }
-  }
+  (DateTime, DateTime) _getChartDateRange() =>
+      chartDateRange(chartPeriod, chartDate, _now);
 
   Widget _buildBottomTitle(int dayIndex, DateTime startDate, ThemeData theme) {
     if (chartPeriod == '1d') {
       return const SizedBox.shrink();
     }
 
-    final date = startDate.add(Duration(days: dayIndex));
-    final now = DateTime.now();
-    if (date.isAfter(now)) return const SizedBox.shrink();
+    final date =
+        DateTime(startDate.year, startDate.month, startDate.day + dayIndex);
+    if (date.isAfter(_now)) return const SizedBox.shrink();
 
     String label;
     if (chartPeriod == '1s') {

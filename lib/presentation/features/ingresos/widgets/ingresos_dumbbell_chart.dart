@@ -1,11 +1,14 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/argentina_time.dart';
 import '../../../../data/models/ingreso_stats.dart';
+import '../viewmodels/ingresos_period.dart';
 
 /// Gráfico dumbbell que muestra horarios de entrada/salida como puntos conectados.
 ///
-/// Eje Y: horas del día (0-24).
+/// Eje Y: horas del día en Argentina, de las 4 a las 22; se estira si hay
+/// visitas fuera de ese tramo.
 /// Eje X: días del período.
 /// Cada visita se muestra como una línea vertical con punto verde (entrada)
 /// y punto naranja (salida).
@@ -15,11 +18,17 @@ class IngresosDumbbellChart extends StatelessWidget {
     required this.visitas,
     required this.chartPeriod,
     required this.chartDate,
+    this.now,
   });
 
   final List<VisitaTimeline> visitas;
   final String chartPeriod;
   final DateTime chartDate;
+
+  /// Ahora en Argentina (para probar sin reloj).
+  final DateTime? now;
+
+  DateTime get _now => now ?? argentinaCalendarTime(DateTime.now());
 
   static const Color _entradaColor = Color(0xFF4CAF50);
   static const Color _salidaColor = Color(0xFFFF9800);
@@ -68,9 +77,7 @@ class IngresosDumbbellChart extends StatelessWidget {
     final lineBars = <LineChartBarData>[];
 
     for (final visita in visitas) {
-      final dayIndex = visita.fecha.difference(
-        DateTime(startDate.year, startDate.month, startDate.day),
-      ).inDays;
+      final dayIndex = calendarDaysBetween(startDate, visita.fecha);
 
       if (dayIndex < 0 || dayIndex >= daysInPeriod) continue;
 
@@ -131,12 +138,14 @@ class IngresosDumbbellChart extends StatelessWidget {
       }
     }
 
+    final (minHour, maxHour) = _hourRange(lineBars);
+
     return LineChart(
       LineChartData(
         minX: -0.5,
         maxX: daysInPeriod - 0.5,
-        minY: 4, // Mostrar desde las 4am
-        maxY: 22, // Hasta las 10pm
+        minY: minHour,
+        maxY: maxHour,
         lineBarsData: lineBars,
         titlesData: FlTitlesData(
           show: true,
@@ -157,7 +166,7 @@ class IngresosDumbbellChart extends StatelessWidget {
               interval: 2,
               getTitlesWidget: (value, meta) {
                 final hour = value.toInt();
-                if (hour < 4 || hour > 22 || hour % 2 != 0) {
+                if (value < minHour || value > maxHour || hour % 2 != 0) {
                   return const SizedBox.shrink();
                 }
                 return Text(
@@ -212,9 +221,9 @@ class IngresosDumbbellChart extends StatelessWidget {
                 }
 
                 final entradaStr =
-                    '${matchingVisita.entradaTs.hour.toString().padLeft(2, '0')}:${matchingVisita.entradaTs.minute.toString().padLeft(2, '0')}';
+                    _hhmm(argentinaWallClock(matchingVisita.entradaTs));
                 final salidaStr = matchingVisita.salidaTs != null
-                    ? '${matchingVisita.salidaTs!.hour.toString().padLeft(2, '0')}:${matchingVisita.salidaTs!.minute.toString().padLeft(2, '0')}'
+                    ? _hhmm(argentinaWallClock(matchingVisita.salidaTs!))
                     : 'Activa';
 
                 return LineTooltipItem(
@@ -238,9 +247,7 @@ class IngresosDumbbellChart extends StatelessWidget {
 
   VisitaTimeline? _findVisita(int dayIndex, double hora, DateTime startDate) {
     for (final v in visitas) {
-      final vDayIndex = v.fecha.difference(
-        DateTime(startDate.year, startDate.month, startDate.day),
-      ).inDays;
+      final vDayIndex = calendarDaysBetween(startDate, v.fecha);
       if (vDayIndex != dayIndex) continue;
 
       // Verificar si la hora coincide con entrada o salida
@@ -258,39 +265,37 @@ class IngresosDumbbellChart extends StatelessWidget {
             : DateTime(chartDate.year, chartDate.month + 1, 0).day;
   }
 
-  (DateTime, DateTime) _getChartDateRange() {
-    final now = DateTime.now();
-    switch (chartPeriod) {
-      case '1d':
-        final start =
-            DateTime(chartDate.year, chartDate.month, chartDate.day);
-        return (start, start.add(const Duration(days: 1)));
-      case '1s':
-        final startOfWeek =
-            chartDate.subtract(Duration(days: chartDate.weekday - 1));
-        final start =
-            DateTime(startOfWeek.year, startOfWeek.month, startOfWeek.day);
-        return (start, start.add(const Duration(days: 7)));
-      case '1m':
-        final start = DateTime(chartDate.year, chartDate.month, 1);
-        final end = DateTime(chartDate.year, chartDate.month + 1, 1);
-        return (
-          start,
-          end.isAfter(now) ? now.add(const Duration(days: 1)) : end
-        );
-      default:
-        return (now.subtract(const Duration(days: 7)), now);
+  (DateTime, DateTime) _getChartDateRange() =>
+      chartDateRange(chartPeriod, chartDate, _now);
+
+  /// Tramo de horas del eje: de 4 a 22, estirado de a 2 h hasta donde haya
+  /// puntos (una visita de las 23:00 no se dibuja fuera del gráfico).
+  static (double, double) _hourRange(List<LineChartBarData> lineBars) {
+    var min = 4.0;
+    var max = 22.0;
+    for (final bar in lineBars) {
+      for (final spot in bar.spots) {
+        final below = (spot.y / 2).floor() * 2.0;
+        final above = (spot.y / 2).ceil() * 2.0;
+        if (below < min) min = below;
+        if (above > max) max = above;
+      }
     }
+    return (min, max);
   }
+
+  static String _hhmm(DateTime hora) =>
+      '${hora.hour.toString().padLeft(2, '0')}:'
+      '${hora.minute.toString().padLeft(2, '0')}';
 
   Widget _buildBottomTitle(int dayIndex, DateTime startDate, ThemeData theme) {
     if (chartPeriod == '1d') {
       return const SizedBox.shrink();
     }
 
-    final date = startDate.add(Duration(days: dayIndex));
-    final now = DateTime.now();
-    if (date.isAfter(now)) return const SizedBox.shrink();
+    final date =
+        DateTime(startDate.year, startDate.month, startDate.day + dayIndex);
+    if (date.isAfter(_now)) return const SizedBox.shrink();
 
     String label;
     if (chartPeriod == '1s') {

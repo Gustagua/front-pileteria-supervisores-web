@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gpg_web/core/argentina_time.dart';
 import 'package:gpg_web/core/service_locator.dart';
 import 'package:gpg_web/data/datasources/ingreso_datasource.dart';
 import 'package:gpg_web/presentation/features/ingresos/ingresos_view.dart';
@@ -272,7 +273,7 @@ void main() {
       await tester.pump();
 
       expect(vm.periodo, 'hoy');
-      final hoy = DateTime.now();
+      final hoy = argentinaCalendarTime(DateTime.now());
       expect(ds.ingresosLlamadas.last.fechaDesde,
           DateTime(hoy.year, hoy.month, hoy.day));
       expect(find.text('Hotel 5'), findsOneWidget);

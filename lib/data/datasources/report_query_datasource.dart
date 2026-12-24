@@ -1,6 +1,7 @@
 import 'package:gustagua_core/gustagua_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/argentina_time.dart';
 import '../../core/logger.dart';
 import 'cross_schema_resolver.dart';
 import '../../core/service_locator.dart';
@@ -18,6 +19,10 @@ const _reporteSelectQuery = '''
 ///
 /// Maneja la obtención de reportes con sus relaciones,
 /// resolviendo manualmente las relaciones cross-schema.
+///
+/// `fechaDesde` y `fechaHasta` son **días de calendario**: el rango va desde
+/// que empieza el primero hasta que termina el segundo, en hora de Argentina,
+/// y a la base se mandan como instantes en UTC.
 class ReportQueryDatasource {
   /// [client] permite inyectar un cliente (tests); sin él se usa el de la app.
   ReportQueryDatasource({SupabaseClient? client, LoggerPort? logger})
@@ -51,10 +56,12 @@ class ReportQueryDatasource {
     var query = _client.schema('pileteria').from('reportes').select(_reporteSelectQuery);
 
     if (fechaDesde != null) {
-      query = query.gte('realizado_en', fechaDesde.toIso8601String());
+      query = query.gte(
+          'realizado_en', argentinaDayStart(fechaDesde).toIso8601String());
     }
     if (fechaHasta != null) {
-      query = query.lte('realizado_en', fechaHasta.toIso8601String());
+      query = query.lte(
+          'realizado_en', argentinaDayEnd(fechaHasta).toIso8601String());
     }
     if (soloSinRevisar) {
       query = query.isFilter('revisor_id', null);
@@ -87,10 +94,12 @@ class ReportQueryDatasource {
     var query = _client.schema('pileteria').from('reportes').select('id');
 
     if (fechaDesde != null) {
-      query = query.gte('realizado_en', fechaDesde.toIso8601String());
+      query = query.gte(
+          'realizado_en', argentinaDayStart(fechaDesde).toIso8601String());
     }
     if (fechaHasta != null) {
-      query = query.lte('realizado_en', fechaHasta.toIso8601String());
+      query = query.lte(
+          'realizado_en', argentinaDayEnd(fechaHasta).toIso8601String());
     }
     if (soloSinRevisar) {
       query = query.isFilter('revisor_id', null);
@@ -212,10 +221,12 @@ class ReportQueryDatasource {
     var query = _client.schema('pileteria').from('reportes').select('id');
 
     if (fechaDesde != null) {
-      query = query.gte('realizado_en', fechaDesde.toIso8601String());
+      query = query.gte(
+          'realizado_en', argentinaDayStart(fechaDesde).toIso8601String());
     }
     if (fechaHasta != null) {
-      query = query.lte('realizado_en', fechaHasta.toIso8601String());
+      query = query.lte(
+          'realizado_en', argentinaDayEnd(fechaHasta).toIso8601String());
     }
 
     final response = await query
@@ -268,10 +279,12 @@ class ReportQueryDatasource {
 
     // Aplicar filtros
     if (fechaDesde != null) {
-      query = query.gte('realizado_en', fechaDesde.toIso8601String());
+      query = query.gte(
+          'realizado_en', argentinaDayStart(fechaDesde).toIso8601String());
     }
     if (fechaHasta != null) {
-      query = query.lte('realizado_en', fechaHasta.toIso8601String());
+      query = query.lte(
+          'realizado_en', argentinaDayEnd(fechaHasta).toIso8601String());
     }
     if (piscinaIdsDelHotel != null) {
       query = query.inFilter('piscina_id', piscinaIdsDelHotel);

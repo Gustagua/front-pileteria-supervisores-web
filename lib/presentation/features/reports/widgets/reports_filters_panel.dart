@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/argentina_time.dart';
 import '../viewmodels/report_display.dart';
 import '../viewmodels/reports_list_view_model.dart';
 
@@ -240,7 +241,8 @@ class _FechaFilter extends StatelessWidget {
     final dateFormat = DateFormat('dd/MM/yyyy');
     final desde = viewModel.fechaDesde;
     final hasta = viewModel.fechaHasta;
-    final hoy = DateTime.now();
+    // El «hoy» de Argentina, no el del navegador.
+    final hoy = argentinaCalendarTime(DateTime.now());
     final haceUnAnio = hoy.subtract(const Duration(days: 365));
 
     return Column(
@@ -256,6 +258,7 @@ class _FechaFilter extends StatelessWidget {
                 initialDate: fechaInicialDelSelector(desde, haceUnAnio, hoy),
                 firstDate: haceUnAnio,
                 lastDate: hoy,
+                currentDate: hoy,
               );
               if (fecha != null) await viewModel.setFechaDesde(fecha);
             },
@@ -276,6 +279,7 @@ class _FechaFilter extends StatelessWidget {
                 initialDate: fechaInicialDelSelector(hasta, primera, hoy),
                 firstDate: primera,
                 lastDate: hoy,
+                currentDate: hoy,
               );
               if (fecha != null) await viewModel.setFechaHasta(fecha);
             },

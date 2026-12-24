@@ -157,8 +157,8 @@ void main() {
 
       final r = server.last('reportes');
       expect(r.schema, 'pileteria');
-      expect(r.uri.query, contains('realizado_en=gte.2026-12-20T00%3A00%3A00'));
-      expect(r.uri.query, contains('realizado_en=lt.2026-12-21T00%3A00%3A00'));
+      expect(r.uri.query, contains('realizado_en=gte.2026-12-20T03%3A00%3A00.000Z'));
+      expect(r.uri.query, contains('realizado_en=lt.2026-12-21T03%3A00%3A00.000Z'));
       expect(r.param('order'), startsWith('realizado_en.desc'));
       expect(r.param('select'), contains('reporte_imagenes(*)'));
     });
@@ -387,8 +387,8 @@ void main() {
       final r = server.last('ingresos');
       expect(r.schema, 'pileteria');
       expect(r.param('cuenta_id'), 'eq.c-1');
-      expect(r.uri.query, contains('timestamp=gte.2026-12-20T00%3A00%3A00'));
-      expect(r.uri.query, contains('timestamp=lt.2026-12-21T00%3A00%3A00'));
+      expect(r.uri.query, contains('timestamp=gte.2026-12-20T03%3A00%3A00.000Z'));
+      expect(r.uri.query, contains('timestamp=lt.2026-12-21T03%3A00%3A00.000Z'));
       expect(r.param('order'), startsWith('timestamp.asc'));
     });
 

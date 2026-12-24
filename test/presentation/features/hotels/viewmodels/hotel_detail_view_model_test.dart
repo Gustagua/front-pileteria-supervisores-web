@@ -42,8 +42,8 @@ void main() {
     await vm.load();
 
     expect(vm.isLoading, isFalse);
-    expect(vm.horaEntrada, DateTime(2026, 12, 20, 8, 5));
-    expect(vm.horaSalida, DateTime(2026, 12, 20, 11, 30));
+    expect(vm.horaEntrada, DateTime.utc(2026, 12, 20, 11, 5));
+    expect(vm.horaSalida, DateTime.utc(2026, 12, 20, 14, 30));
     expect(vm.pileteroNombre, 'Ana Pérez');
     expect(vm.sinHorarios, isFalse);
     expect(vm.productos.map((p) => p.nombre), ['Cloro', 'Algicida']);

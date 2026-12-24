@@ -1,6 +1,7 @@
 import 'package:gustagua_core/gustagua_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/argentina_time.dart';
 import '../../core/logger.dart';
 import '../../domain/entities/hotel_con_estado.dart';
 import '../../domain/entities/hotel_dia.dart';
@@ -11,6 +12,9 @@ import '../../domain/entities/report_photos.dart';
 import '../../core/service_locator.dart';
 
 /// Datasource para obtener datos de hoteles y piscinas.
+///
+/// `fecha` es un **día de calendario** (por defecto, hoy en Argentina): el día
+/// se corta en hora de Argentina y a la base se manda como instantes en UTC.
 class HotelDatasource {
   /// [client] permite inyectar un cliente (tests); sin él se usa el de la app.
   HotelDatasource({SupabaseClient? client, LoggerPort? logger})
@@ -30,7 +34,7 @@ class HotelDatasource {
   /// Obtiene todos los hoteles con estado de piscinas para una fecha.
   Future<List<HotelConEstado>> getHotelesConEstado({DateTime? fecha}) async {
     final stopwatch = Stopwatch()..start();
-    fecha ??= DateTime.now();
+    fecha ??= argentinaCalendarTime(DateTime.now());
     _logger.query('cuentas',
         schema: 'clients',
         filters: {'tipo': 'empresa', 'fecha': fecha.toIso8601String()});
@@ -73,7 +77,7 @@ class HotelDatasource {
     // Obtener reportes del día
     _logger.query('reportes',
         schema: 'pileteria', filters: {'fecha': fecha.toIso8601String()});
-    final inicioDelDia = DateTime(fecha.year, fecha.month, fecha.day);
+    final inicioDelDia = argentinaDayStart(fecha);
     final finDelDia = inicioDelDia.add(const Duration(days: 1));
 
     final reportesResponse = await _client
@@ -345,8 +349,8 @@ class HotelDatasource {
     String cuentaId, {
     DateTime? fecha,
   }) async {
-    fecha ??= DateTime.now();
-    final inicioDelDia = DateTime(fecha.year, fecha.month, fecha.day);
+    fecha ??= argentinaCalendarTime(DateTime.now());
+    final inicioDelDia = argentinaDayStart(fecha);
     final finDelDia = inicioDelDia.add(const Duration(days: 1));
 
     _logger.query('ingresos', schema: 'pileteria', filters: {
@@ -412,7 +416,7 @@ class HotelDatasource {
     String cuentaId, {
     DateTime? fecha,
   }) async {
-    fecha ??= DateTime.now();
+    fecha ??= argentinaCalendarTime(DateTime.now());
     final fechaLocal = DateTime(fecha.year, fecha.month, fecha.day);
 
     _logger.query(
@@ -458,7 +462,7 @@ class HotelDatasource {
     String cuentaId, {
     required DateTime fecha,
   }) async {
-    final inicioDelDia = DateTime(fecha.year, fecha.month, fecha.day);
+    final inicioDelDia = argentinaDayStart(fecha);
     final finDelDia = inicioDelDia.add(const Duration(days: 1));
 
     final piscinasResponse = await _client

@@ -15,3 +15,35 @@ const Duration _argentinaUtcOffset = Duration(hours: -3);
 /// Va marcada como UTC para que la zona del navegador no la corra.
 DateTime argentinaWallClock(DateTime instant) =>
     instant.toUtc().add(_argentinaUtcOffset);
+
+/// El reloj de Argentina en [instant] como fecha **local**, que es como la app
+/// hace la cuenta de días («hoy», «esta semana», los selectores de fecha, que
+/// devuelven fechas locales). Así «hoy» es el día de Argentina y no el del
+/// navegador.
+///
+/// No es un instante: para pedir datos a la base, el día se pasa por
+/// [argentinaDayStart] y [argentinaDayEnd].
+DateTime argentinaCalendarTime(DateTime instant) {
+  final wall = argentinaWallClock(instant);
+  return DateTime(wall.year, wall.month, wall.day, wall.hour, wall.minute,
+      wall.second, wall.millisecond, wall.microsecond);
+}
+
+/// Instante (en UTC) en que empieza en Argentina el día de calendario [day].
+/// De [day] solo cuentan año, mes y día.
+DateTime argentinaDayStart(DateTime day) =>
+    DateTime.utc(day.year, day.month, day.day).subtract(_argentinaUtcOffset);
+
+/// Último instante (en UTC) del día de calendario [day] en Argentina, para los
+/// límites que incluyen el extremo (`<=`).
+DateTime argentinaDayEnd(DateTime day) =>
+    DateTime.utc(day.year, day.month, day.day + 1)
+        .subtract(_argentinaUtcOffset)
+        .subtract(const Duration(microseconds: 1));
+
+/// Días de calendario que van de [from] a [to] (solo año, mes y día), sin que
+/// los cambios de hora de la zona del navegador corran la cuenta.
+int calendarDaysBetween(DateTime from, DateTime to) =>
+    DateTime.utc(to.year, to.month, to.day)
+        .difference(DateTime.utc(from.year, from.month, from.day))
+        .inDays;

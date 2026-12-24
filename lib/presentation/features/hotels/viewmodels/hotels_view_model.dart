@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/argentina_time.dart';
 import '../../../../data/datasources/hotel_datasource.dart';
 import '../../../../domain/entities/hotel_con_estado.dart';
 import 'hotel_display.dart';
@@ -18,11 +19,13 @@ import '../../../../core/service_locator.dart';
 /// rótulo de otro.
 class HotelsViewModel extends ChangeNotifier {
   HotelsViewModel({required this.datasource, DateTime Function()? now})
-      : _now = now ?? DateTime.now {
+      : _now = now ?? (() => argentinaCalendarTime(DateTime.now())) {
     _fecha = _now();
   }
 
   final HotelDatasource datasource;
+  /// El reloj de Argentina ([argentinaCalendarTime]), para la cuenta de días
+  /// (no es un instante). El parámetro `now` lo reemplaza en los tests.
   final DateTime Function() _now;
 
   List<HotelConEstado> _hoteles = const [];
@@ -42,7 +45,7 @@ class HotelsViewModel extends ChangeNotifier {
   /// Carga en curso: la vista muestra el indicador a pantalla completa.
   bool get isLoading => _isLoading;
 
-  /// Fecha elegida (por defecto, hoy).
+  /// Fecha elegida (por defecto, hoy en Argentina).
   DateTime get fecha => _fecha;
 
   /// ID del hotel abierto, o `null` si se ve la grilla.

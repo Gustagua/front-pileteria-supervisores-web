@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gustagua_core/gustagua_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/argentina_time.dart';
 import '../../../../data/datasources/ingreso_datasource.dart';
 
 /// Panel derecho con la lista de registros de ingresos.
@@ -184,7 +185,8 @@ class IngresosRecordsPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                dateFormat.format(ingreso.ingreso.timestamp),
+                dateFormat.format(
+                    argentinaWallClock(ingreso.ingreso.timestamp)),
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
@@ -331,7 +333,8 @@ class _MobileIngresoItem extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                dateFormat.format(ingreso.ingreso.timestamp),
+                dateFormat.format(
+                    argentinaWallClock(ingreso.ingreso.timestamp)),
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
